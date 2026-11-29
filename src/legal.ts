@@ -104,7 +104,7 @@ export const PRIVACY: LegalSection[] = [
       '• Životopis (CV) i dokumenti: ovlaštenja, svjedodžbe, potvrde i njihovi datumi valjanosti.',
       '• Zdravstveni podaci: sanitarna iskaznica. To je posebna kategorija osobnih podataka i obrađuje se samo uz vašu izričitu privolu.',
       '• Lokacija: približna zadnja poznata lokacija uređaja, samo ako to dopustite.',
-      '• Podaci o korištenju: oglasi, prijave, kalendar dostupnosti, prijave sadržaja.',
+      '• Podaci o korištenju: oglasi, prijave, kalendar dostupnosti, prijave sadržaja, vrijeme zadnjeg korištenja i verzija aplikacije (samo za zbirnu statistiku)..',
       '• Tehnički podaci: oznaka uređaja za push obavijesti.',
       '• Poslodavci: naziv tvrtke, OIB, flota, baza, kontakt.',
     ],

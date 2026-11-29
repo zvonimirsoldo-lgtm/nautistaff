@@ -7,6 +7,7 @@ export type Profile = {
   role: 'worker' | 'employer' | 'admin';
   full_name: string;
   terms_version: string | null;
+  can_view_stats: boolean;
 };
 
 type AuthState = {
@@ -35,7 +36,7 @@ export function AuthProvider(props: { children: React.ReactNode }) {
       return;
     }
     const { data, error } = await supabase
-      .from('profiles').select('id, role, full_name, terms_version').eq('id', s.user.id).maybeSingle();
+      .from('profiles').select('id, role, full_name, terms_version, can_view_stats').eq('id', s.user.id).maybeSingle();
     if (error || !data) {
       setProfile(null);
       setProfileError(error?.message ?? 'Profil nije pronađen. Je li datoteka 01_baza.sql pokrenuta u Supabaseu?');

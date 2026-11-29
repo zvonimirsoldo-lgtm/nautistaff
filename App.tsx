@@ -1,11 +1,15 @@
-import React, { useEffect } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, AppState, Pressable, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/auth';
 import { Btn, ToastProvider } from './src/components';
 import { logout, registerForPush } from './src/push';
-import { useAutoUpdate } from './src/updates';
+import { useAutoUpdate, versionLabel } from './src/updates';
+import StatsModal from './src/screens/StatsScreen';
+import { supabase } from './src/supabase';
+import { TermsGate } from './src/privacy';
+import { TERMS_VERSION } from './src/legal';
 import { C } from './src/theme';
 import AuthScreen from './src/screens/AuthScreen';
 import WorkerApp from './src/screens/worker/WorkerApp';
@@ -44,17 +48,27 @@ function UpdateOverlay() {
 
 function Header() {
   const { profile } = useAuth();
+  const [statsOpen, setStatsOpen] = useState(false);
   if (!profile) return null;
   const isWorker = profile.role === 'worker';
+  const canStats = profile.role === 'admin' || profile.can_view_stats;
   return (
     <View style={{
       flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
       paddingHorizontal: 14, paddingVertical: 10, backgroundColor: '#0b1a33', borderBottomWidth: 1, borderBottomColor: C.border,
     }}>
       <Text style={{ color: C.text, fontWeight: '900', fontSize: 16 }}>⚓ NautiStaff <Text style={{ color: C.sky }}>Live</Text></Text>
-      <Text style={{ color: isWorker ? C.sky : C.amberLight, fontSize: 11, fontWeight: '800' }}>
-        {isWorker ? 'POSADA' : profile.role === 'admin' ? 'ADMIN' : 'POSLODAVAC'}
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        {canStats ? (
+          <Pressable onPress={() => setStatsOpen(true)} style={{ paddingHorizontal: 10, paddingVertical: 4, marginRight: 8, borderRadius: 10, borderWidth: 1, borderColor: C.border }}>
+            <Text style={{ fontSize: 14 }}>📊</Text>
+          </Pressable>
+        ) : null}
+        <Text style={{ color: isWorker ? C.sky : C.amberLight, fontSize: 11, fontWeight: '800' }}>
+          {isWorker ? 'POSADA' : profile.role === 'admin' ? 'ADMIN' : 'POSLODAVAC'}
+        </Text>
+      </View>
+      {canStats ? <StatsModal visible={statsOpen} onClose={() => setStatsOpen(false)} /> : null}
     </View>
   );
 }
@@ -65,6 +79,20 @@ function Root() {
   // PUSH: nakon prijave registriramo ovaj mobitel za obavijesti
   useEffect(() => {
     if (profile?.id) registerForPush();
+  }, [profile?.id]);
+
+  // STATISTIKA: bilježimo zadnje korištenje i verziju (pri otvaranju i povratku, najviše svakih 30 min)
+  const lastTouch = useRef(0);
+  useEffect(() => {
+    if (!profile?.id) return;
+    const touch = () => {
+      if (Date.now() - lastTouch.current < 30 * 60 * 1000) return;
+      lastTouch.current = Date.now();
+      supabase.rpc('touch_last_seen', { p_version: versionLabel() }).then(() => {});
+    };
+    touch();
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') touch(); });
+    return () => sub.remove();
   }, [profile?.id]);
 
   if (loading) {
@@ -82,6 +110,9 @@ function Root() {
       </View>
     );
   }
+
+  // PRAVNO: bez prihvaćenih (aktualnih) uvjeta nema ulaska u aplikaciju
+  if (profile.terms_version !== TERMS_VERSION) return <TermsGate />;
 
   // key={userId} osigurava čisti početak kad se na istom mobitelu prijavi drugi korisnik
   if (profile.role === 'admin') return <AdminApp key={profile.id} />;

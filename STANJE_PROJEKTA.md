@@ -1,6 +1,6 @@
 # NautiStaff Live – stanje projekta
 
-**Zadnje ažurirano:** 29. 11. 2026. · **Trenutna verzija:** 2.6 (radi na 2 Android mobitela, sve je na GitHubu)
+**Zadnje ažurirano:** 29. 11. 2026. · **Trenutna verzija:** 2.7 (radi na 2 Android mobitela, sve je na GitHubu)
 
 > Za nastavak rada u NOVOM razgovoru s Claudeom: priložite ovu datoteku (i po potrebi zip projekta)
 > i napišite „Nastavljamo NautiStaff Live, ovo je stanje projekta".
@@ -41,6 +41,10 @@ Pravilo: zip uvijek raspakirati u NOVU mapu (`nautistaff_v2_X`), pa kopirati `sr
 | `03_nadogradnja_zivotni_ciklus.sql` | arhiva, popunjeno, ponovna objava | ✔ |
 | `04_nadogradnja_privatnost.sql` | GDPR: uvjeti, privole, prijave, izvoz, brisanje računa | ✔ |
 | `05_nadogradnja_6_mjeseci.sql` | oglasi do 6 mjeseci unaprijed | ✔ |
+| `06_nadogradnja_statistika.sql` | statistika, zadnje korištenje, pravo na statistiku | (v2.7) |
+
+Pravo na statistiku (bez admin uloge):
+`update public.profiles set can_view_stats = true where id in (select id from auth.users where email in ('…', '…'));`
 
 Administrator: poseban račun, uloga postavljena SQL-om
 `update public.profiles set role = 'admin' where id = (select id from auth.users where email = '…');`
@@ -56,6 +60,7 @@ Administrator: poseban račun, uloga postavljena SQL-om
 | 2.3 | životni ciklus oglasa: Aktualni / Arhiva, „Završi oglas" (Popunjeno / Otkaži), „Objavi ponovno", popunjeni oglasi 3 h prigušeni u ponudama, kandidati na čekanju dobivaju obavijest, prihvaćanje moguće do polaska |
 | 2.4 | privatnost i pravni dio: prihvaćanje uvjeta (18+), Uvjeti i Politika u aplikaciji, privola za sanitarnu iskaznicu, isključivanje lokacije, „Preuzmi moje podatke", „Obriši račun", „⚑ Prijavi" oglas/korisnika + admin kartica Prijave, pravne napomene |
 | 2.5 | odabir datuma polaska: Danas / Sutra / kalendar do 6 mjeseci; rokovi 7, 14, 30 dana i „Do polaska" |
+| 2.7 | 📊 statistika (korisnici, aktivni, oglasi, prijave, popunjenost, vrijeme do prve prijave, grafovi 14 dana, verzije) – vide je samo admin i korisnici s pravom `can_view_stats` (Zvonimir i Lea) |
 | 2.6 | izbačeno zanimanje Wellness; mjesto polaska bira se iz padajućeg popisa 53 mjesta s marinama, po regijama, s tražilicom |
 
 ## Napomene
