@@ -1,6 +1,6 @@
 # NautiStaff Live – stanje projekta
 
-**Zadnje ažurirano:** 25. 11. 2026. · **Trenutna verzija:** 2.5 (radi na 2 Android mobitela, sve je na GitHubu)
+**Zadnje ažurirano:** 29. 11. 2026. · **Trenutna verzija:** 2.6 (radi na 2 Android mobitela, sve je na GitHubu)
 
 > Za nastavak rada u NOVOM razgovoru s Claudeom: priložite ovu datoteku (i po potrebi zip projekta)
 > i napišite „Nastavljamo NautiStaff Live, ovo je stanje projekta".
@@ -56,6 +56,12 @@ Administrator: poseban račun, uloga postavljena SQL-om
 | 2.3 | životni ciklus oglasa: Aktualni / Arhiva, „Završi oglas" (Popunjeno / Otkaži), „Objavi ponovno", popunjeni oglasi 3 h prigušeni u ponudama, kandidati na čekanju dobivaju obavijest, prihvaćanje moguće do polaska |
 | 2.4 | privatnost i pravni dio: prihvaćanje uvjeta (18+), Uvjeti i Politika u aplikaciji, privola za sanitarnu iskaznicu, isključivanje lokacije, „Preuzmi moje podatke", „Obriši račun", „⚑ Prijavi" oglas/korisnika + admin kartica Prijave, pravne napomene |
 | 2.5 | odabir datuma polaska: Danas / Sutra / kalendar do 6 mjeseci; rokovi 7, 14, 30 dana i „Do polaska" |
+| 2.6 | izbačeno zanimanje Wellness; mjesto polaska bira se iz padajućeg popisa 53 mjesta s marinama, po regijama, s tražilicom |
+
+## Napomene
+
+- Besplatni Supabase projekt pauzira se nakon 7 dana bez korištenja: aplikacija tada ne radi dok se na dashboardu ne klikne Restore. Otvoriti aplikaciju bar jednom tjedno; za lansiranje Pro plan (25 USD/mj).
+- Na Supabase računu postoji i drugi, prazni projekt `igfoeqyvxnnxpaxzvgmx` (pauziran) – NIJE NautiStaff.
 
 ## Otvorene stavke
 

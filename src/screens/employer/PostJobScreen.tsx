@@ -8,6 +8,7 @@ import { C } from '../../theme';
 import { CATEGORIES, daysLabel, errorText, formatRange, parseTs } from '../../utils';
 import { EMPLOYER_NOTICE } from '../../legal';
 import DatePickerModal from '../../datePicker';
+import { GPS, PlaceField, PlacePickerModal } from '../../placePicker';
 
 const DAY_NAMES = ['ned', 'pon', 'uto', 'sri', 'čet', 'pet', 'sub'];
 const MAX_MONTHS_AHEAD = 6;
@@ -68,6 +69,7 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
   const [place, setPlace] = useState(prePlace?.place ?? 'Split');   // ime mjesta iz popisa ili 'gps'
   const [gps, setGps] = useState<{ lat: number; lng: number } | null>(prePlace?.gps ?? null);
   const [location, setLocation] = useState(prePlace?.detail ?? '');   // detalj: marina / vez
+  const [placeOpen, setPlaceOpen] = useState(false);
   // DAN POLASKA: danas, sutra ili datum iz kalendara (do 6 mjeseci unaprijed)
   const [dayMode, setDayMode] = useState<'today' | 'tomorrow' | 'pick'>('tomorrow');
   const [picked, setPicked] = useState<Date | null>(null);
@@ -159,13 +161,14 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
         value={vessel}
         onChange={setVessel}
       />
-      <Chips
-        label="Mjesto (za obavijesti posadi u krugu 30 km)"
-        options={[{ value: 'gps', label: '📍 Moja lokacija' }, ...PLACES.map((x) => ({ value: x.name, label: x.name }))]}
+      <PlaceField label="Mjesto (za obavijesti posadi u krugu 30 km)" value={place} onPress={() => setPlaceOpen(true)} />
+      <PlacePickerModal
+        visible={placeOpen}
         value={place}
-        onChange={async (v) => {
+        onClose={() => setPlaceOpen(false)}
+        onPick={async (v) => {
           setPlace(v);
-          if (v === 'gps' && !gps) {
+          if (v === GPS && !gps) {
             const l = await getMyLocation();
             if (l) setGps(l);
             else Alert.alert('Lokacija nije dopuštena', 'Odaberite mjesto s popisa.');

@@ -8,7 +8,6 @@ export const CATEGORIES = [
   { id: 'cleaner', name: 'Čistačica' },
   { id: 'mechanic', name: 'Serviser' },
   { id: 'basemanager', name: 'Base manager' },
-  { id: 'wellness', name: 'Wellness' },
 ];
 
 export const categoryName = (id: string) => CATEGORIES.find((c) => c.id === id)?.name ?? id;
