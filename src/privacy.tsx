@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from './supabase';
-import { Btn, Toggle, useToast } from './components';
+import { Btn, Field, Toggle, useToast } from './components';
 import { useAuth } from './auth';
 import { logout } from './push';
 import { C } from './theme';
@@ -113,6 +113,42 @@ async function removeMyFiles(userId: string) {
   }
 }
 
+// ---------- Promjena lozinke za prijavljenog korisnika ----------
+function ChangePasswordModal(props: { visible: boolean; onClose: () => void }) {
+  const toast = useToast();
+  const [p1, setP1] = useState('');
+  const [p2, setP2] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function save() {
+    if (p1.length < 6) return Alert.alert('Nova lozinka mora imati barem 6 znakova.');
+    if (p1 !== p2) return Alert.alert('Lozinke se ne podudaraju.');
+    setBusy(true);
+    const { error } = await supabase.auth.updateUser({ password: p1 });
+    setBusy(false);
+    if (error) return Alert.alert('Lozinka nije promijenjena', errorText(error));
+    setP1(''); setP2('');
+    props.onClose();
+    toast('🔑 Lozinka je promijenjena');
+  }
+
+  return (
+    <Modal visible={props.visible} transparent animationType="fade" onRequestClose={props.onClose}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 16 }}>
+        <View style={{ backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.border, padding: 16 }}>
+          <Text style={{ color: C.text, fontWeight: '900', fontSize: 16, marginBottom: 12 }}>🔑 Promijeni lozinku</Text>
+          <Field label="Nova lozinka" value={p1} onChangeText={setP1} secureTextEntry placeholder="najmanje 6 znakova" />
+          <Field label="Ponovite novu lozinku" value={p2} onChangeText={setP2} secureTextEntry />
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
+            <Btn title="Odustani" small variant="ghost" onPress={props.onClose} />
+            <Btn title="Spremi" small onPress={save} loading={busy} />
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 // ---------- Okvir "Privatnost i račun" (u profilu posade, tvrtke i admina) ----------
 export function PrivacySection(props: { userId: string; role: 'worker' | 'employer' | 'admin'; onLocationChanged?: () => void }) {
   const toast = useToast();
@@ -120,6 +156,7 @@ export function PrivacySection(props: { userId: string; role: 'worker' | 'employ
   const [shareLoc, setShareLoc] = useState(true);
   const [healthAt, setHealthAt] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [pwOpen, setPwOpen] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -224,9 +261,11 @@ export function PrivacySection(props: { userId: string; role: 'worker' | 'employ
         </>
       ) : null}
 
+      <Btn title="🔑 Promijeni lozinku" variant="ghost" onPress={() => setPwOpen(true)} style={{ marginBottom: 8 }} />
       <Btn title="📦 Preuzmi moje podatke" variant="ghost" onPress={exportData} loading={busy === 'export'} style={{ marginBottom: 8 }} />
       <Btn title="🗑 Obriši račun" variant="danger" onPress={deleteAccount} loading={busy === 'delete'} />
 
+      <ChangePasswordModal visible={pwOpen} onClose={() => setPwOpen(false)} />
       <LegalModal doc={doc} onClose={() => setDoc(null)} />
     </View>
   );

@@ -4,6 +4,7 @@ import { supabase } from '../supabase';
 import { Btn, Chips, Field, Screen } from '../components';
 import { C } from '../theme';
 import { errorText } from '../utils';
+import ResetPasswordScreen from './ResetPasswordScreen';
 
 export default function AuthScreen() {
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -12,6 +13,7 @@ export default function AuthScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   async function submit() {
     const mail = email.trim().toLowerCase();
@@ -43,6 +45,14 @@ export default function AuthScreen() {
     } finally {
       setBusy(false);
     }
+  }
+
+  if (resetting) {
+    return (
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ResetPasswordScreen initialEmail={email.trim()} onBack={() => setResetting(false)} />
+      </KeyboardAvoidingView>
+    );
   }
 
   return (
@@ -85,6 +95,11 @@ export default function AuthScreen() {
         <Field label="Lozinka" value={password} onChangeText={setPassword} secureTextEntry placeholder="najmanje 6 znakova" />
 
         <Btn title={mode === 'login' ? 'Prijavi se' : 'Registriraj se'} onPress={submit} loading={busy} style={{ marginTop: 8 }} />
+        {mode === 'login' ? (
+          <Text onPress={() => setResetting(true)} style={{ color: C.sky, textAlign: 'center', marginTop: 16, fontWeight: '700' }}>
+            Zaboravili ste lozinku?
+          </Text>
+        ) : null}
       </Screen>
     </KeyboardAvoidingView>
   );
