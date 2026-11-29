@@ -21,6 +21,15 @@ Mobilna aplikacija za hitno i sezonsko zapošljavanje posade u nautičkom turizm
 | Push obavijesti | Expo push + Google Firebase (FCM V1) | `google-services.json` je u projektu; TAJNI Firebase ključ je u `Documents\tajno` (NE u Git) |
 | Kod | Git + GitHub (privatni repozitorij `nautistaff`) | |
 
+## Instalacija na novi mobitel
+
+Zadnja APK izrada (25. 11. 2026., Version code 2, Channel preview, Runtime 1.0.0):
+`https://expo.dev/artifacts/eas/9uulKnhqPAl2p7fwyJreOj7eiw66NQsSoFbF4RbhUx8.apk`
+
+Link poslati kao običnu poruku i otvoriti u Chromeu. Nakon instalacije aplikacija sama preuzme najnoviju verziju (provjera: dno Profila → „Verzija aplikacije: 1.0.0 · … (datum)").
+NE koristiti staru izradu od 19. 11. (Version code 1, bez Channel) – ona se ne zna ažurirati.
+Nakon svake nove APK izrade link se mijenja: `eas build:list --platform android --limit 3` → izrada s najnovijim datumom i retkom *Channel: preview*.
+
 ## Kako se šalju promjene
 
 | Vrsta promjene | Postupak |
