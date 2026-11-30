@@ -3,7 +3,7 @@ import { Alert, Text } from 'react-native';
 import { supabase } from '../../supabase';
 import { Btn, Field, Screen, Title } from '../../components';
 import { C } from '../../theme';
-import { errorText } from '../../utils';
+import { errorText, oibValid } from '../../utils';
 import { logout } from '../../push';
 
 export default function CompanySetupScreen(props: { userId: string; onCreated: () => void }) {
@@ -16,7 +16,7 @@ export default function CompanySetupScreen(props: { userId: string; onCreated: (
 
   async function create() {
     if (name.trim().length < 2) return Alert.alert('Upišite naziv tvrtke.');
-    if (oib.trim() && !/^[0-9]{11}$/.test(oib.trim())) return Alert.alert('OIB mora imati 11 znamenki.');
+    if (oib.trim() && !oibValid(oib.trim())) return Alert.alert('OIB nije ispravan', 'Provjerite 11 znamenki – kontrolna znamenka ne odgovara.');
     setBusy(true);
     const { error } = await supabase.from('companies').insert({
       owner_id: props.userId,
@@ -29,7 +29,7 @@ export default function CompanySetupScreen(props: { userId: string; onCreated: (
       await supabase.from('private_contacts').upsert({ user_id: props.userId, phone: phone.trim() });
     }
     setBusy(false);
-    if (error) Alert.alert('Greška', errorText(error));
+    if (error) Alert.alert('Greška', /companies_oib_unique/.test(errorText(error)) ? 'Ovaj OIB je već povezan s drugim računom u aplikaciji.' : errorText(error));
     else props.onCreated();
   }
 

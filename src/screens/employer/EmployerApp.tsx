@@ -7,11 +7,12 @@ import { versionLabel } from '../../updates';
 import { errorText } from '../../utils';
 import { logout } from '../../push';
 import { PrivacySection } from '../../privacy';
+import { RegistryCheck, RegistryInfo } from '../../registry';
 import CompanySetupScreen from './CompanySetupScreen';
 import MyJobsScreen from './MyJobsScreen';
 import PostJobScreen, { RepostData } from './PostJobScreen';
 
-type Company = { id: string; owner_id: string; name: string; fleet: string; base: string; verified: boolean; package: string; rating: number | null };
+type Company = RegistryInfo & { id: string; owner_id: string; name: string; fleet: string; base: string; verified: boolean; package: string; rating: number | null };
 type Tab = 'jobs' | 'post' | 'company';
 
 export default function EmployerApp(props: { userId: string }) {
@@ -118,12 +119,17 @@ function CompanyScreen(props: { company: Company; onSaved: () => void }) {
           {c.name} {c.verified ? <Text style={{ color: C.sky }}>✔</Text> : null}
         </Text>
         <Text style={{ color: c.verified ? C.green : C.dim, marginTop: 4, fontSize: 12 }}>
-          {c.verified ? 'Verificiran poslodavac' : 'Čeka verifikaciju (admin provjerava OIB i registraciju)'}
+          {c.verified ? '✔ Verificiran poslodavac'
+            : c.registry_ok ? '🏛 Potvrđeno u Sudskom registru · čeka ✔ od administratora'
+            : 'Čeka verifikaciju – provjerite OIB u Sudskom registru (ispod)'}
         </Text>
         <Text style={{ color: C.muted, marginTop: 2, fontSize: 12 }}>
           Paket: {c.package === 'none' ? 'besplatni test' : c.package}{c.rating ? ` · ★ ${c.rating}` : ''}
         </Text>
       </Card>
+      <Title>🏛 Sudski registar</Title>
+      <RegistryCheck info={c} onChecked={props.onSaved} />
+
       <Title>Podaci</Title>
       <Field label="Naziv tvrtke" value={name} onChangeText={setName} />
       <Field label="Flota" value={fleet} onChangeText={setFleet} />

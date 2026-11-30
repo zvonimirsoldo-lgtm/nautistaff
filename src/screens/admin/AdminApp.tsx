@@ -7,6 +7,7 @@ import { logout } from '../../push';
 import { C } from '../../theme';
 import { versionLabel } from '../../updates';
 import { PrivacySection } from '../../privacy';
+import { RegistryBox, RegistryInfo } from '../../registry';
 import { useAuth } from '../../auth';
 import { errorText } from '../../utils';
 
@@ -16,7 +17,7 @@ type PendingCert = {
   id: string; type: string; file_path: string; expires_on: string | null; created_at: string;
   profiles: { full_name: string } | null;
 };
-type PendingCompany = { id: string; name: string; oib: string | null; base: string; fleet: string };
+type PendingCompany = RegistryInfo & { id: string; name: string; base: string; fleet: string };
 type OpenReport = {
   id: string; reason: string; details: string; created_at: string; job_id: string | null; reported_user_id: string | null;
   jobs: { title: string; status: string } | null;
@@ -38,7 +39,7 @@ export default function AdminApp() {
     const [c, co, rp] = await Promise.all([
       supabase.from('certificates').select('id, type, file_path, expires_on, created_at, profiles(full_name)')
         .eq('status', 'pending').order('created_at'),
-      supabase.from('companies').select('id, name, oib, base, fleet').eq('verified', false).order('created_at'),
+      supabase.from('companies').select('id, name, oib, base, fleet, registry_ok, registry_name, registry_short_name, registry_mbs, registry_status, registry_address, registry_legal_form, registry_checked_at').eq('verified', false).order('created_at'),
       supabase.from('reports')
         .select('id, reason, details, created_at, job_id, reported_user_id, jobs(title, status), reporter:profiles!reports_reporter_id_fkey(full_name), reported:profiles!reports_reported_user_id_fkey(full_name)')
         .eq('status', 'open').order('created_at'),
@@ -133,6 +134,7 @@ export default function AdminApp() {
                 <Text style={{ color: C.text, fontWeight: '800' }}>{c.name}</Text>
                 <Text style={{ color: C.muted, fontSize: 12 }}>OIB: {c.oib || 'nije upisan'} · {c.base || '-'}</Text>
                 {c.fleet ? <Text style={{ color: C.dim, fontSize: 12 }}>{c.fleet}</Text> : null}
+                <View style={{ marginTop: 8 }}><RegistryBox info={c} /></View>
                 <Btn title="✔ Verificiraj" small variant="green" onPress={() => verifyCompany(c.id)} style={{ alignSelf: 'flex-end', marginTop: 8 }} />
               </Card>
             ))}

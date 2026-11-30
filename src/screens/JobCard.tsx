@@ -9,6 +9,7 @@ export type FeedJob = {
   company_name: string;
   company_verified: boolean;
   company_rating: number | null;
+  company_registry: boolean;
   category: string;
   title: string;
   vessel: string;
@@ -58,6 +59,8 @@ export default function JobCard(props: {
           ? <Text style={{ color: C.amberLight, fontSize: 11, fontWeight: '700' }}>
               ✔ Verificiran{j.company_rating ? ` · ★ ${Number(j.company_rating).toFixed(1)}` : ''}
             </Text>
+          : j.company_registry
+          ? <Text style={{ color: C.green, fontSize: 10, fontWeight: '700' }}>🏛 Sudski registar</Text>
           : <Text style={{ color: C.dim, fontSize: 10 }}>Neverificiran poslodavac</Text>}
       </View>
 

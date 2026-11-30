@@ -72,6 +72,20 @@ export function useNow(intervalMs = 1000): number {
   return now;
 }
 
+// OIB kontrolna znamenka (ISO 7064, MOD 11,10)
+export function oibValid(oib: string): boolean {
+  if (!/^\d{11}$/.test(oib)) return false;
+  let a = 10;
+  for (let i = 0; i < 10; i++) {
+    a = (a + Number(oib[i])) % 10;
+    if (a === 0) a = 10;
+    a = (a * 2) % 11;
+  }
+  let control = 11 - a;
+  if (control === 10) control = 0;
+  return control === Number(oib[10]);
+}
+
 export function errorText(e: unknown): string {
   if (!e) return 'Nepoznata greška.';
   if (typeof e === 'string') return e;
