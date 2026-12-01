@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Text } from 'react-native';
+import { Text } from 'react-native';
+import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
 import { Btn, Field, Screen, Title } from '../../components';
 import { C } from '../../theme';

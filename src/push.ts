@@ -10,7 +10,7 @@ let currentToken: string | null = null;
 let handlerSet = false;
 
 export async function registerForPush(): Promise<void> {
-  if (IN_EXPO_GO) return;
+  if (IN_EXPO_GO || Platform.OS === 'web') return; // na webu (PC) obavijesti ne koristimo
   try {
     // učitavamo tek ovdje, da Expo Go ne prijavljuje upozorenja
     // eslint-disable-next-line @typescript-eslint/no-var-requires

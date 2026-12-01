@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 // Automatsko ažuriranje "preko zraka" (EAS Update).
 // Radi samo u instaliranoj aplikaciji (APK); u Expo Go i tijekom razvoja ne radi ništa.
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 function getUpdates(): any | null {
+  if (Platform.OS === 'web') return null; // web se ažurira ponovnom objavom stranice
   try {
     const U = require('expo-updates');
     return U && U.isEnabled ? U : null;
@@ -58,6 +59,7 @@ export function versionLabel(): string {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const Constants = require('expo-constants').default;
   const base = Constants?.expoConfig?.version ?? '?';
+  if (Platform.OS === 'web') return `${base} (web)`;
   const U = getUpdates();
   if (!U || !U.updateId || U.isEmbeddedLaunch) return `${base} (osnovna)`;
   const d: Date | null = U.createdAt ? new Date(U.createdAt) : null;

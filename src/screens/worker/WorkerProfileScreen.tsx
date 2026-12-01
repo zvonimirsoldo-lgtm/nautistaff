@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
 import { Btn, Card, Field, MultiChips, Screen, Section, Title, Toggle, useToast, VerifiedBadge } from '../../components';
 import CalendarSection from './CalendarSection';

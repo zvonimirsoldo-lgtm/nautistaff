@@ -115,3 +115,8 @@ $$;
 -- 6. Dozvole
 revoke execute on function public.live_feed(double precision, double precision, double precision) from public, anon;
 grant execute on function public.live_feed(double precision, double precision, double precision) to authenticated;
+
+-- serverske funkcije (edge function) rade kao service_role: i njima treba dati pristup tablicama
+grant usage on schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;

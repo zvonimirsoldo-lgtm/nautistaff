@@ -1,5 +1,6 @@
 import React from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Alert } from '../alert';
 import { Badge, Btn, Card } from '../components';
 import { C } from '../theme';
 import { formatCountdown, formatPay, formatRange, parseTs } from '../utils';

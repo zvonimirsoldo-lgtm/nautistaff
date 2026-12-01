@@ -1610,3 +1610,8 @@ on conflict (id) do nothing;
 insert into public.worker_profiles (user_id)
 select id from public.profiles where role = 'worker'
 on conflict (user_id) do nothing;
+
+-- serverske funkcije (edge function) rade kao service_role
+grant usage on schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;

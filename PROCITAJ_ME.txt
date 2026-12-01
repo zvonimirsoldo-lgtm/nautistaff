@@ -1,47 +1,111 @@
-NAUTISTAFF LIVE - prva verzija aplikacije (test na Android mobitelima)
-=====================================================================
+NAUTISTAFF LIVE - VERZIJA 2.10: WEB ZA POSLODAVCE I ADMINA
+=====================================================================================
+Ista aplikacija sada radi i u pregledniku na PC-u. Poslodavac se prijavi istim
+e-mailom i lozinkom kao na mobitelu i može sve: tvrtka, provjera OIB-a, objava,
+prijave, arhiva. Admin (vi i Lea) isto: licence, tvrtke, prijave, statistika 📊.
+Posada koja otvori web vidi poruku i gumb za preuzimanje Android aplikacije.
 
-Sve naredbe se upisuju u PowerShell (Start -> upišite "PowerShell").
+Što je novo u kodu (zašto ovoliko datoteka):
+  - skočni prozori ("Jeste li sigurni?") - na webu sistemski ne rade, pa ih aplikacija
+    sada crta sama (src/alert.tsx). Zato je u svakom ekranu promijenjen jedan redak.
+  - na PC-u je sadržaj u sredini ekrana, a ne razvučen preko cijelog monitora
+  - na PC-u umjesto "povuci prstom za osvježavanje" postoji gumb "↻ Osvježi"
+  - "Preuzmi moje podatke" na PC-u preuzima .json datoteku
+  - serverska funkcija provjera-oib dopušta poziv iz preglednika (CORS) i
+    javlja pravu grešku baze (ona dorada od prošli put)
 
-1) NAPRAVITE PRAZAN EXPO PROJEKT (samo prvi put)
+Naredbe se upisuju u PowerShell. Ako radi "npx expo start", zaustavite ga s Ctrl+C.
 
-   cd $HOME\Documents
-   npx create-expo-app@latest nautistaff --template blank-typescript
 
-   (ako pita "Ok to proceed? (y)", upišite y i Enter; traje 1-3 minute)
+-------------------------------------------------------------------------------------
+KORAK 1 - RASPAKIRAJTE ZIP U NOVU MAPU
+-------------------------------------------------------------------------------------
+   Desni klik na NautiStaff_v2_10.zip -> Extract All ->
+   C:\Users\VAŠE_IME\Documents\nautistaff_v2_10
 
-2) INSTALIRAJTE DODATKE KOJE APLIKACIJA KORISTI
 
-   cd nautistaff
-   npx expo install @supabase/supabase-js @react-native-async-storage/async-storage react-native-url-polyfill react-native-safe-area-context
+-------------------------------------------------------------------------------------
+KORAK 2 - KOPIRAJTE DATOTEKE U PROJEKT
+-------------------------------------------------------------------------------------
+   Iz  Documents\nautistaff_v2_10  kopirajte  App.tsx, app.config.js, PROCITAJ_ME.txt,
+   STANJE_PROJEKTA.md, mapu src i mapu supabase  u  Documents\nautistaff
+   -> "Replace the files in the destination".
 
-3) UBACITE DATOTEKE IZ OVE ZIP DATOTEKE
+   src\legal.ts NIJE u zipu, pa vaša verzija ostaje netaknuta.
+   NE dirajte app.json i google-services.json.
 
-   Desni klik na zip -> "Extract All..." -> odaberite mapu Documents\nautistaff
-   Kad pita, potvrdite zamjenu datoteke App.tsx.
-   U mapi nautistaff sada trebaju biti: App.tsx, mapa src, i ostalo što je Expo napravio.
 
-4) POKRENITE APLIKACIJU
+-------------------------------------------------------------------------------------
+KORAK 3 - DODACI ZA WEB (jednom)
+-------------------------------------------------------------------------------------
+   cd $HOME\Documents\nautistaff
+   npx expo install react-dom react-native-web @expo/metro-runtime
 
-   npx expo start
+   Zašto: to su "prevoditelji" koji isti kod pretvaraju u web stranicu.
+   Za mobitele ne treba novi APK - ti dodaci se koriste samo za web.
 
-   - Ako Windows pita za vatrozid (firewall), kliknite "Allow" / "Dopusti".
-   - Na mobitelu otvorite Expo Go -> "Scan QR code" -> skenirajte QR kod iz PowerShella.
-   - Mobitel i računalo moraju biti na ISTOJ Wi-Fi mreži.
-   - Ako se mobitel ne može spojiti, zaustavite s Ctrl+C i pokrenite:
-       npx expo start --tunnel
-     (prvi put pita da instalira dodatak, potvrdite s y)
 
-5) TESTIRANJE (najbolje s 2 mobitela)
+-------------------------------------------------------------------------------------
+KORAK 4 - SERVERSKA FUNKCIJA (Supabase)
+-------------------------------------------------------------------------------------
+   Supabase -> Edge Functions -> provjera-oib -> Code
+   Ctrl+A, Delete, pa zalijepite cijeli  supabase\functions\provjera-oib\index.ts
+   -> Deploy.   (JWT provjera ostaje isključena kao i prije.)
 
-   Mobitel A: Nova registracija -> Poslodavac -> upišite tvrtku -> Objava -> objavite ponudu
-   Mobitel B: Nova registracija -> Posada -> ponuda se pojavljuje sama, s odbrojavanjem
-   Mobitel B: "Prijavi se odmah"
-   Mobitel A: kandidat se pojavljuje sam -> "Prihvati"
-   Mobitel B: stiže obavijest "Prihvaćeni ste!"
+   Zašto: bez ovoga preglednik blokira provjeru OIB-a s weba.
 
-   S jednim mobitelom: Odjava pa prijava drugim računom (Profil -> Odjava).
 
-KAD MIJENJATE KOD: spremite datoteku, aplikacija na mobitelu se osvježi sama.
-ZAUSTAVLJANJE: Ctrl+C u PowerShellu.
-SLJEDEĆI PUT: cd $HOME\Documents\nautistaff  pa  npx expo start
+-------------------------------------------------------------------------------------
+KORAK 5 - PROBA NA VAŠEM PC-u (prije objave)
+-------------------------------------------------------------------------------------
+   npx expo start --web
+
+   Otvori se preglednik (adresa localhost:8081). Provjerite:
+     a) prijava kao poslodavac -> Moji oglasi, Objavi oglas (kalendar, popis mjesta),
+        Završi oglas (prozor s tri gumba), Tvrtka -> provjera OIB-a
+     b) prijava kao admin -> Licence, Tvrtke, Prijave, 📊
+     c) prijava kao posada -> poruka "Za posadu je mobilna aplikacija"
+   Zaustavljanje: Ctrl+C u PowerShellu.
+   Ako nešto ne radi, pošaljite mi snimku ekrana ili crveni tekst greške.
+
+
+-------------------------------------------------------------------------------------
+KORAK 6 - IZRADA WEB STRANICE
+-------------------------------------------------------------------------------------
+   npx expo export --platform web
+
+   Napravi mapu  Documents\nautistaff\dist  - to je cijela web stranica.
+   (Mapa dist se ne šalje na git, jer se svaki put napravi iznova.)
+
+
+-------------------------------------------------------------------------------------
+KORAK 7 - OBJAVA NA INTERNET (Cloudflare Pages, besplatno)
+-------------------------------------------------------------------------------------
+   Isti Cloudflare račun kao za domenu.
+   1. dash.cloudflare.com -> u lijevom izborniku "Workers & Pages" (ili "Compute")
+   2. Create -> kartica "Pages" -> "Upload assets" (Drag and drop your files)
+   3. Project name:  nautistaff   -> Create project
+   4. Povucite MAPU  Documents\nautistaff\dist  u prozor -> Deploy site
+   5. Nakon minute stranica je na adresi  https://nautistaff.pages.dev
+      (ako je ime zauzeto, Cloudflare doda nastavak - javite mi koju adresu ste dobili)
+
+   Kad kasnije mijenjamo web: ponovite KORAK 6, pa u Cloudflareu
+   Workers & Pages -> nautistaff -> "Create deployment" -> povucite novu mapu dist.
+   Ako izbornik izgleda drugačije, pošaljite mi snimku ekrana.
+
+   Domenu nautistaff.com spajamo kad je kupite (Custom domains -> par klikova).
+
+
+-------------------------------------------------------------------------------------
+KORAK 8 - MOBITELI I GIT
+-------------------------------------------------------------------------------------
+   Promjene (skočni prozori i ostalo) idu i na mobitele:
+      eas update --channel preview --environment preview --message "Web verzija"
+
+   Pa git:
+      git add .
+      git commit -m "v2.10 - web za poslodavce i admina"
+      git push
+
+   Na mobitelu nakon ažuriranja probajte jedan prozor (npr. Završi oglas),
+   da vidite da i dalje izgleda kao prije.

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Alert } from './alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from './supabase';
 import { Btn, Field, Toggle, useToast } from './components';
@@ -203,7 +204,18 @@ export function PrivacySection(props: { userId: string; role: 'worker' | 'employ
     const { data, error } = await supabase.rpc('export_my_data');
     setBusy(null);
     if (error) return Alert.alert('Greška', errorText(error));
-    await Share.share({ title: 'Moji podaci - NautiStaff Live', message: JSON.stringify(data, null, 2) });
+    const text = JSON.stringify(data, null, 2);
+    if (Platform.OS === 'web') {
+      // na PC-u podaci se preuzimaju kao datoteka
+      const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'moji-podaci-nautistaff.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      return;
+    }
+    await Share.share({ title: 'Moji podaci - NautiStaff Live', message: text });
   }
 
   function deleteAccount() {

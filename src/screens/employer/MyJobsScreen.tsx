@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
 import { Badge, Btn, Card, Chips, Empty, Screen, Title, VerifiedBadge } from '../../components';
 import ContactBox from '../../contact';

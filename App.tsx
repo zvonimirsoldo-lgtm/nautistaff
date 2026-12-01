@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Linking, Platform, Pressable, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/auth';
 import { Btn, ToastProvider } from './src/components';
+import { WebDialogHost } from './src/alert';
+import { APK_URL } from './src/config';
 import { logout, registerForPush } from './src/push';
 import { useAutoUpdate, versionLabel } from './src/updates';
 import StatsModal from './src/screens/StatsScreen';
@@ -24,8 +26,12 @@ export default function App() {
           <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
             <StatusBar style="light" />
             <Header />
-            <Root />
+            {/* na širokom ekranu (PC) sadržaj je u sredini, ne razvučen preko cijelog monitora */}
+            <View style={{ flex: 1, width: '100%', maxWidth: Platform.OS === 'web' ? 980 : undefined, alignSelf: 'center' }}>
+              <Root />
+            </View>
             <UpdateOverlay />
+            <WebDialogHost />
           </SafeAreaView>
         </ToastProvider>
       </AuthProvider>
@@ -117,5 +123,24 @@ function Root() {
   // key={userId} osigurava čisti početak kad se na istom mobitelu prijavi drugi korisnik
   if (profile.role === 'admin') return <AdminApp key={profile.id} />;
   if (profile.role === 'employer') return <EmployerApp key={profile.id} userId={profile.id} />;
+  if (Platform.OS === 'web') return <WorkerWebNotice />;
   return <WorkerApp key={profile.id} userId={profile.id} />;
+}
+
+// WEB je za poslodavce i admina. Posada koristi mobilnu aplikaciju (obavijesti, lokacija, odbrojavanje).
+function WorkerWebNotice() {
+  return (
+    <View style={{ flex: 1, padding: 24, justifyContent: 'center', alignItems: 'center' }}>
+      <View style={{ maxWidth: 460, width: '100%' }}>
+        <Text style={{ fontSize: 40, textAlign: 'center', marginBottom: 10 }}>📱</Text>
+        <Text style={{ color: C.text, fontSize: 18, fontWeight: '800', textAlign: 'center', marginBottom: 8 }}>Za posadu je mobilna aplikacija</Text>
+        <Text style={{ color: C.muted, textAlign: 'center', lineHeight: 20, marginBottom: 18 }}>
+          Web stranica je namijenjena poslodavcima. Ponude, odbrojavanje i obavijesti o novim poslovima dobivate u aplikaciji
+          na mobitelu, gdje se prijavljujete istim e-mailom i lozinkom.
+        </Text>
+        <Btn title="Preuzmi aplikaciju za Android" onPress={() => Linking.openURL(APK_URL)} />
+        <Btn title="Odjava" variant="ghost" onPress={logout} style={{ marginTop: 10 }} />
+      </View>
+    </View>
+  );
 }

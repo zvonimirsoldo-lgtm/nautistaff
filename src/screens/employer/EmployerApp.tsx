@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
+import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
 import { Btn, Card, Field, Screen, TabBar, Title, useToast } from '../../components';
 import { C } from '../../theme';

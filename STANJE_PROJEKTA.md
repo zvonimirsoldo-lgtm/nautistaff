@@ -108,3 +108,15 @@ Administrator: poseban račun, uloga postavljena SQL-om
 - iPhone verzija (Apple Developer račun 99 USD godišnje)
 - Objava u Google Playu (tvrtka j.d.o.o. preporučena; za račun organizacije ne treba 14-dnevno testiranje s 12 testera)
 - Mogući prelazak na sistemski kalendar uz neku buduću APK izradu (zasad je vlastiti kalendar bolji)
+- v2.9: service_role treba GRANT na tablice (edge function inače ne vidi tvrtku)
+- 30.11.2026: v2.9 pushana na git. Za v2.10 ostaje: postaviti doradu index.ts (prava poruka greške baze) + grant linije u 00/01/07.
+- 01.12.2026: dani koraci za domenu (Cloudflare, .com) + Zoho Mail Forever Free (info@, lea@, zvonimir@). Sljedeće: servis za automatske mailove (Brevo/Resend) umjesto Gmail SMTP, pa web za poslodavce.
+
+## v2.10 – WEB ZA POSLODAVCE I ADMINA (01.12.2026, poslano korisniku, čeka test)
+- Isti Expo kod -> web (react-native-web). Posada na webu vidi WorkerWebNotice + link na APK (APK_URL u src/config.ts).
+- src/alert.tsx: Alert zamjena (na webu vlastiti Modal, WebDialogHost u App.tsx). Svi ekrani importaju Alert iz src/alert.
+- Web: maxWidth 980 centrirano, gumb "↻ Osvježi" u Screen, izvoz podataka kao .json download, push/OTA isključeni na webu.
+- AuthScreen: na webu zadana uloga poslodavac.
+- provjera-oib: CORS + OPTIONS, prava poruka greške baze. Treba ponovni Deploy u Supabase editoru.
+- Hosting: Cloudflare Pages direct upload mape dist (npx expo export --platform web) -> nautistaff.pages.dev; domena .com kasnije.
+- Korisnik mora: npx expo install react-dom react-native-web @expo/metro-runtime.

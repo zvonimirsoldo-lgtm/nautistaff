@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput,
+  ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput,
   TextInputProps, View, ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -172,6 +172,12 @@ export function Screen(props: { children: React.ReactNode; refreshing?: boolean;
         ? <RefreshControl refreshing={!!props.refreshing} onRefresh={props.onRefresh} tintColor={C.sky} />
         : undefined}
     >
+      {Platform.OS === 'web' && props.onRefresh ? (
+        // na PC-u nema povlačenja prstom za osvježavanje, pa je tu gumb
+        <Pressable onPress={props.onRefresh} style={{ alignSelf: 'flex-end', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: C.border, marginBottom: 10 }}>
+          <Text style={{ color: C.muted, fontWeight: '700', fontSize: 12 }}>{props.refreshing ? 'Osvježavam…' : '↻ Osvježi'}</Text>
+        </Pressable>
+      ) : null}
       {props.children}
     </ScrollView>
   );

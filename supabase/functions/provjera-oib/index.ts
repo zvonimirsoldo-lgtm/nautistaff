@@ -113,8 +113,15 @@ async function lookup(oib: string): Promise<any | null> {
 
 // ---------- glavni dio ----------
 
+// CORS: dopušta poziv iz web stranice (preglednik inače blokira poziv na drugu adresu)
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
 const json = (body: unknown) =>
-  new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
+  new Response(JSON.stringify(body), { headers: { ...CORS, 'Content-Type': 'application/json' } });
 
 const MESSAGES: Record<string, string> = {
   NO_CREDS: 'Provjera još nije podešena: nedostaju pristupni podaci za Sudski registar.',
@@ -123,6 +130,7 @@ const MESSAGES: Record<string, string> = {
 };
 
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   try {
     const url = Deno.env.get('SUPABASE_URL')!;
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? Deno.env.get('SERVICE_ROLE_KEY');
@@ -139,7 +147,8 @@ Deno.serve(async (req) => {
     const oib = String(body?.oib ?? '').replace(/\s/g, '');
     if (!oibValid(oib)) return json({ ok: false, message: 'OIB nije ispravan (11 znamenki s ispravnom kontrolnom znamenkom).' });
 
-    const { data: company } = await admin.from('companies').select('id').eq('owner_id', user.id).maybeSingle();
+    const { data: company, error: cErr } = await admin.from('companies').select('id').eq('owner_id', user.id).maybeSingle();
+    if (cErr) return json({ ok: false, message: 'Greška baze: ' + cErr.message });
     if (!company) return json({ ok: false, message: 'Prvo upišite podatke o tvrtki.' });
 
     // isti OIB već koristi druga tvrtka u aplikaciji

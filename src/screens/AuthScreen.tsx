@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Text, View } from 'react-native';
+import { Alert } from '../alert';
 import { supabase } from '../supabase';
 import { Btn, Chips, Field, Screen } from '../components';
 import { C } from '../theme';
@@ -8,7 +9,7 @@ import ResetPasswordScreen from './ResetPasswordScreen';
 
 export default function AuthScreen() {
   const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [role, setRole] = useState<'worker' | 'employer'>('worker');
+  const [role, setRole] = useState<'worker' | 'employer'>(Platform.OS === 'web' ? 'employer' : 'worker');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

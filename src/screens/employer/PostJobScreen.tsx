@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
 import { Btn, Chips, Field, Screen, Title, Toggle } from '../../components';
 import { getMyLocation } from '../../location';
