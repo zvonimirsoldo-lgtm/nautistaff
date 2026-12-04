@@ -5,4 +5,4 @@ export const SUPABASE_KEY = 'sb_publishable_Fhsn-ipaWl4qbj8ojaF-xA_0nWq5kvO';
 
 // Link za preuzimanje Android aplikacije (prikazuje se posadi koja otvori web stranicu).
 // Kad napravite novi APK, ovdje upišite novi link.
-export const APK_URL = 'https://expo.dev/artifacts/eas/9uulKnhqPAl2p7fwyJreOj7eiw66NQsSoFbF4RbhUx8.apk';
+export const APK_URL = 'https://expo.dev/accounts/zvonimir11/projects/nautistaff/builds/18019313-85f8-4af5-b1e7-98711a9d5982';

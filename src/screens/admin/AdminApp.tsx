@@ -15,7 +15,7 @@ import { errorText } from '../../utils';
 type Tab = 'certs' | 'companies' | 'reports';
 
 type PendingCert = {
-  id: string; type: string; file_path: string; expires_on: string | null; created_at: string;
+  id: string; type: string; file_path: string; expires_on: string | null; doc_number: string | null; created_at: string;
   profiles: { full_name: string } | null;
 };
 type PendingCompany = RegistryInfo & { id: string; name: string; base: string; fleet: string };
@@ -38,7 +38,7 @@ export default function AdminApp() {
 
   const load = useCallback(async () => {
     const [c, co, rp] = await Promise.all([
-      supabase.from('certificates').select('id, type, file_path, expires_on, created_at, profiles(full_name)')
+      supabase.from('certificates').select('id, type, file_path, expires_on, doc_number, created_at, profiles(full_name)')
         .eq('status', 'pending').order('created_at'),
       supabase.from('companies').select('id, name, oib, base, fleet, registry_ok, registry_name, registry_short_name, registry_mbs, registry_status, registry_address, registry_legal_form, registry_checked_at').eq('verified', false).order('created_at'),
       supabase.from('reports')
@@ -111,14 +111,15 @@ export default function AdminApp() {
           </>
         ) : tab === 'certs' ? (
           <>
-            <Title>Licence na provjeri ({certs.length})</Title>
-            {certs.length === 0 ? <Empty text="Nema licenci za provjeru." /> : certs.map((c) => (
+            <Title>Dokumenti na provjeri ({certs.length})</Title>
+            {certs.length === 0 ? <Empty text="Nema dokumenata za provjeru." /> : certs.map((c) => (
               <Card key={c.id}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                   <Text style={{ color: C.text, fontWeight: '800' }}>{c.profiles?.full_name || 'Radnik'}</Text>
                   <Badge text={c.type} color={C.amberLight} />
                 </View>
-                {c.expires_on ? <Text style={{ color: C.muted, fontSize: 12, marginTop: 2 }}>Vrijedi do: {c.expires_on}</Text> : null}
+                {c.expires_on ? <Text style={{ color: C.muted, fontSize: 12, marginTop: 2 }}>Vrijedi do: {c.expires_on.split('-').reverse().join('.')}.</Text> : null}
+                {c.doc_number ? <Text style={{ color: C.muted, fontSize: 12 }}>Br. dokumenta: {c.doc_number} (usporedite s datotekom)</Text> : null}
                 <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 10 }}>
                   <Btn title="Pogledaj" small variant="ghost" onPress={() => openStored('certificates', c.file_path).catch((e) => Alert.alert('Greška', errorText(e)))} />
                   <Btn title="Odbij" small variant="danger" onPress={() => decideCert(c.id, 'rejected')} />

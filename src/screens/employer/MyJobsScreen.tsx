@@ -14,14 +14,14 @@ import { VERIFIED_NOTICE } from '../../legal';
 type Applicant = {
   id: string;
   worker_id: string;
-  status: 'pending' | 'accepted' | 'rejected' | 'withdrawn' | 'cancelled' | 'closed';
+  status: 'pending' | 'accepted' | 'rejected' | 'withdrawn' | 'cancelled' | 'closed' | 'quit';
   created_at: string;
   profiles: {
     full_name: string;
     worker_profiles: WP | WP[] | null;
   } | null;
 };
-type WP = { title: string; rating: number | null; verified: boolean; languages: string; experience_years: number | null; cv_path: string | null };
+type WP = { title: string; rating: number | null; verified: boolean; languages: string; experience_years: number | null; cv_path: string | null; quit_count: number | null };
 
 type Job = RepostData & {
   id: string;
@@ -31,6 +31,9 @@ type Job = RepostData & {
   is_vip: boolean;
   applications: Applicant[];
 };
+
+// Skupina na ekranu "Moji oglasi"
+type Group = 'active' | 'filled' | 'archive';
 
 // Faza oglasa u njegovom životnom ciklusu
 type Phase = 'active' | 'deciding' | 'filled' | 'closed' | 'expired';
@@ -57,6 +60,7 @@ const APP_STATUS: Record<string, string> = {
   cancelled: 'U međuvremenu prihvatio drugi posao u tom terminu',
   closed: 'Oglas zatvoren prije odluke',
   pending: 'Nije odgovoreno',
+  quit: 'Odustao nakon prihvaćanja',
 };
 
 export default function MyJobsScreen(props: {
@@ -66,7 +70,7 @@ export default function MyJobsScreen(props: {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
-  const [view, setView] = useState<'current' | 'archive'>('current');
+  const [view, setView] = useState<Group>('active');
   const [report, setReport] = useState<ReportTarget>(null);
   const now = useNow(1000);
 
@@ -75,7 +79,7 @@ export default function MyJobsScreen(props: {
       .from('jobs')
       .select(`id, title, category, vessel, location_name, lat, lng, start_at, end_at, duration, licence, tips, is_live,
                pay_amount, pay_unit, spots, filled, status, expires_at, is_vip,
-               applications(id, worker_id, status, created_at, profiles(full_name, worker_profiles(title, rating, verified, languages, experience_years, cv_path)))`)
+               applications(id, worker_id, status, created_at, profiles(full_name, worker_profiles(title, rating, verified, languages, experience_years, cv_path, quit_count)))`)
       .eq('company_id', props.companyId)
       .order('start_at', { ascending: true });
     if (error) Alert.alert('Greška pri učitavanju', error.message);
@@ -111,20 +115,27 @@ export default function MyJobsScreen(props: {
     );
   }
 
-  // Aktualno = još se bira posada ili je posao popunjen i još traje; sve ostalo ide u arhivu
+  // Tri skupine:
+  //  Aktivni  = još se bira posada (i djelomično popunjeni)
+  //  Popunjeni = sva mjesta popunjena, posao još nije završio (ako netko odustane, vraća se u Aktivne)
+  //  Arhiva   = otkazani, istekli bez popune i završeni poslovi
   const withPhase = jobs.map((j) => ({ job: j, phase: phaseOf(j, now) }));
-  const isCurrent = (x: { job: Job; phase: Phase }) =>
-    x.phase === 'active' || x.phase === 'deciding' || (x.phase === 'filled' && parseTs(x.job.end_at) > now);
-  const current = withPhase.filter(isCurrent);
-  const archive = withPhase.filter((x) => !isCurrent(x)).reverse(); // najnoviji prvi
-  const list = view === 'current' ? current : archive;
+  const groupOf = (x: { job: Job; phase: Phase }): Group =>
+    x.phase === 'active' || x.phase === 'deciding' ? 'active'
+      : x.phase === 'filled' && parseTs(x.job.end_at) > now ? 'filled'
+      : 'archive';
+  const active = withPhase.filter((x) => groupOf(x) === 'active');
+  const filledJobs = withPhase.filter((x) => groupOf(x) === 'filled');
+  const archive = withPhase.filter((x) => groupOf(x) === 'archive').reverse(); // najnoviji prvi
+  const list = view === 'active' ? active : view === 'filled' ? filledJobs : archive;
 
   return (
     <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }}>
       <Title>Moji oglasi · {props.companyName}</Title>
       <Chips
         options={[
-          { value: 'current', label: `Aktualni (${current.length})` },
+          { value: 'active', label: `🟢 Aktivni (${active.length})` },
+          { value: 'filled', label: `✔ Popunjeni (${filledJobs.length})` },
           { value: 'archive', label: `📁 Arhiva (${archive.length})` },
         ]}
         value={view}
@@ -133,21 +144,23 @@ export default function MyJobsScreen(props: {
 
       {loading ? <Empty text="Učitavanje…" />
         : list.length === 0 ? (
-          <Empty text={view === 'current'
-            ? 'Nemate aktualnih oglasa. Objavite ponudu na kartici „Objava" ili ponovno objavite oglas iz arhive.'
-            : 'Arhiva je prazna. Ovdje dolaze popunjeni, otkazani i istekli oglasi.'} />
+          <Empty text={view === 'active'
+            ? 'Nemate aktivnih oglasa. Objavite ponudu na kartici „Objava" ili ponovno objavite oglas iz arhive.'
+            : view === 'filled'
+            ? 'Nema popunjenih oglasa. Kad prihvatite posadu za sva mjesta, oglas se seli ovamo do kraja posla.'
+            : 'Arhiva je prazna. Ovdje dolaze otkazani oglasi, oglasi koji su istekli bez popune i završeni poslovi.'} />
         )
         : list.map(({ job, phase }) => {
             const ph = PHASE[phase];
             const open = phase === 'active' || phase === 'deciding';
             const apps = (job.applications ?? [])
               .filter((a) => a.status !== 'withdrawn')
-              .filter((a) => view === 'current' || a.status === 'accepted') // u arhivi samo angažirana posada
+              .filter((a) => view === 'active' || a.status === 'accepted' || a.status === 'quit') // inače samo angažirana posada (i tko je odustao)
               .sort((a, b) => parseTs(a.created_at) - parseTs(b.created_at));
             const total = (job.applications ?? []).filter((a) => a.status !== 'withdrawn').length;
 
             return (
-              <Card key={job.id} style={[job.is_vip && open ? { borderColor: C.amber, borderWidth: 2 } : {}, !open && view === 'archive' ? { opacity: 0.9 } : {}]}>
+              <Card key={job.id} style={[job.is_vip && open ? { borderColor: C.amber, borderWidth: 2 } : {}, view === 'archive' ? { opacity: 0.9 } : {}]}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Text style={{ color: C.text, fontWeight: '900', flex: 1, marginRight: 8 }}>{job.title}</Text>
                   <Badge text={ph.text} color={ph.color} />
@@ -160,7 +173,7 @@ export default function MyJobsScreen(props: {
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
                   <Text style={{ color: C.text, fontSize: 12 }}>
                     Angažirano: <Text style={{ fontWeight: '900' }}>{job.filled}/{job.spots}</Text>
-                    {view === 'archive' ? <Text style={{ color: C.dim }}> · prijava: {total}</Text> : null}
+                    {view !== 'active' ? <Text style={{ color: C.dim }}> · prijava: {total}</Text> : null}
                   </Text>
                   {phase === 'active' ? (
                     <Text style={{ color: C.amberLight, fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
@@ -174,10 +187,10 @@ export default function MyJobsScreen(props: {
                   </Text>
                 ) : null}
 
-                {apps.length > 0 || view === 'current' ? (
+                {apps.length > 0 || view === 'active' ? (
                   <View style={{ marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: C.border }}>
                     <Text style={{ color: C.muted, fontSize: 11, fontWeight: '800', marginBottom: 6 }}>
-                      {view === 'current' ? `KANDIDATI (${apps.length})` : 'ANGAŽIRANA POSADA'}
+                      {view === 'active' ? `KANDIDATI (${apps.length})` : 'ANGAŽIRANA POSADA'}
                     </Text>
                     {apps.some((a) => one(a.profiles?.worker_profiles)?.verified) ? (
                       <Text style={{ color: C.dim, fontSize: 11, marginBottom: 6 }}>{VERIFIED_NOTICE}</Text>
@@ -186,7 +199,7 @@ export default function MyJobsScreen(props: {
                       ? <Text style={{ color: C.dim, fontSize: 12 }}>{open ? 'Čekamo prve kandidate… stižu automatski.' : 'Nije bilo prijava.'}</Text>
                       : apps.map((a) => {
                           const wp = one(a.profiles?.worker_profiles);
-                          const dim = a.status === 'rejected' || a.status === 'cancelled' || a.status === 'closed';
+                          const dim = a.status === 'rejected' || a.status === 'cancelled' || a.status === 'closed' || a.status === 'quit';
                           return (
                             <View key={a.id} style={{
                               backgroundColor: C.bg, borderColor: C.border, borderWidth: 1, borderRadius: 12,
@@ -202,6 +215,11 @@ export default function MyJobsScreen(props: {
                                 {wp?.rating ? ` · ★ ${wp.rating}` : ''}
                               </Text>
                               {wp?.languages ? <Text style={{ color: C.dim, fontSize: 12 }}>🗣 {wp.languages}</Text> : null}
+                              {wp?.quit_count ? (
+                                <Text style={{ color: C.amberLight, fontSize: 12, fontWeight: '700' }}>
+                                  ⚠️ Odustao od prihvaćenog posla: {wp.quit_count}×
+                                </Text>
+                              ) : null}
                               {wp?.cv_path && !dim ? (
                                 <Btn
                                   title="📄 Otvori CV" small variant="ghost" style={{ alignSelf: 'flex-start', marginTop: 6 }}
@@ -231,7 +249,7 @@ export default function MyJobsScreen(props: {
 
                 <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
                   {open ? <Btn title="Završi oglas" small variant="ghost" onPress={() => finish(job)} /> : null}
-                  {!open ? <Btn title="🔁 Objavi ponovno" small onPress={() => props.onRepost(job)} /> : null}
+                  {!open ? <Btn title="🔁 Objavi ponovno" small variant={view === 'filled' ? 'ghost' : 'primary'} onPress={() => props.onRepost(job)} /> : null}
                 </View>
               </Card>
             );

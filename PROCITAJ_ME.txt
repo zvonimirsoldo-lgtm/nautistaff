@@ -1,18 +1,23 @@
-NAUTISTAFF LIVE - VERZIJA 2.10: WEB ZA POSLODAVCE I ADMINA
+NAUTISTAFF LIVE - VERZIJA 2.11
 =====================================================================================
-Ista aplikacija sada radi i u pregledniku na PC-u. Poslodavac se prijavi istim
-e-mailom i lozinkom kao na mobitelu i može sve: tvrtka, provjera OIB-a, objava,
-prijave, arhiva. Admin (vi i Lea) isto: licence, tvrtke, prijave, statistika 📊.
-Posada koja otvori web vidi poruku i gumb za preuzimanje Android aplikacije.
-
-Što je novo u kodu (zašto ovoliko datoteka):
-  - skočni prozori ("Jeste li sigurni?") - na webu sistemski ne rade, pa ih aplikacija
-    sada crta sama (src/alert.tsx). Zato je u svakom ekranu promijenjen jedan redak.
-  - na PC-u je sadržaj u sredini ekrana, a ne razvučen preko cijelog monitora
-  - na PC-u umjesto "povuci prstom za osvježavanje" postoji gumb "↻ Osvježi"
-  - "Preuzmi moje podatke" na PC-u preuzima .json datoteku
-  - serverska funkcija provjera-oib dopušta poziv iz preglednika (CORS) i
-    javlja pravu grešku baze (ona dorada od prošli put)
+Što je novo:
+  1. MOJI OGLASI (poslodavac) u tri skupine: Aktivni · Popunjeni · Arhiva
+       Aktivni   = još se bira posada (i djelomično popunjeni oglasi)
+       Popunjeni = sva mjesta popunjena, posao još nije završio
+       Arhiva    = otkazani, istekli bez popune i završeni poslovi
+  2. ODUSTAJANJE: prihvaćena posada može odustati najkasnije 48 h prije polaska
+       (Prijave -> "Odustani od posla"). Oglas se vraća u Aktivne, poslodavac
+       dobiva obavijest, a kandidati koji su ranije čekali dobivaju obavijest
+       da se mjesto ponovno otvorilo. Poslodavac uz kandidata vidi
+       "⚠️ Odustao od prihvaćenog posla: 2×".
+  3. TVRTKA: podaci se samo prikazuju; mijenjaju se tek nakon "✏️ Uredi profil".
+  4. DOKUMENTI (posada, bivši tab "Licence"): STCW, voditelj brodice, pomorska
+       knjižica, VHF/radio, prva pomoć, ostalo. Broj dokumenta, datum isteka iz
+       kalendara, oznake Valjano / Istječe za X d / Isteklo.
+       Podsjetnik (push) 60 i 30 dana prije isteka i na dan isteka, svaki dan u 9:00.
+       Sanitarna iskaznica i liječnički pregled se više NE primaju
+       (postojeće sanitarne iskaznice SQL briše).
+  5. NOVA IKONA: sidro + natpis NautiStaff (treba novi APK, korak 6).
 
 Naredbe se upisuju u PowerShell. Ako radi "npx expo start", zaustavite ga s Ctrl+C.
 
@@ -20,92 +25,96 @@ Naredbe se upisuju u PowerShell. Ako radi "npx expo start", zaustavite ga s Ctrl
 -------------------------------------------------------------------------------------
 KORAK 1 - RASPAKIRAJTE ZIP U NOVU MAPU
 -------------------------------------------------------------------------------------
-   Desni klik na NautiStaff_v2_10.zip -> Extract All ->
-   C:\Users\VAŠE_IME\Documents\nautistaff_v2_10
+   Desni klik na NautiStaff_v2_11.zip -> Extract All ->
+   C:\Users\VAŠE_IME\Documents\nautistaff_v2_11
 
 
 -------------------------------------------------------------------------------------
 KORAK 2 - KOPIRAJTE DATOTEKE U PROJEKT
 -------------------------------------------------------------------------------------
-   Iz  Documents\nautistaff_v2_10  kopirajte  App.tsx, app.config.js, PROCITAJ_ME.txt,
-   STANJE_PROJEKTA.md, mapu src i mapu supabase  u  Documents\nautistaff
-   -> "Replace the files in the destination".
+   Iz  Documents\nautistaff_v2_11  kopirajte  app.config.js, PROCITAJ_ME.txt,
+   STANJE_PROJEKTA.md, mapu src, mapu assets i mapu supabase
+   u  Documents\nautistaff  -> "Replace the files in the destination".
 
-   src\legal.ts NIJE u zipu, pa vaša verzija ostaje netaknuta.
-   NE dirajte app.json i google-services.json.
+   Mapa assets samo DODAJE 4 nove slike (nautistaff-...png), postojeće ostaju.
+   src\legal.ts NIJE u zipu. NE dirajte app.json i google-services.json.
 
 
 -------------------------------------------------------------------------------------
-KORAK 3 - DODACI ZA WEB (jednom)
+KORAK 3 - BAZA (Supabase -> SQL Editor -> New query)
+-------------------------------------------------------------------------------------
+   Zalijepite cijeli  supabase\08_nadogradnja_odustajanje_dokumenti.sql  -> Run.
+   Na kraju treba ispisati jedan red:  nautistaff-podsjetnici-dokumenti | 0 8 * * *
+
+   Ako javi grešku da "pg_cron" ne postoji:
+     Supabase -> Database -> Extensions -> potražite  pg_cron  -> uključite,
+     pa ponovno pokrenite cijeli SQL.
+   Ako u "Messages" piše "Obrišite datoteku u Storage > certificates: ...",
+     obrišite navedene datoteke u Storage -> certificates (stare sanitarne).
+
+
+-------------------------------------------------------------------------------------
+KORAK 4 - PROBA NA PC-u
 -------------------------------------------------------------------------------------
    cd $HOME\Documents\nautistaff
-   npx expo install react-dom react-native-web @expo/metro-runtime
-
-   Zašto: to su "prevoditelji" koji isti kod pretvaraju u web stranicu.
-   Za mobitele ne treba novi APK - ti dodaci se koriste samo za web.
-
-
--------------------------------------------------------------------------------------
-KORAK 4 - SERVERSKA FUNKCIJA (Supabase)
--------------------------------------------------------------------------------------
-   Supabase -> Edge Functions -> provjera-oib -> Code
-   Ctrl+A, Delete, pa zalijepite cijeli  supabase\functions\provjera-oib\index.ts
-   -> Deploy.   (JWT provjera ostaje isključena kao i prije.)
-
-   Zašto: bez ovoga preglednik blokira provjeru OIB-a s weba.
-
-
--------------------------------------------------------------------------------------
-KORAK 5 - PROBA NA VAŠEM PC-u (prije objave)
--------------------------------------------------------------------------------------
    npx expo start --web
 
-   Otvori se preglednik (adresa localhost:8081). Provjerite:
-     a) prijava kao poslodavac -> Moji oglasi, Objavi oglas (kalendar, popis mjesta),
-        Završi oglas (prozor s tri gumba), Tvrtka -> provjera OIB-a
-     b) prijava kao admin -> Licence, Tvrtke, Prijave, 📊
-     c) prijava kao posada -> poruka "Za posadu je mobilna aplikacija"
-   Zaustavljanje: Ctrl+C u PowerShellu.
-   Ako nešto ne radi, pošaljite mi snimku ekrana ili crveni tekst greške.
+   Poslodavac: Oglasi (tri skupine), Tvrtka (Uredi profil / Spremi / Odustani).
+   Admin: Dokumenti na provjeri (prikazuje broj dokumenta).
 
 
 -------------------------------------------------------------------------------------
-KORAK 6 - IZRADA WEB STRANICE
+KORAK 5 - NOVI KOD NA MOBITELE (bez ponovne instalacije)
+-------------------------------------------------------------------------------------
+   eas update --channel preview --environment preview --message "v2.11"
+
+   Sve funkcije stižu na mobitele odmah. Samo ikona čeka korak 6.
+
+
+-------------------------------------------------------------------------------------
+KORAK 6 - NOVI APK (zbog nove ikone)
+-------------------------------------------------------------------------------------
+   eas build -p android --profile preview
+
+   Kad završi (20-60 min), APK s linka instalirajte PREKO postojeće aplikacije
+   ("Ažuriraj"/"Update") - prijava i podaci ostaju. Nije ga potrebno brisati.
+   Javite mi novi link pa ga upišemo u src\config.ts (APK_URL za web).
+
+   Na nekim mobitelima nova ikona se pokaže tek nakon ponovnog pokretanja mobitela.
+
+
+-------------------------------------------------------------------------------------
+KORAK 7 - WEB (nautistaff.com)
 -------------------------------------------------------------------------------------
    npx expo export --platform web
-
-   Napravi mapu  Documents\nautistaff\dist  - to je cijela web stranica.
-   (Mapa dist se ne šalje na git, jer se svaki put napravi iznova.)
+   Cloudflare -> Workers & Pages -> nautistaff -> Create deployment -> povucite mapu dist.
 
 
 -------------------------------------------------------------------------------------
-KORAK 7 - OBJAVA NA INTERNET (Cloudflare Pages, besplatno)
+KORAK 8 - legal.ts (sami, u Notepadu)
 -------------------------------------------------------------------------------------
-   Isti Cloudflare račun kao za domenu.
-   1. dash.cloudflare.com -> u lijevom izborniku "Workers & Pages" (ili "Compute")
-   2. Create -> kartica "Pages" -> "Upload assets" (Drag and drop your files)
-   3. Project name:  nautistaff   -> Create project
-   4. Povucite MAPU  Documents\nautistaff\dist  u prozor -> Deploy site
-   5. Nakon minute stranica je na adresi  https://nautistaff.pages.dev
-      (ako je ime zauzeto, Cloudflare doda nastavak - javite mi koju adresu ste dobili)
-
-   Kad kasnije mijenjamo web: ponovite KORAK 6, pa u Cloudflareu
-   Workers & Pages -> nautistaff -> "Create deployment" -> povucite novu mapu dist.
-   Ako izbornik izgleda drugačije, pošaljite mi snimku ekrana.
-
-   Domenu nautistaff.com spajamo kad je kupite (Custom domains -> par klikova).
+   U  src\legal.ts  potražite (Ctrl+F) riječi  "sanitar"  i  "zdravstven".
+   Rečenice o sanitarnoj iskaznici i privoli za zdravstvene podatke obrišite ili
+   zamijenite s: "Aplikacija ne prikuplja zdravstvene dokumente."
+   (Ako niste sigurni, pošaljite mi taj dio teksta.) Zatim ponovite korak 5 i 7.
 
 
 -------------------------------------------------------------------------------------
-KORAK 8 - MOBITELI I GIT
+KORAK 9 - TEST (dva mobitela: posada + poslodavac)
 -------------------------------------------------------------------------------------
-   Promjene (skočni prozori i ostalo) idu i na mobitele:
-      eas update --channel preview --environment preview --message "Web verzija"
+   a) Poslodavac objavi oglas s polaskom za 3+ dana, 1 mjesto.
+   b) Posada se prijavi, poslodavac prihvati -> oglas je u "Popunjeni".
+   c) Posada: Prijave -> "Odustani od posla" -> potvrdi.
+      -> poslodavac dobiva obavijest, oglas je opet u "Aktivni",
+         uz kandidata piše "Odustao od prihvaćenog posla: 1×".
+   d) Oglas s polaskom za manje od 48 h: gumba "Odustani" nema, piše da se javi telefonom.
+   e) Posada: Dokumenti -> Dodaj dokument -> datum isteka za ~40 dana ->
+      oznaka "Istječe za 40 d". Podsjetnik stiže sutra u 9:00.
 
-   Pa git:
-      git add .
-      git commit -m "v2.10 - web za poslodavce i admina"
-      git push
 
-   Na mobitelu nakon ažuriranja probajte jedan prozor (npr. Završi oglas),
-   da vidite da i dalje izgleda kao prije.
+-------------------------------------------------------------------------------------
+KORAK 10 - GIT
+-------------------------------------------------------------------------------------
+   git add .
+   git commit -m "v2.11 - tri skupine oglasa, odustajanje, dokumenti, ikona"
+   git push

@@ -4,12 +4,12 @@
 // svi korisnici će pri sljedećem otvaranju aplikacije morati ponovno prihvatiti.
 // =====================================================================
 
-export const TERMS_VERSION = '2026-11-25';
+export const TERMS_VERSION = '2026-12-04';
 
 // >>> UPIŠITE PRAVE PODATKE <<<
-export const OPERATOR_NAME = '[LEA GELIC 38351174926]';
-export const OPERATOR_ADDRESS = '[Opata Gebizona 10, Klis]';
-export const PRIVACY_EMAIL = '[lea.gelic@gmail.com]';
+export const OPERATOR_NAME = 'Lea Gelic, OIB 38351174926';
+export const OPERATOR_ADDRESS = 'Opata Gebizona 10, Klis';
+export const PRIVACY_EMAIL = 'lea@nautistaff.com';
 
 export type LegalSection = { title: string; body: string[] };
 
@@ -102,9 +102,9 @@ export const PRIVACY: LegalSection[] = [
       '• Profil posade: zanimanje, godine iskustva, jezici, plovila, opis, dostupnost.',
       '• Kontakt: broj mobitela.',
       '• Životopis (CV) i dokumenti: ovlaštenja, svjedodžbe, potvrde i njihovi datumi valjanosti.',
-      '• Zdravstveni podaci: sanitarna iskaznica. To je posebna kategorija osobnih podataka i obrađuje se samo uz vašu izričitu privolu.',
+      '• Zdravstveni podaci: Platforma ne prikuplja zdravstvene dokumente (sanitarna iskaznica, liječnički pregled).',
       '• Lokacija: približna zadnja poznata lokacija uređaja, samo ako to dopustite.',
-      '• Podaci o korištenju: oglasi, prijave, kalendar dostupnosti, prijave sadržaja, vrijeme zadnjeg korištenja i verzija aplikacije (samo za zbirnu statistiku)..',
+      '• Podaci o korištenju: oglasi, prijave, kalendar dostupnosti, prijave sadržaja, vrijeme zadnjeg korištenja i verzija aplikacije (samo za zbirnu statistiku).',
       '• Tehnički podaci: oznaka uređaja za push obavijesti.',
       '• Poslodavci: naziv tvrtke, OIB, flota, baza, kontakt.',
     ],
@@ -114,7 +114,6 @@ export const PRIVACY: LegalSection[] = [
     body: [
       '• Pružanje usluge Platforme (račun, oglasi, prijave, obavijesti, kontakt nakon prihvaćanja): izvršenje ugovora, čl. 6. st. 1. t. (b) GDPR-a.',
       '• Lokacija za ponude u blizini: privola, čl. 6. st. 1. t. (a). Privolu možete povući u Profilu ili u postavkama mobitela.',
-      '• Sanitarna iskaznica: izričita privola, čl. 9. st. 2. t. (a). Privolu možete povući brisanjem dokumenta.',
       '• Sigurnost, sprječavanje zlouporabe i obrada prijava sadržaja: legitimni interes, čl. 6. st. 1. t. (f).',
       '• Ispunjavanje zakonskih obveza: čl. 6. st. 1. t. (c).',
     ],
@@ -124,8 +123,8 @@ export const PRIVACY: LegalSection[] = [
     body: [
       '• Poslodavac kojem se prijavite: vaš profil, oznaku verifikacije i CV.',
       '• Broj mobitela i e-mail vidi samo druga strana i to tek NAKON što je prijava prihvaćena.',
-      '• Dokumente (licence, sanitarnu iskaznicu) vidi samo administrator Platforme radi verifikacije.',
-      '• Izvršitelji obrade s kojima imamo ugovor: Supabase (pohrana podataka, poslužitelji u EU, Frankfurt), Expo (isporuka aplikacije i obavijesti), Google Firebase Cloud Messaging (dostava push obavijesti). Kada se podaci prenose izvan EU-a, to se radi uz odgovarajuće zaštitne mjere propisane GDPR-om.',
+      '• Dokumente (breveti, svjedodžbe, knjižice) vidi samo administrator Platforme radi verifikacije. O isteku dokumenata obavještavamo vas push obaviješću.',
+      '• Izvršitelji obrade s kojima imamo ugovor: Supabase (pohrana podataka, poslužitelji u EU, Frankfurt), Expo (isporuka aplikacije i obavijesti), Google Firebase Cloud Messaging (dostava push obavijesti), Brevo (slanje automatskih e-mailova, npr. koda za novu lozinku), Cloudflare (smještaj web stranice nautistaff.com), Zoho (poslovna e-pošta). Kada se podaci prenose izvan EU-a, to se radi uz odgovarajuće zaštitne mjere propisane GDPR-om.',
       '• Vaše podatke ne prodajemo i ne koristimo ih za oglašavanje trećih strana.',
     ],
   },
@@ -134,7 +133,7 @@ export const PRIVACY: LegalSection[] = [
     body: [
       '• Dok imate račun. Brisanjem računa odmah se brišu profil, kontakt, CV, dokumenti, prijave i kalendar.',
       '• Prijave sadržaja čuvaju se i nakon brisanja računa, bez podataka o podnositelju, radi sigurnosti Platforme.',
-      '• Sigurnosne kopije sustava mogu sadržavati podatke do [BROJ] dana nakon brisanja.',
+      '• Sigurnosne kopije sustava mogu sadržavati podatke do 7 dana nakon brisanja.',
       '• Neaktivni računi: [ROK, npr. brisanje nakon 24 mjeseca neaktivnosti uz prethodnu obavijest].',
     ],
   },

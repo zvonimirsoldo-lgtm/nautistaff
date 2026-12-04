@@ -69,7 +69,7 @@ export default function WorkerApp(props: { userId: string }) {
         tabs={[
           { id: 'feed', label: '⚡ Ponude' },
           { id: 'apps', label: '📨 Prijave', badge: news },
-          { id: 'licences', label: '🪪 Licence' },
+          { id: 'licences', label: '🪪 Dokumenti' },
           { id: 'profile', label: '👤 Profil' },
         ]}
         active={tab}

@@ -92,25 +92,39 @@ export default function EmployerApp(props: { userId: string }) {
 
 function CompanyScreen(props: { company: Company; onSaved: () => void }) {
   const c = props.company;
+  const [editing, setEditing] = useState(false);
   const [name, setName] = useState(c.name);
   const [fleet, setFleet] = useState(c.fleet);
   const [base, setBase] = useState(c.base);
   const [phone, setPhone] = useState('');
+  const [savedPhone, setSavedPhone] = useState('');
   const [saving, setSaving] = useState(false);
   const toast = useToast();
 
   useEffect(() => {
-    supabase.from('private_contacts').select('phone').maybeSingle().then(({ data }) => setPhone(data?.phone ?? ''));
+    supabase.from('private_contacts').select('phone').maybeSingle().then(({ data }) => {
+      setPhone(data?.phone ?? '');
+      setSavedPhone(data?.phone ?? '');
+    });
   }, []);
 
+  function startEdit() {
+    setName(c.name); setFleet(c.fleet); setBase(c.base); setPhone(savedPhone);
+    setEditing(true);
+  }
+
   async function save() {
+    if (name.trim().length < 2) return Alert.alert('Upišite naziv tvrtke');
     setSaving(true);
     const { error } = await supabase.from('companies').update({ name: name.trim(), fleet: fleet.trim(), base: base.trim() }).eq('id', c.id);
     const r2 = error ? null : await supabase.from('private_contacts').upsert({ user_id: c.owner_id, phone: phone.trim(), updated_at: new Date().toISOString() });
     setSaving(false);
+    if (error) return Alert.alert('Greška', errorText(error));
     if (r2?.error) return Alert.alert('Greška', errorText(r2.error));
-    if (error) Alert.alert('Greška', errorText(error));
-    else { toast('💾 Spremljeno'); props.onSaved(); }
+    setSavedPhone(phone.trim());
+    setEditing(false);
+    toast('💾 Spremljeno');
+    props.onSaved();
   }
 
   return (
@@ -128,15 +142,40 @@ function CompanyScreen(props: { company: Company; onSaved: () => void }) {
           Paket: {c.package === 'none' ? 'besplatni test' : c.package}{c.rating ? ` · ★ ${c.rating}` : ''}
         </Text>
       </Card>
-      <Title>🏛 Sudski registar</Title>
-      <RegistryCheck info={c} onChecked={props.onSaved} />
 
-      <Title>Podaci</Title>
-      <Field label="Naziv tvrtke" value={name} onChangeText={setName} />
-      <Field label="Flota" value={fleet} onChangeText={setFleet} />
-      <Field label="Baza / marina" value={base} onChangeText={setBase} />
-      <Field label="Kontakt mobitel (vidi ga samo kandidat kojeg prihvatite)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="npr. 098 765 4321" />
-      <Btn title="Spremi" variant="green" onPress={save} loading={saving} />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Title>Podaci o tvrtki</Title>
+        {!editing ? <Btn title="✏️ Uredi profil" small variant="ghost" onPress={startEdit} /> : null}
+      </View>
+
+      {editing ? (
+        <Card style={{ borderColor: C.sky }}>
+          <Field label="Naziv tvrtke" value={name} onChangeText={setName} />
+          <Field label="Flota" value={fleet} onChangeText={setFleet} />
+          <Field label="Baza / marina" value={base} onChangeText={setBase} />
+          <Field label="Kontakt mobitel (vidi ga samo kandidat kojeg prihvatite)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="npr. 098 765 4321" />
+          <Text style={{ color: C.muted, fontSize: 11, fontWeight: '800', marginTop: 4, marginBottom: 6 }}>🏛 OIB I SUDSKI REGISTAR</Text>
+          <RegistryCheck info={c} onChecked={props.onSaved} editable />
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
+            <Btn title="Odustani" small variant="ghost" onPress={() => setEditing(false)} disabled={saving} />
+            <Btn title="💾 Spremi" small variant="green" onPress={save} loading={saving} />
+          </View>
+        </Card>
+      ) : (
+        <Card>
+          <InfoRow label="Naziv" value={c.name} />
+          <InfoRow label="Flota" value={c.fleet} />
+          <InfoRow label="Baza / marina" value={c.base} />
+          <InfoRow label="Kontakt mobitel" value={savedPhone} hint="vidi ga samo prihvaćeni kandidat" last />
+        </Card>
+      )}
+
+      {!editing ? (
+        <>
+          <Title>🏛 Sudski registar</Title>
+          <RegistryCheck info={c} onChecked={props.onSaved} editable={false} />
+        </>
+      ) : null}
 
       <Title>Privatnost i račun</Title>
       <PrivacySection userId={c.owner_id} role="employer" />
@@ -144,5 +183,21 @@ function CompanyScreen(props: { company: Company; onSaved: () => void }) {
       <Btn title="Odjava" variant="ghost" onPress={logout} style={{ marginTop: 24 }} />
       <Text style={{ color: C.dim, fontSize: 10, textAlign: 'center', marginTop: 12 }}>Verzija aplikacije: {versionLabel()}</Text>
     </Screen>
+  );
+}
+
+// Jedan redak podataka u prikazu (bez mogućnosti slučajne izmjene)
+function InfoRow(props: { label: string; value: string; hint?: string; last?: boolean }) {
+  return (
+    <View style={{
+      flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingVertical: 9,
+      borderBottomWidth: props.last ? 0 : 1, borderBottomColor: C.border, gap: 12,
+    }}>
+      <Text style={{ color: C.muted, fontSize: 12 }}>{props.label}</Text>
+      <View style={{ flex: 1, alignItems: 'flex-end' }}>
+        <Text style={{ color: props.value ? C.text : C.dim, fontWeight: '700', textAlign: 'right' }}>{props.value || 'nije upisano'}</Text>
+        {props.hint ? <Text style={{ color: C.dim, fontSize: 10, marginTop: 2 }}>{props.hint}</Text> : null}
+      </View>
+    </View>
   );
 }

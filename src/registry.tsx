@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Alert } from './alert';
 import { supabase } from './supabase';
@@ -59,9 +59,12 @@ export function RegistryBox(props: { info: RegistryInfo }) {
 }
 
 // Poslodavac upiše OIB i pokrene provjeru (serverska funkcija "provjera-oib")
-export function RegistryCheck(props: { info: RegistryInfo; onChecked: () => void }) {
+// editable=false: OIB se samo prikazuje (mijenja se tek nakon "Uredi profil")
+export function RegistryCheck(props: { info: RegistryInfo; onChecked: () => void; editable?: boolean }) {
+  const editable = props.editable ?? true;
   const toast = useToast();
   const [oib, setOib] = useState(props.info.oib ?? '');
+  useEffect(() => { setOib(props.info.oib ?? ''); }, [props.info.oib]);
   const [busy, setBusy] = useState(false);
 
   async function check() {
@@ -83,8 +86,16 @@ export function RegistryCheck(props: { info: RegistryInfo; onChecked: () => void
     <View>
       <RegistryBox info={props.info} />
       <View style={{ marginTop: 10 }}>
-        <Field label="OIB tvrtke" value={oib} onChangeText={setOib} keyboardType="number-pad" maxLength={11} placeholder="11 znamenki" />
-        <Btn title="🔎 Provjeri u Sudskom registru" onPress={check} loading={busy} />
+        {editable ? (
+          <Field label="OIB tvrtke" value={oib} onChangeText={setOib} keyboardType="number-pad" maxLength={11} placeholder="11 znamenki" />
+        ) : (
+          <Text style={{ color: C.muted, fontSize: 12, marginBottom: 8 }}>
+            OIB tvrtke: <Text style={{ color: C.text, fontWeight: '800' }}>{props.info.oib || '—'}</Text>
+          </Text>
+        )}
+        {editable || props.info.oib ? (
+          <Btn title={editable ? '🔎 Provjeri u Sudskom registru' : '🔎 Provjeri ponovno'} small={!editable} variant={editable ? 'primary' : 'ghost'} onPress={check} loading={busy} />
+        ) : null}
         <Text style={{ color: C.dim, fontSize: 11, marginTop: 6 }}>
           Oznaku „🏛 Sudski registar" aplikacija dodjeljuje automatski. Plavu kvačicu ✔ VERIFICIRAN daje administrator nakon pregleda.
         </Text>

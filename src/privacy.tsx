@@ -266,10 +266,15 @@ export function PrivacySection(props: { userId: string; role: 'worker' | 'employ
           <Text style={{ color: C.dim, fontSize: 11, marginTop: -4, marginBottom: 12 }}>
             Pamtimo samo približnu zadnju lokaciju. Kad isključite, odmah je brišemo.
           </Text>
-          <Text style={{ color: C.muted, fontSize: 12, marginBottom: 4 }}>
-            Privola za zdravstvene podatke (sanitarna iskaznica): {healthAt ? `dana ${new Date(healthAt).toLocaleDateString('hr-HR')}` : 'nije dana'}
-          </Text>
-          {healthAt ? <Btn title="Povuci privolu" small variant="ghost" onPress={withdrawHealth} style={{ alignSelf: 'flex-start', marginBottom: 12 }} /> : null}
+          {/* zdravstvene dokumente više ne primamo; stara privola (ako postoji) može se povući */}
+          {healthAt ? (
+            <>
+              <Text style={{ color: C.muted, fontSize: 12, marginBottom: 4 }}>
+                Ranije dana privola za zdravstvene podatke: {new Date(healthAt).toLocaleDateString('hr-HR')}
+              </Text>
+              <Btn title="Povuci privolu" small variant="ghost" onPress={withdrawHealth} style={{ alignSelf: 'flex-start', marginBottom: 12 }} />
+            </>
+          ) : null}
         </>
       ) : null}
 

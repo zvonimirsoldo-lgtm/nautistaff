@@ -42,7 +42,7 @@ export default function JobCard(props: {
   const urgent = left < 15 * 60 * 1000;
   const spotsLeft = j.spots - j.filled;
   const st = j.my_application_status;
-  const busy = !!j.conflict && st !== 'pending' && st !== 'accepted';
+  const busy = !!j.conflict && st !== 'pending' && st !== 'accepted' && st !== 'quit';
   const isFilled = j.job_status === 'filled';
 
   const border = isFilled ? { opacity: 0.55 }
@@ -109,6 +109,7 @@ export default function JobCard(props: {
         {st === 'pending' ? <Text style={{ color: C.sky, fontWeight: '800' }}>⏳ Prijava poslana</Text>
           : st === 'accepted' ? <Text style={{ color: C.green, fontWeight: '900' }}>✔ Prihvaćeni ste!</Text>
           : st === 'rejected' ? <Text style={{ color: C.dim, fontWeight: '700' }}>Nije odabrano</Text>
+          : st === 'quit' ? <Text style={{ color: C.dim, fontWeight: '700' }}>Odustali ste</Text>
           : isFilled ? <Text style={{ color: C.dim, fontWeight: '700' }}>Popunjeno</Text>
           : busy ? (
             <Btn

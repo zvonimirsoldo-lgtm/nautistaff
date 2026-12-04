@@ -10,7 +10,7 @@ import { WORKER_NOTICE } from '../../legal';
 
 type Row = {
   id: string;
-  status: 'pending' | 'accepted' | 'rejected' | 'withdrawn' | 'cancelled' | 'closed';
+  status: 'pending' | 'accepted' | 'rejected' | 'withdrawn' | 'cancelled' | 'closed' | 'quit';
   created_at: string;
   jobs: {
     title: string; location_name: string; start_at: string; end_at: string; pay_amount: number; pay_unit: string;
@@ -25,7 +25,11 @@ const STATUS = {
   withdrawn: { text: 'Povučeno', color: C.dim },
   cancelled: { text: 'Otkazano', color: C.dim },
   closed: { text: 'Oglas popunjen', color: C.dim },
+  quit: { text: 'Odustali ste', color: C.amberLight },
 };
+
+// odustati od prihvaćenog posla može se najkasnije 48 h prije polaska
+const QUIT_LIMIT_MS = 48 * 3600 * 1000;
 
 export default function ApplicationsScreen(props: { userId: string; refreshKey: number }) {
   const [rows, setRows] = useState<Row[]>([]);
@@ -50,6 +54,24 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
     const { error } = await supabase.rpc('withdraw_application', { p_application_id: id });
     if (error) Alert.alert('Greška', errorText(error));
     load();
+  }
+
+  function quit(r: Row) {
+    Alert.alert(
+      'Odustati od posla?',
+      'Poslodavac dobiva obavijest, a oglas se ponovno otvara za druge kandidate. ' +
+        'Broj odustajanja vidljiv je poslodavcima uz vaše buduće prijave. Ovo se ne može poništiti.',
+      [
+        { text: 'Ne, ostajem', style: 'cancel' },
+        {
+          text: 'Odustajem', style: 'destructive', onPress: async () => {
+            const { error } = await supabase.rpc('quit_job', { p_application_id: r.id });
+            if (error) Alert.alert('Odustajanje nije moguće', errorText(error));
+            load();
+          },
+        },
+      ],
+    );
   }
 
   // Aktualno = prijava još čeka (polazak nije prošao) ili posao na koji ste prihvaćeni još nije završio
@@ -108,7 +130,17 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
                     </Text>
                     <ContactBox applicationId={r.id} label="KONTAKT POSLODAVCA" />
                     <Text style={{ color: C.dim, fontSize: 11, marginTop: 6, lineHeight: 16 }}>⚖️ {WORKER_NOTICE}</Text>
+                    {job && parseTs(job.start_at) - nowTs > QUIT_LIMIT_MS ? (
+                      <Btn title="Odustani od posla" small variant="ghost" onPress={() => quit(r)} style={{ marginTop: 8, alignSelf: 'flex-end' }} />
+                    ) : job && parseTs(job.start_at) > nowTs ? (
+                      <Text style={{ color: C.dim, fontSize: 11, marginTop: 6 }}>
+                        Do polaska je manje od 48 h. Ako ne možete doći, javite se poslodavcu telefonom.
+                      </Text>
+                    ) : null}
                   </>
+                )}
+                {r.status === 'quit' && (
+                  <Text style={{ color: C.dim, fontSize: 12, marginTop: 4 }}>Odustali ste od ovog posla nakon što ste bili prihvaćeni.</Text>
                 )}
                 {r.status === 'pending' && view === 'current' && (
                   <Btn title="Povuci prijavu" small variant="ghost" onPress={() => withdraw(r.id)} style={{ marginTop: 8, alignSelf: 'flex-end' }} />

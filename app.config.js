@@ -8,8 +8,15 @@ module.exports = ({ config }) => {
   return {
     ...config,
     name: 'NautiStaff Live',
+    // IKONA (v2.11): sidro + natpis NautiStaff. Promjena ikone traži novi APK.
+    icon: './assets/nautistaff-icon.png',
     android: {
       ...(config.android || {}),
+      adaptiveIcon: {
+        foregroundImage: './assets/nautistaff-adaptive-fg.png',
+        backgroundImage: './assets/nautistaff-adaptive-bg.png',
+        backgroundColor: '#020617',
+      },
       package: 'hr.nautistaff.app',
       ...(hasFirebase ? { googleServicesFile: './google-services.json' } : {}),
       permissions: ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'POST_NOTIFICATIONS'],
@@ -29,6 +36,7 @@ module.exports = ({ config }) => {
       lang: 'hr',
       backgroundColor: '#020617',
       themeColor: '#020617',
+      favicon: './assets/nautistaff-favicon.png',
     },
     plugins: [
       ...(config.plugins || []),

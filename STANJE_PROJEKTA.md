@@ -120,3 +120,46 @@ Administrator: poseban račun, uloga postavljena SQL-om
 - provjera-oib: CORS + OPTIONS, prava poruka greške baze. Treba ponovni Deploy u Supabase editoru.
 - Hosting: Cloudflare Pages direct upload mape dist (npx expo export --platform web) -> nautistaff.pages.dev; domena .com kasnije.
 - Korisnik mora: npx expo install react-dom react-native-web @expo/metro-runtime.
+- 01.12.2026: v2.10 ISPITANA, radi. Web: https://nautistaff.pages.dev (Cloudflare Pages, "legacy Pages workflow", drag&drop mape dist; stari worker black-shadow-a777 za brisanje).
+  Ažuriranje weba: npx expo export --platform web -> Cloudflare -> nautistaff -> Create deployment -> povući dist.
+- Admin računi (posebni, Gmail +alias): zvonimir.soldo+admin@gmail.com, lea.gelic+admin@gmail.com. Postoji SQL update role='admin'.
+  Ostali: zvonimir.soldo@gmail.com (employer, tvrtka "Zvonimir sale" s TUĐIM OIB-om SAIL CROATIA 05308276628 – nakon testa obrisati OIB), lea.gelic@gmail.com (worker), andrijagelic3@gmail.com (worker).
+- Sljedeće: kupnja domene nautistaff.com (Cloudflare) + Zoho mail, spajanje domene na Pages, automatski mailovi (Brevo/Resend) umjesto Gmail SMTP.
+- 01.12.2026: domena nautistaff.com KUPLJENA (Cloudflare), spojena na Pages (nautistaff.com + www, Active, SSL). Kod korisnika kućni DNS kasni (radi preko mobilnih podataka). Sljedeće: Zoho Mail.
+- 01.12.2026: Zoho Mail (zoho.eu) POSTAVLJEN: Lea vlasnica, lea@ i zvonimir@ korisnici, info@ grupa. MX/SPF/DKIM 1/1. Sljedeće: test slanja; zatim noreply@ za Supabase (Zoho ima 'Transactional Emails' = ZeptoMail) umjesto Gmail SMTP; kontakt u legal.ts -> info@nautistaff.com.
+- 01.12.2026 23h: lea@ prima mail. info@ grupa NE MOŽE se napraviti ('data already exists') – adresa zapela nakon brisanja korisnika info@. Plan: sutra ponovno Groups -> Create info@ (Everyone, članovi Lea+Zvonimir); ako i dalje greška -> Zoho podrška (🎧).
+- 02.12.2026: Brevo (račun na Lei) postavljen: domena authenticated (automatski preko Cloudflare), sender NautiStaff Live <noreply@nautistaff.com> verified (DKIM+DMARC). Supabase SMTP = smtp-relay.brevo.com:587, Brevo login + SMTP key. TEST PROŠAO. Gmail app password za brisanje. Otvoreno: Zoho grupa info@ (ne da napraviti), kontakt u legal.ts -> info@ ili lea@.
+
+## SLJEDEĆE (kad Lea bude spremna – korisnik NE želi ništa raditi prije toga)
+- Preglednost aplikacije: dodatno razvrstavanje oglasa (npr. popunjeni / otvoreni), izmjene nekih oznaka.
+- Općenite dorade dizajna aplikacije i web stranice (nautistaff.com).
+- Otvoreno od prije: Zoho grupa info@, kontakt u legal.ts (info@ ili lea@), odvjetnik (12 ili 24 mj. brisanje neaktivnih), code review prijatelja.
+- Pri nastavku: prvo pitati Leu/korisnika za konkretan popis želja, tek onda programirati.
+
+## 04.12.2026 – LEIN POPIS (korisnik rekao "pričekaj", NIŠTA još nije programirano)
+Odluke: odustajanje posade od PRIHVAĆENOG posla do 48 h prije polaska + poslodavac vidi broj odustajanja;
+karta (Lista/Karta) kasnije u posebnoj verziji; QR dijeljenje dokumenata za sada preskočiti.
+Plan v2.11: Moji oglasi -> Aktivni/Popunjeni/Arhiva (popunjeni se vraća u Aktivni ako posada odustane, do polaska);
+Tvrtka -> gumb "Uredi profil" (inače samo prikaz); novčanik dokumenata (STCW, liječnički, sanitarna, pomorska knjižica;
+oznake Valjano/Istječe za X d/Isteklo; podsjetnici push 60 i 30 dana prije, pg_cron); nova ikona sidro + "NautiStaff" (treba novi APK).
+Plan v2.12: redizajn kartica (cijena gore, sažeti meta redovi, narančasto upozorenje preklapanja, gumb "Zauzeto 🔒",
+diskretno "⏳ Istječe za…"), jednolična sans tipografija (npr. Inter – na nekim mobitelima sada serif).
+Napomena: certificates već ima expires_on; withdraw_application radi samo za pending.
+- 04.12. dopuna: IZBACITI sanitarnu knjižicu (posebni zakoni) – s njom ide i privola za zdravstvene podatke (health_consent) ako je vezana samo uz nju; postojeće zapise obrisati. Dizajn: odluke prepuštene meni (Lein prijedlog = smjernice).
+- 04.12. dopuna: IZOSTAVITI i liječnički pregled (zdravstveni podatak). Tipovi dokumenata: STCW, Voditelj brodice, Pomorska knjižica, VHF / radio, Prva pomoć, Ostalo. Čekam 'kreni'.
+
+## v2.11 – POSLANO KORISNIKU 04.12.2026 (čeka test)
+- SQL 08_nadogradnja_odustajanje_dokumenti.sql: status prijave 'quit', worker_profiles.quit_count (zaštićen),
+  quit_job(uuid) (samo accepted, >48 h do polaska; oglas filled->active, rok za prijave produljen do polaska ako je istekao,
+  push poslodavcu + 'closed' kandidatima "mjesto se ponovno otvorilo"), apply_to_job dopušta ponovnu prijavu iz 'closed',
+  live_feed conflict i za 'closed'. certificates: doc_number, reminded_60_at/30_at/expired_at; send_document_reminders()
+  + pg_cron 'nautistaff-podsjetnici-dokumenti' 0 8 * * * (UTC); require_health_consent sada BLOKIRA sanitar/liječ/medic;
+  postojeće sanitarne obrisane. Testirano lokalno (Postgres 16 + stubovi) – quit, 48h, ponovna prijava, podsjetnici.
+- App: MyJobsScreen tri skupine (Aktivni/Popunjeni/Arhiva), quit_count uz kandidata; ApplicationsScreen gumb
+  "Odustani od posla"; JobCard status quit; EmployerApp CompanyScreen prikaz + "Uredi profil" (RegistryCheck editable prop);
+  LicencesScreen -> novčanik dokumenata (tab "Dokumenti"); datePicker skok po godinu («»); privacy: zdravstvena privola
+  vidljiva samo ako je ranije dana; Admin prikazuje doc_number.
+- Ikona: assets/nautistaff-icon.png, -adaptive-fg.png, -adaptive-bg.png, -favicon.png (generirano PIL-om, skripta u
+  /home/claude/iconwork/make_icon.py); app.config.js icon/adaptiveIcon/favicon. Treba NOVI APK (version ostaje 1.0.0).
+- Korisnik treba: urediti legal.ts (maknuti sanitarna/zdravstvena), nakon APK-a javiti novi link za APK_URL.
+- SLJEDEĆE v2.12: vizualni redizajn kartica + font (Inter), karta kasnije, QR kasnije.
