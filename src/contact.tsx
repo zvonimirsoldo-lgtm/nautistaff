@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { Linking, View } from 'react-native';
+import { Text } from './ui';
 import { Alert } from './alert';
 import { supabase } from './supabase';
 import { Btn } from './components';

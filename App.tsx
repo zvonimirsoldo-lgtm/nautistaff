@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Linking, Platform, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Linking, Platform, Pressable, View } from 'react-native';
+import { loadFonts, Text } from './src/ui';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/auth';
@@ -19,6 +20,21 @@ import EmployerApp from './src/screens/employer/EmployerApp';
 import AdminApp from './src/screens/admin/AdminApp';
 
 export default function App() {
+  // font Inter se učita prije prvog prikaza (najviše 2,5 s; ako ne uspije, ostaje sistemski font)
+  const [fontsDone, setFontsDone] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setFontsDone(true), 2500);
+    loadFonts().finally(() => { clearTimeout(t); setFontsDone(true); });
+    return () => clearTimeout(t);
+  }, []);
+  if (!fontsDone) {
+    return (
+      <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={C.sky} />
+      </View>
+    );
+  }
+
   return (
     <SafeAreaProvider>
       <AuthProvider>

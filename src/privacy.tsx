@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, Share, View } from 'react-native';
+import { Text } from './ui';
 import { Alert } from './alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from './supabase';

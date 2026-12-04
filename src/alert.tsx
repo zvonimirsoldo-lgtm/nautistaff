@@ -2,7 +2,8 @@
 // Na mobitelu se koristi obični sistemski prozor (Alert iz React Nativea).
 // Na webu sistemski Alert ne radi, pa ovdje crtamo vlastiti prozor s istim gumbima.
 import React, { useEffect, useState } from 'react';
-import { Alert as RNAlert, AlertButton, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert as RNAlert, AlertButton, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Text } from './ui';
 import { C } from './theme';
 
 type Dialog = { title: string; message?: string; buttons: AlertButton[] };

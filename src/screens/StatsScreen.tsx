@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, RefreshControl, ScrollView, View } from 'react-native';
+import { Text } from '../ui';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../supabase';
 import { Btn } from '../components';

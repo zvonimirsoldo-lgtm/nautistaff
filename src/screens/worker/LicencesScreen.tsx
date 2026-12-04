@@ -3,7 +3,8 @@
 // Aplikacija sama podsjeća 60 i 30 dana prije isteka (push, svaki dan u 9:00).
 // Zdravstvene dokumente (sanitarna, liječnički) namjerno NE primamo.
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../../ui';
 import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
 import { Badge, Btn, Card, Chips, Empty, Field, Screen, Title, useToast, VerifiedBadge } from '../../components';

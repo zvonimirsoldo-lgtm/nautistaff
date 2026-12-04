@@ -163,3 +163,14 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
   /home/claude/iconwork/make_icon.py); app.config.js icon/adaptiveIcon/favicon. Treba NOVI APK (version ostaje 1.0.0).
 - Korisnik treba: urediti legal.ts (maknuti sanitarna/zdravstvena), nakon APK-a javiti novi link za APK_URL.
 - SLJEDEĆE v2.12: vizualni redizajn kartica + font (Inter), karta kasnije, QR kasnije.
+- 04.12. 22:30: APK v2.11 (versionCode 3, nova ikona) gotov: https://expo.dev/accounts/zvonimir11/projects/nautistaff/builds/18019313-85f8-4af5-b1e7-98711a9d5982 ; APK_URL u config.ts postavljen na tu stranicu.
+- 04.12.: legal.ts (korisnikov) uređen: TERMS_VERSION 2026-12-04, voditelj Lea Gelic (OIB, Klis), kontakt lea@nautistaff.com, sanitarna izbačena, dodani Brevo/Cloudflare/Zoho, kopije 7 dana. Ostaje [ROK] neaktivnih računa (odvjetnik).
+- 04.12. 23:00: v2.11 + legal.ts + novi APK – korisnik potvrdio SVE RADI. Sljedeće: v2.12 redizajn kartica + font (kad korisnik/Lea kažu); git commit v2.11 ako već nije.
+
+## v2.12 – POSLANO 04.12.2026 23h (bez novog APK-a)
+- src/ui.tsx: vlastiti Text/TextInput (font Inter po debljini, nasljeđivanje debljine preko konteksta; ako font ne uspije -> sistemski).
+  Svi ekrani importaju Text/TextInput iz src/ui. App.tsx čeka loadFonts() najviše 2,5 s.
+- Korisnik instalira: npx expo install expo-font @expo-google-fonts/inter
+- JobCard redizajn: cijena gore desno, Meta redovi, narančasto upozorenje preklapanja, "Zauzeto 🔒"/"Prijavi se →",
+  "⏳ Istječe za X d Y h" dolje. theme: card #0c1629, border #1c2b44, novi C.orange.
+- Ako update napravi problem: vratiti prethodni update (eas update:republish ili ponovno objaviti v2.11 commit).

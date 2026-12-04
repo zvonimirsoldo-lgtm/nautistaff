@@ -1,8 +1,8 @@
 export const C = {
   bg: '#020617',
-  card: '#0f172a',
+  card: '#0c1629',
   cardAlt: '#111c33',
-  border: '#1e293b',
+  border: '#1c2b44',
   text: '#f8fafc',
   muted: '#94a3b8',
   dim: '#64748b',
@@ -12,4 +12,5 @@ export const C = {
   amberLight: '#fbbf24',
   green: '#34d399',
   red: '#f87171',
+  orange: '#fb923c',
 };

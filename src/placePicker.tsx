@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Text, TextInput } from './ui';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Btn } from './components';
 import { C } from './theme';

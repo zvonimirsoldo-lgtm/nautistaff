@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { Text } from '../ui';
 import { Alert } from '../alert';
 import { supabase } from '../supabase';
 import { Btn, Chips, Field, Screen } from '../components';

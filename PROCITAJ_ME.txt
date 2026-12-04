@@ -1,120 +1,61 @@
-NAUTISTAFF LIVE - VERZIJA 2.11
+NAUTISTAFF LIVE - VERZIJA 2.12: NOVI IZGLED KARTICA I FONT
 =====================================================================================
+NE TREBA NOVI APK - sve ide preko "eas update".
+
 Što je novo:
-  1. MOJI OGLASI (poslodavac) u tri skupine: Aktivni · Popunjeni · Arhiva
-       Aktivni   = još se bira posada (i djelomično popunjeni oglasi)
-       Popunjeni = sva mjesta popunjena, posao još nije završio
-       Arhiva    = otkazani, istekli bez popune i završeni poslovi
-  2. ODUSTAJANJE: prihvaćena posada može odustati najkasnije 48 h prije polaska
-       (Prijave -> "Odustani od posla"). Oglas se vraća u Aktivne, poslodavac
-       dobiva obavijest, a kandidati koji su ranije čekali dobivaju obavijest
-       da se mjesto ponovno otvorilo. Poslodavac uz kandidata vidi
-       "⚠️ Odustao od prihvaćenog posla: 2×".
-  3. TVRTKA: podaci se samo prikazuju; mijenjaju se tek nakon "✏️ Uredi profil".
-  4. DOKUMENTI (posada, bivši tab "Licence"): STCW, voditelj brodice, pomorska
-       knjižica, VHF/radio, prva pomoć, ostalo. Broj dokumenta, datum isteka iz
-       kalendara, oznake Valjano / Istječe za X d / Isteklo.
-       Podsjetnik (push) 60 i 30 dana prije isteka i na dan isteka, svaki dan u 9:00.
-       Sanitarna iskaznica i liječnički pregled se više NE primaju
-       (postojeće sanitarne iskaznice SQL briše).
-  5. NOVA IKONA: sidro + natpis NautiStaff (treba novi APK, korak 6).
-
-Naredbe se upisuju u PowerShell. Ako radi "npx expo start", zaustavite ga s Ctrl+C.
+  - Kartica oglasa (posada): cijena gore desno, kratki redovi s podacima
+    (📍 mjesto · km, 📅 termin · trajanje, 👥 mjesta · uvjet), narančasto
+    "⚠️ Preklapa se s: …" umjesto crvenog okvira, gumb "Zauzeto 🔒" ili
+    "Prijavi se →", a odbrojavanje diskretno dolje ("⏳ Istječe za 13 d 22 h";
+    žuto zadnji dan, crveno zadnjih 15 min).
+  - Jednolični font Inter u cijeloj aplikaciji i na webu (više nema serifnih
+    slova na mobitelima s promijenjenom temom).
+  - Malo dublje boje kartica i rubova.
 
 
 -------------------------------------------------------------------------------------
-KORAK 1 - RASPAKIRAJTE ZIP U NOVU MAPU
+KORAK 1 - RASPAKIRAJTE I KOPIRAJTE
 -------------------------------------------------------------------------------------
-   Desni klik na NautiStaff_v2_11.zip -> Extract All ->
-   C:\Users\VAŠE_IME\Documents\nautistaff_v2_11
-
-
--------------------------------------------------------------------------------------
-KORAK 2 - KOPIRAJTE DATOTEKE U PROJEKT
--------------------------------------------------------------------------------------
-   Iz  Documents\nautistaff_v2_11  kopirajte  app.config.js, PROCITAJ_ME.txt,
-   STANJE_PROJEKTA.md, mapu src, mapu assets i mapu supabase
+   Raspakirajte NautiStaff_v2_12.zip u  Documents\nautistaff_v2_12
+   Kopirajte  App.tsx, PROCITAJ_ME.txt, STANJE_PROJEKTA.md i mapu src
    u  Documents\nautistaff  -> "Replace the files in the destination".
 
-   Mapa assets samo DODAJE 4 nove slike (nautistaff-...png), postojeće ostaju.
-   src\legal.ts NIJE u zipu. NE dirajte app.json i google-services.json.
+   U zipu je i src\legal.ts - to je ISTA datoteka koju sam vam jučer uredio.
 
 
 -------------------------------------------------------------------------------------
-KORAK 3 - BAZA (Supabase -> SQL Editor -> New query)
--------------------------------------------------------------------------------------
-   Zalijepite cijeli  supabase\08_nadogradnja_odustajanje_dokumenti.sql  -> Run.
-   Na kraju treba ispisati jedan red:  nautistaff-podsjetnici-dokumenti | 0 8 * * *
-
-   Ako javi grešku da "pg_cron" ne postoji:
-     Supabase -> Database -> Extensions -> potražite  pg_cron  -> uključite,
-     pa ponovno pokrenite cijeli SQL.
-   Ako u "Messages" piše "Obrišite datoteku u Storage > certificates: ...",
-     obrišite navedene datoteke u Storage -> certificates (stare sanitarne).
-
-
--------------------------------------------------------------------------------------
-KORAK 4 - PROBA NA PC-u
+KORAK 2 - FONT (jednom)
 -------------------------------------------------------------------------------------
    cd $HOME\Documents\nautistaff
+   npx expo install expo-font @expo-google-fonts/inter
+
+
+-------------------------------------------------------------------------------------
+KORAK 3 - PROBA NA PC-u
+-------------------------------------------------------------------------------------
    npx expo start --web
-
-   Poslodavac: Oglasi (tri skupine), Tvrtka (Uredi profil / Spremi / Odustani).
-   Admin: Dokumenti na provjeri (prikazuje broj dokumenta).
-
-
--------------------------------------------------------------------------------------
-KORAK 5 - NOVI KOD NA MOBITELE (bez ponovne instalacije)
--------------------------------------------------------------------------------------
-   eas update --channel preview --environment preview --message "v2.11"
-
-   Sve funkcije stižu na mobitele odmah. Samo ikona čeka korak 6.
+   Prijavite se kao posada (ili pogledajte poslodavca) - slova trebaju biti
+   ravna, moderna (Inter). Ctrl+C za kraj.
 
 
 -------------------------------------------------------------------------------------
-KORAK 6 - NOVI APK (zbog nove ikone)
+KORAK 4 - NA MOBITELE I WEB
 -------------------------------------------------------------------------------------
-   eas build -p android --profile preview
+   eas update --channel preview --environment preview --message "v2.12 dizajn"
 
-   Kad završi (20-60 min), APK s linka instalirajte PREKO postojeće aplikacije
-   ("Ažuriraj"/"Update") - prijava i podaci ostaju. Nije ga potrebno brisati.
-   Javite mi novi link pa ga upišemo u src\config.ts (APK_URL za web).
-
-   Na nekim mobitelima nova ikona se pokaže tek nakon ponovnog pokretanja mobitela.
-
-
--------------------------------------------------------------------------------------
-KORAK 7 - WEB (nautistaff.com)
--------------------------------------------------------------------------------------
    npx expo export --platform web
-   Cloudflare -> Workers & Pages -> nautistaff -> Create deployment -> povucite mapu dist.
+   Cloudflare -> Compute -> Workers & Pages -> nautistaff -> Create deployment
+   -> povucite mapu dist.
+
+   Na mobitelu: otvorite aplikaciju, pričekajte "Instalira se nova verzija",
+   pa pogledajte Ponude.
+   Ako bi se aplikacija nakon ažuriranja ikako ponašala čudno, javite mi -
+   prethodna verzija se vraća jednom naredbom.
 
 
 -------------------------------------------------------------------------------------
-KORAK 8 - legal.ts (sami, u Notepadu)
--------------------------------------------------------------------------------------
-   U  src\legal.ts  potražite (Ctrl+F) riječi  "sanitar"  i  "zdravstven".
-   Rečenice o sanitarnoj iskaznici i privoli za zdravstvene podatke obrišite ili
-   zamijenite s: "Aplikacija ne prikuplja zdravstvene dokumente."
-   (Ako niste sigurni, pošaljite mi taj dio teksta.) Zatim ponovite korak 5 i 7.
-
-
--------------------------------------------------------------------------------------
-KORAK 9 - TEST (dva mobitela: posada + poslodavac)
--------------------------------------------------------------------------------------
-   a) Poslodavac objavi oglas s polaskom za 3+ dana, 1 mjesto.
-   b) Posada se prijavi, poslodavac prihvati -> oglas je u "Popunjeni".
-   c) Posada: Prijave -> "Odustani od posla" -> potvrdi.
-      -> poslodavac dobiva obavijest, oglas je opet u "Aktivni",
-         uz kandidata piše "Odustao od prihvaćenog posla: 1×".
-   d) Oglas s polaskom za manje od 48 h: gumba "Odustani" nema, piše da se javi telefonom.
-   e) Posada: Dokumenti -> Dodaj dokument -> datum isteka za ~40 dana ->
-      oznaka "Istječe za 40 d". Podsjetnik stiže sutra u 9:00.
-
-
--------------------------------------------------------------------------------------
-KORAK 10 - GIT
+KORAK 5 - GIT
 -------------------------------------------------------------------------------------
    git add .
-   git commit -m "v2.11 - tri skupine oglasa, odustajanje, dokumenti, ikona"
+   git commit -m "v2.12 - novi izgled kartica i font Inter"
    git push

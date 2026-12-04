@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Modal, Text, View } from 'react-native';
+import { Modal, View } from 'react-native';
+import { Text } from './ui';
 import { Alert } from './alert';
 import { supabase } from './supabase';
 import { Btn, Chips, Field, useToast } from './components';

@@ -1,8 +1,6 @@
 import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
-import {
-  ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput,
-  TextInputProps, View, ViewStyle,
-} from 'react-native';
+import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, TextInputProps, View, ViewStyle } from 'react-native';
+import { Text, TextInput } from './ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from './theme';
 
