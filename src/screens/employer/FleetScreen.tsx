@@ -11,6 +11,7 @@ import { PLACES } from '../../places';
 import { PlaceField, PlacePickerModal } from '../../placePicker';
 import { C } from '../../theme';
 import { errorText } from '../../utils';
+import { IconText } from '../../icons';
 import {
   CREW_CABINS, CrewCabin, Food, FOODS, fleetLines, VESSEL_TYPES, vesselLine, vesselTypeLabel, VesselType,
 } from '../../vessel';
@@ -38,7 +39,7 @@ export default function FleetScreen(props: { companyId: string; legacyFleet?: st
     <Screen>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Title>Moja flota</Title>
-        <Btn title="➕ Dodaj plovilo" small onPress={() => setEditing('new')} />
+        <Btn title="Dodaj plovilo" icon="plus" small onPress={() => setEditing('new')} />
       </View>
       {vessels.length > 0 ? (
         <Card style={{ paddingVertical: 10 }}>
@@ -46,7 +47,7 @@ export default function FleetScreen(props: { companyId: string; legacyFleet?: st
             {vessels.length} {vessels.length === 1 ? 'plovilo' : 'plovila'} ukupno
           </Text>
           {fleetLines(vessels).map((l) => (
-            <Text key={l} style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{l}</Text>
+            <IconText key={l.text} icon={l.icon} size={13} style={{ marginTop: 4 }}>{l.text}</IconText>
           ))}
         </Card>
       ) : null}
@@ -55,7 +56,7 @@ export default function FleetScreen(props: { companyId: string; legacyFleet?: st
         <Card style={{ borderColor: C.amber }}>
           <Text style={{ color: C.amberLight, fontSize: 12, fontWeight: '700' }}>Ranije upisana flota (tekst):</Text>
           <Text style={{ color: C.muted, fontSize: 13, marginTop: 4 }}>{props.legacyFleet}</Text>
-          <Text style={{ color: C.dim, fontSize: 11, marginTop: 6 }}>Unesite ta plovila preko „➕ Dodaj plovilo" – tekst se više ne prikazuje posadi.</Text>
+          <Text style={{ color: C.dim, fontSize: 11, marginTop: 6 }}>Unesite ta plovila preko „Dodaj plovilo" – tekst se više ne prikazuje posadi.</Text>
         </Card>
       ) : null}
       {vessels.length === 0 ? (
@@ -69,15 +70,18 @@ export default function FleetScreen(props: { companyId: string; legacyFleet?: st
             <Card>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: C.muted, fontSize: 11, fontWeight: '700' }}>{t?.icon} {t?.label.toUpperCase()}</Text>
+                  <IconText icon={t?.icon ?? 'boat:other'} iconColor={C.muted} size={11} bold>{t?.label.toUpperCase()}</IconText>
                   <Text style={{ color: C.text, fontWeight: '800', fontSize: 16, marginTop: 2 }}>{v.name}</Text>
                 </View>
-                <Text style={{ color: C.sky, fontSize: 12, fontWeight: '700' }}>Uredi ›</Text>
+                <IconText icon="pencil-outline" color={C.sky} size={12} bold>Uredi</IconText>
               </View>
-              <Text style={{ color: C.muted, fontSize: 13, marginTop: 4 }}>
-                {[line, v.cabins ? `${v.cabins} kabina` : '', v.year_built ? `god. ${v.year_built}` : ''].filter(Boolean).join(' · ')}
-              </Text>
-              {v.home_marina ? <Text style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>📍 {v.home_marina}</Text> : null}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 6 }}>
+                {v.length_m ? <IconText icon="ruler" size={12}>{String(Number(v.length_m)).replace('.', ',')} m</IconText> : null}
+                {v.guests ? <IconText icon="account-multiple-outline" size={12}>{v.guests} gostiju</IconText> : null}
+                {v.cabins ? <IconText icon="door" size={12}>{v.cabins} kabina</IconText> : null}
+                {v.year_built ? <IconText icon="calendar-outline" size={12}>{v.year_built}.</IconText> : null}
+              </View>
+              {v.home_marina ? <IconText icon="map-marker-outline" style={{ marginTop: 3 }}>{v.home_marina}</IconText> : null}
               <CondRow cabin={v.crew_cabin} food={v.food} allowance={v.food_allowance} />
             </Card>
           </Pressable>
@@ -161,7 +165,7 @@ function VesselForm(props: {
       : await supabase.from('vessels').insert(row);
     setBusy(false);
     if (error) return Alert.alert('Plovilo nije spremljeno', errorText(error));
-    toast(v ? '💾 Plovilo spremljeno' : '⛵ Plovilo dodano u flotu');
+    toast(v ? 'Plovilo spremljeno' : 'Plovilo dodano u flotu');
     props.onSaved();
   }
 
@@ -187,7 +191,7 @@ function VesselForm(props: {
           <Title>{v ? 'Uredi plovilo' : 'Novo plovilo'}</Title>
 
           <Text style={{ color: C.sky, fontSize: 12, fontWeight: '800', marginBottom: 8 }}>1. PLOVILO</Text>
-          <Chips label="Vrsta" options={VESSEL_TYPES.map((t) => ({ value: t.value, label: `${t.icon} ${t.label}` }))} value={type} onChange={setType} />
+          <Chips label="Vrsta" options={VESSEL_TYPES.map((t) => ({ value: t.value, label: t.label, icon: t.icon }))} value={type} onChange={setType} />
           <Field label="Naziv / model" value={name} onChangeText={setName} maxLength={60} placeholder='npr. Lagoon 42 „Marija"' />
           <PlaceField label="Matična luka" value={place} onPress={() => setPlaceOpen(true)} />
           <PlacePickerModal visible={placeOpen} value={place} onClose={() => setPlaceOpen(false)} onPick={(x) => { if (x !== 'gps') setPlace(x); }} />
@@ -221,7 +225,7 @@ function VesselForm(props: {
             {v ? <Btn title="Obriši" small variant="danger" onPress={remove} /> : <View />}
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Btn title="Odustani" small variant="ghost" onPress={props.onClose} disabled={busy} />
-              <Btn title="💾 Spremi u flotu" small onPress={save} loading={busy} />
+              <Btn title="Spremi u flotu" icon="content-save-outline" small onPress={save} loading={busy} />
             </View>
           </View>
         </ScrollView>

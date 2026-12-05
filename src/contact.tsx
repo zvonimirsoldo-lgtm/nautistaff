@@ -6,6 +6,7 @@ import { supabase } from './supabase';
 import { Btn } from './components';
 import { C } from './theme';
 import { errorText } from './utils';
+import { IconText } from './icons';
 
 type Contact = { name: string; company: string; phone: string; email: string };
 type Phone = { label: string; phone: string; is_main: boolean; for_job: boolean };
@@ -53,20 +54,20 @@ export default function ContactBox(props: { applicationId: string; label: string
       <Text style={{ color: C.text, fontWeight: '800' }}>{c.name || c.company}</Text>
       {phones.length ? phones.map((p) => (
         <View key={p.phone + p.label} style={{ marginTop: 8 }}>
-          <Text style={{ color: C.muted, fontSize: 12 }}>
-            📞 {p.label || 'Kontakt'}{p.for_job ? ' (za ovaj posao)' : p.is_main ? ' (glavni broj)' : ''}: <Text style={{ color: C.text, fontWeight: '700' }}>{p.phone}</Text>
-          </Text>
+          <IconText icon="phone-outline" size={12}>
+            {p.label || 'Kontakt'}{p.for_job ? ' (za ovaj posao)' : p.is_main ? ' (glavni broj)' : ''}: <Text style={{ color: C.text, fontWeight: '700' }}>{p.phone}</Text>
+          </IconText>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
-            <Btn title="📞 Nazovi" small variant="green" onPress={() => open(`tel:${p.phone.replace(/\s/g, '')}`)} />
-            <Btn title="💬 WhatsApp" small variant="green" onPress={() => open(`https://wa.me/${toWhatsApp(p.phone)}`)} />
+            <Btn title="Nazovi" icon="phone" small variant="green" onPress={() => open(`tel:${p.phone.replace(/\s/g, '')}`)} />
+            <Btn title="WhatsApp" icon="whatsapp" small variant="green" onPress={() => open(`https://wa.me/${toWhatsApp(p.phone)}`)} />
           </View>
         </View>
-      )) : c.phone ? <Text style={{ color: C.muted, fontSize: 12 }}>📞 {c.phone}</Text> : <Text style={{ color: C.dim, fontSize: 12 }}>Broj mobitela nije upisan</Text>}
-      <Text style={{ color: C.muted, fontSize: 12, marginTop: phones.length ? 8 : 0 }}>✉ {c.email}</Text>
+      )) : c.phone ? <IconText icon="phone-outline" size={12}>{c.phone}</IconText> : <Text style={{ color: C.dim, fontSize: 12 }}>Broj mobitela nije upisan</Text>}
+      <IconText icon="email-outline" size={12} style={{ marginTop: phones.length ? 8 : 2 }}>{c.email}</IconText>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-        {!phones.length && c.phone ? <Btn title="📞 Nazovi" small variant="green" onPress={() => open(`tel:${c.phone.replace(/\s/g, '')}`)} /> : null}
-        {!phones.length && c.phone ? <Btn title="💬 WhatsApp" small variant="green" onPress={() => open(`https://wa.me/${toWhatsApp(c.phone)}`)} /> : null}
-        <Btn title="✉ E-mail" small variant="ghost" onPress={() => open(`mailto:${c.email}`)} />
+        {!phones.length && c.phone ? <Btn title="Nazovi" icon="phone" small variant="green" onPress={() => open(`tel:${c.phone.replace(/\s/g, '')}`)} /> : null}
+        {!phones.length && c.phone ? <Btn title="WhatsApp" icon="whatsapp" small variant="green" onPress={() => open(`https://wa.me/${toWhatsApp(c.phone)}`)} /> : null}
+        <Btn title="E-mail" icon="email-outline" small variant="ghost" onPress={() => open(`mailto:${c.email}`)} />
       </View>
     </View>
   );

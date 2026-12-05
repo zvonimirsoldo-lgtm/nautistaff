@@ -6,6 +6,7 @@ import { supabase } from '../../supabase';
 import { Btn, useToast } from '../../components';
 import { C } from '../../theme';
 import { errorText, formatRange, one, parseTs } from '../../utils';
+import { IconText } from '../../icons';
 
 const MONTHS = ['Siječanj', 'Veljača', 'Ožujak', 'Travanj', 'Svibanj', 'Lipanj', 'Srpanj', 'Kolovoz', 'Rujan', 'Listopad', 'Studeni', 'Prosinac'];
 const WEEKDAYS = ['Pon', 'Uto', 'Sri', 'Čet', 'Pet', 'Sub', 'Ned'];
@@ -88,7 +89,7 @@ export default function CalendarSection(props: { userId: string; refreshKey?: nu
       Alert.alert('Greška', errorText(res.error));
       load();
     } else {
-      toast(isBlocked ? '✅ Dan je ponovno slobodan' : '🚫 Dan označen kao nedostupan. Za njega nećete dobivati ponude.');
+      toast(isBlocked ? 'Dan je ponovno slobodan' : 'Dan označen kao nedostupan. Za njega nećete dobivati ponude.');
     }
   }
 
@@ -119,9 +120,9 @@ export default function CalendarSection(props: { userId: string; refreshKey?: nu
     <View>
       {/* zaglavlje s mjesecom */}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-        <Btn title="‹" small variant="ghost" onPress={() => changeMonth(-1)} />
+        <Btn title="" icon="chevron-left" small variant="ghost" onPress={() => changeMonth(-1)} />
         <Text style={{ color: C.text, fontWeight: '900', fontSize: 15 }}>{MONTHS[month]} {year}.</Text>
-        <Btn title="›" small variant="ghost" onPress={() => changeMonth(1)} />
+        <Btn title="" icon="chevron-right" small variant="ghost" onPress={() => changeMonth(1)} />
       </View>
 
       <View style={{ flexDirection: 'row' }}>
@@ -185,9 +186,10 @@ export default function CalendarSection(props: { userId: string; refreshKey?: nu
         <View style={{ marginTop: 10, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: C.border, backgroundColor: C.bg }}>
           {selectedJobs.map((b) => (
             <View key={b.id} style={{ marginBottom: 4 }}>
-              <Text style={{ color: b.status === 'accepted' ? C.red : C.sky, fontWeight: '800' }}>
-                {b.status === 'accepted' ? '⛵ ' : '⏳ '}{b.title}
-              </Text>
+              <IconText icon={b.status === 'accepted' ? 'anchor' : 'timer-sand'} iconColor={b.status === 'accepted' ? C.red : C.sky}
+                color={b.status === 'accepted' ? C.red : C.sky} size={14} bold>
+                {b.title}
+              </IconText>
               <Text style={{ color: C.muted, fontSize: 12 }}>
                 {b.company} · {formatRange(b.startIso, b.endIso)}{b.status === 'pending' ? ' · čeka odgovor' : ''}
               </Text>

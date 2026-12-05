@@ -1,17 +1,18 @@
 // Zajedničke oznake za plovila i uvjete za posadu (flota, objava oglasa, kartica oglasa).
+import type { IconName } from './icons';
 
 export type VesselType = 'sailboat' | 'catamaran' | 'motor_yacht' | 'gulet' | 'mini_cruiser' | 'rib' | 'other';
 export type CrewCabin = 'private' | 'shared' | 'forepeak' | 'saloon' | 'ashore' | 'none';
 export type Food = 'provided' | 'allowance' | 'none';
 
-export const VESSEL_TYPES: { value: VesselType; label: string; icon: string; plural: string }[] = [
-  { value: 'sailboat', label: 'Jedrilica', icon: '⛵', plural: 'jedrilica' },
-  { value: 'catamaran', label: 'Katamaran', icon: '⛵', plural: 'katamarana' },
-  { value: 'motor_yacht', label: 'Motorna jahta', icon: '🛥', plural: 'motornih jahti' },
-  { value: 'gulet', label: 'Gulet', icon: '🚢', plural: 'guleta' },
-  { value: 'mini_cruiser', label: 'Mini cruiser', icon: '🛳', plural: 'mini cruisera' },
-  { value: 'rib', label: 'Gumenjak / RIB', icon: '🚤', plural: 'gumenjaka' },
-  { value: 'other', label: 'Ostalo', icon: '⚓', plural: 'ostalih' },
+export const VESSEL_TYPES: { value: VesselType; label: string; icon: IconName; plural: string }[] = [
+  { value: 'sailboat', label: 'Jedrilica', icon: 'boat:sailboat', plural: 'jedrilica' },
+  { value: 'catamaran', label: 'Katamaran', icon: 'boat:catamaran', plural: 'katamarana' },
+  { value: 'motor_yacht', label: 'Motorna jahta', icon: 'boat:motor_yacht', plural: 'motornih jahti' },
+  { value: 'gulet', label: 'Gulet', icon: 'boat:gulet', plural: 'guleta' },
+  { value: 'mini_cruiser', label: 'Mini cruiser', icon: 'boat:mini_cruiser', plural: 'mini cruisera' },
+  { value: 'rib', label: 'Gumenjak / RIB', icon: 'boat:rib', plural: 'gumenjaka' },
+  { value: 'other', label: 'Ostalo', icon: 'boat:other', plural: 'ostalih' },
 ];
 
 export const CREW_CABINS: { value: CrewCabin; label: string }[] = [
@@ -55,21 +56,21 @@ export function vesselLine(type?: string | null, length?: number | null, guests?
 
 // oznaka za posadu: dobri uvjeti zeleno, ostali neutralno
 export function conditionChips(cabin?: string | null, food?: string | null, allowance?: number | null) {
-  const out: { text: string; good: boolean }[] = [];
+  const out: { text: string; good: boolean; icon: IconName }[] = [];
   const c = cabinLabel(cabin);
-  if (c) out.push({ text: `🛏 ${c}`, good: cabin === 'private' });
+  if (c) out.push({ text: c, good: cabin === 'private', icon: cabin === 'ashore' ? 'home-outline' : 'bed-outline' });
   const f = foodLabel(food, allowance);
-  if (f) out.push({ text: `🍽 ${f}`, good: food === 'provided' || food === 'allowance' });
+  if (f) out.push({ text: f, good: food === 'provided' || food === 'allowance', icon: food === 'allowance' ? 'cash' : 'silverware-fork-knife' });
   return out;
 }
 
-// flota po vrstama, svaka u svom redu: ["⛵ 7 jedrilica", "🛥 2 motornih jahti"]
-export function fleetLines(vessels: { vessel_type: string }[]): string[] {
+// flota po vrstama, svaka u svom redu: [{ icon, text: "7 jedrilica" }, ...]
+export function fleetLines(vessels: { vessel_type: string }[]): { icon: IconName; text: string }[] {
   const counts = new Map<string, number>();
   vessels.forEach((v) => counts.set(v.vessel_type, (counts.get(v.vessel_type) ?? 0) + 1));
   return VESSEL_TYPES.filter((t) => counts.has(t.value)).map((t) => {
     const n = counts.get(t.value)!;
-    return `${t.icon} ${n} ${n === 1 ? t.label.toLowerCase() : t.plural}`;
+    return { icon: t.icon, text: `${n} ${n === 1 ? t.label.toLowerCase() : t.plural}` };
   });
 }
 
@@ -80,7 +81,7 @@ export function fleetSummary(vessels: { vessel_type: string }[]): string {
   return VESSEL_TYPES.filter((t) => counts.has(t.value))
     .map((t) => {
       const n = counts.get(t.value)!;
-      return `${t.icon} ${n} ${n === 1 ? t.label.toLowerCase() : t.plural}`;
+      return `${n} ${n === 1 ? t.label.toLowerCase() : t.plural}`;
     })
     .join('  ·  ');
 }

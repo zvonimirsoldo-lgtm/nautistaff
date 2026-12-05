@@ -9,6 +9,7 @@ import { C } from '../../theme';
 import { CATEGORIES, errorText, parseTs, useNow } from '../../utils';
 import JobCard, { FeedJob } from '../JobCard';
 import ReportModal, { ReportTarget } from '../../report';
+import { IconText } from '../../icons';
 
 const RADII = [
   { value: 0, label: 'Cijeli Jadran' },
@@ -57,7 +58,7 @@ export default function FeedScreen(props: {
         const list = await load();
         // javimo samo za ponude koje su u mom krugu i ne preklapaju se s mojim zauzetim terminom
         const job = list.find((x) => x.id === id);
-        if (job && !job.conflict) toast(`⚡ Nova ponuda: ${job.title} (${job.location_name})`);
+        if (job && !job.conflict) toast(`Nova ponuda: ${job.title} (${job.location_name})`);
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'jobs' }, () => load())
       .subscribe();
@@ -73,7 +74,7 @@ export default function FeedScreen(props: {
     const { error } = await supabase.rpc('apply_to_job', { p_job_id: job.id });
     setApplying(null);
     if (error) Alert.alert('Prijava nije uspjela', errorText(error));
-    else toast(`✅ Prijava poslana: ${job.title}`);
+    else toast(`Prijava poslana: ${job.title}`);
     load();
   }
 
@@ -92,13 +93,13 @@ export default function FeedScreen(props: {
         <Chips options={RADII} value={radius} onChange={setRadius} />
       ) : props.locAsked ? (
         <Pressable onPress={props.onRequestLocation} style={{ marginBottom: 10 }}>
-          <Text style={{ color: C.amberLight, fontSize: 12 }}>
-            📍 Lokacija nije uključena, pa ne možemo filtrirati po udaljenosti. Uključite je u Profil → Privatnost i račun, ili dodirnite za ponovni pokušaj.
-          </Text>
+          <IconText icon="map-marker-off-outline" iconColor={C.amberLight} color={C.amberLight} size={12}>
+            Lokacija nije uključena, pa ne možemo filtrirati po udaljenosti. Uključite je u Profil → Privatnost i račun, ili dodirnite za ponovni pokušaj.
+          </IconText>
         </Pressable>
       ) : null}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-        <Text style={{ color: C.text, fontWeight: '900', fontSize: 15 }}>🔴 Live ponude</Text>
+        <IconText icon="access-point" iconColor={C.red} color={C.text} size={15} bold>Live ponude</IconText>
         <Text style={{ color: C.sky, fontSize: 12, fontWeight: '700' }}>{activeCount} aktivnih</Text>
       </View>
       {loading ? <Empty text="Učitavanje…" />

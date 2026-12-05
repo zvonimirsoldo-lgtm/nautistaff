@@ -6,6 +6,7 @@ import { supabase } from '../supabase';
 import { Btn, Field, Screen } from '../components';
 import { C } from '../theme';
 import { errorText } from '../utils';
+import { IconText } from '../icons';
 
 function translate(msg: string): string {
   if (/expired|invalid/i.test(msg)) return 'Kod nije ispravan ili je istekao. Zatražite novi kod.';
@@ -52,14 +53,14 @@ export default function ResetPasswordScreen(props: { initialEmail: string; onBac
     if (u.error) {
       Alert.alert('Prijavljeni ste, ali lozinka nije promijenjena', translate(errorText(u.error)) + '\n\nPromijenite je u Profil → Privatnost i račun.');
     } else {
-      Alert.alert('✅ Lozinka je promijenjena', 'Prijavljeni ste s novom lozinkom.');
+      Alert.alert('Lozinka je promijenjena', 'Prijavljeni ste s novom lozinkom.');
     }
   }
 
   return (
     <Screen>
       <View style={{ marginTop: 30, marginBottom: 20 }}>
-        <Text style={{ color: C.text, fontSize: 22, fontWeight: '900' }}>🔑 Nova lozinka</Text>
+        <IconText icon="key-outline" color={C.text} size={22} bold>Nova lozinka</IconText>
         <Text style={{ color: C.muted, marginTop: 6, lineHeight: 20 }}>
           {step === 'email'
             ? 'Upišite e-mail kojim se prijavljujete. Poslat ćemo vam kod za postavljanje nove lozinke.'

@@ -6,6 +6,7 @@ import { supabase } from '../supabase';
 import { Btn } from '../components';
 import { C } from '../theme';
 import { errorText } from '../utils';
+import { IconText } from '../icons';
 
 type Day = { day: string; users: number; jobs: number; applications: number };
 type Stats = {
@@ -46,7 +47,7 @@ export default function StatsModal(props: { visible: boolean; onClose: () => voi
     <Modal visible={props.visible} animationType="slide" onRequestClose={props.onClose}>
       <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'bottom']}>
         <View style={{ flexDirection: 'row', alignItems: 'center', padding: 14, borderBottomWidth: 1, borderBottomColor: C.border }}>
-          <Text style={{ color: C.text, fontWeight: '900', fontSize: 17, flex: 1 }}>📊 Statistika</Text>
+          <IconText icon="chart-bar" color={C.text} size={17} bold style={{ flex: 1 }}>Statistika</IconText>
           <Btn title="Zatvori" small variant="ghost" onPress={props.onClose} />
         </View>
 

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { IconName, IconText } from '../../icons';
 import { Text } from '../../ui';
 import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
@@ -47,11 +48,11 @@ function phaseOf(job: Job, now: number): Phase {
 }
 
 const PHASE = {
-  active: { text: '🟢 Aktivan', color: C.green },
-  deciding: { text: '⏳ Odaberite kandidata', color: C.amberLight },
-  filled: { text: '✔ Popunjen', color: C.sky },
-  closed: { text: 'Otkazan', color: C.dim },
-  expired: { text: '⏱ Istekao', color: C.dim },
+  active: { text: 'Aktivan', color: C.green, icon: 'access-point' as IconName },
+  deciding: { text: 'Odaberite kandidata', color: C.amberLight, icon: 'timer-sand' as IconName },
+  filled: { text: 'Popunjen', color: C.sky, icon: 'anchor' as IconName },
+  closed: { text: 'Otkazan', color: C.dim, icon: 'close-circle-outline' as IconName },
+  expired: { text: 'Istekao', color: C.dim, icon: 'clock-outline' as IconName },
 };
 
 const APP_STATUS: Record<string, string> = {
@@ -111,7 +112,7 @@ export default function MyJobsScreen(props: {
       [
         { text: 'Odustani', style: 'cancel' },
         { text: 'Otkaži oglas', style: 'destructive', onPress: () => setStatus(job, 'closed') },
-        { text: '✔ Popunjeno', onPress: () => setStatus(job, 'filled') },
+        { text: 'Popunjeno', onPress: () => setStatus(job, 'filled') },
       ],
     );
   }
@@ -164,12 +165,13 @@ export default function MyJobsScreen(props: {
               <Card key={job.id} style={[job.is_vip && open ? { borderColor: C.amber, borderWidth: 2 } : {}, view === 'archive' ? { opacity: 0.9 } : {}]}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Text style={{ color: C.text, fontWeight: '900', flex: 1, marginRight: 8 }}>{job.title}</Text>
-                  <Badge text={ph.text} color={ph.color} />
+                  <Badge text={ph.text} icon={ph.icon} color={ph.color} />
                 </View>
-                <Text style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>
-                  📍 {job.location_name} · 📅 {formatRange(job.start_at, job.end_at)}
-                </Text>
-                <Text style={{ color: C.muted, fontSize: 12 }}>{formatPay(job.pay_amount, job.pay_unit)}</Text>
+                <View style={{ marginTop: 6, gap: 3 }}>
+                  <IconText icon="map-marker-outline" size={12}>{job.location_name}</IconText>
+                  <IconText icon="calendar-month-outline" size={12}>{formatRange(job.start_at, job.end_at)}</IconText>
+                  <IconText icon="cash" size={12}>{formatPay(job.pay_amount, job.pay_unit)}</IconText>
+                </View>
 
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
                   <Text style={{ color: C.text, fontSize: 12 }}>
@@ -212,22 +214,22 @@ export default function MyJobsScreen(props: {
                                 {wp?.experience_years != null ? ` · ${wp.experience_years} god. iskustva` : ''}
                                 {wp?.rating ? ` · ★ ${wp.rating}` : ''}
                               </Text>
-                              {wp?.languages ? <Text style={{ color: C.dim, fontSize: 12 }}>🗣 {wp.languages}</Text> : null}
+                              {wp?.languages ? <IconText icon="translate" iconColor={C.dim} color={C.dim} size={12}>{wp.languages}</IconText> : null}
                               {wp?.quit_count ? (
-                                <Text style={{ color: C.amberLight, fontSize: 12, fontWeight: '700' }}>
-                                  ⚠️ Odustao od prihvaćenog posla: {wp.quit_count}×
-                                </Text>
+                                <IconText icon="alert-outline" iconColor={C.amberLight} color={C.amberLight} size={12} bold>
+                                  Odustao od prihvaćenog posla: {wp.quit_count}×
+                                </IconText>
                               ) : null}
                               {wp?.cv_path && !dim ? (
                                 <Btn
-                                  title="📄 Otvori CV" small variant="ghost" style={{ alignSelf: 'flex-start', marginTop: 6 }}
+                                  title="Otvori CV" icon="file-document-outline" small variant="ghost" style={{ alignSelf: 'flex-start', marginTop: 6 }}
                                   onPress={() => openStored('cv', wp.cv_path as string).catch((e) => Alert.alert('CV nije dostupan', errorText(e)))}
                                 />
                               ) : null}
                               {a.status === 'pending' && open ? (
                                 <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 8, gap: 8 }}>
                                   <Btn title="Odbij" small variant="ghost" onPress={() => decide(a.id, false)} disabled={busy === a.id} />
-                                  <Btn title="✔ Prihvati" small variant="green" onPress={() => decide(a.id, true)} loading={busy === a.id} />
+                                  <Btn title="Prihvati" icon="check" small variant="green" onPress={() => decide(a.id, true)} loading={busy === a.id} />
                                 </View>
                               ) : (
                                 <Text style={{ marginTop: 4, fontSize: 12, fontWeight: '800', color: a.status === 'accepted' ? C.green : C.dim }}>
@@ -235,10 +237,12 @@ export default function MyJobsScreen(props: {
                                 </Text>
                               )}
                               {a.status === 'accepted' ? <ContactBox applicationId={a.id} label="KONTAKT KANDIDATA" /> : null}
-                              <Text
+                              <Pressable
                                 onPress={() => setReport({ userId: a.worker_id, label: `Kandidat: ${a.profiles?.full_name ?? ''}` })}
-                                style={{ color: C.dim, fontSize: 11, marginTop: 6, alignSelf: 'flex-end' }}
-                              >⚑ Prijavi korisnika</Text>
+                                hitSlop={8} style={{ marginTop: 6, alignSelf: 'flex-end' }}
+                              >
+                                <IconText icon="flag-outline" iconColor={C.dim} color={C.dim} size={11}>Prijavi korisnika</IconText>
+                              </Pressable>
                             </View>
                           );
                         })}
@@ -246,8 +250,8 @@ export default function MyJobsScreen(props: {
                 ) : null}
 
                 <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
-                  {open ? <Btn title="Završi oglas" small variant="ghost" onPress={() => finish(job)} /> : null}
-                  {!open ? <Btn title="🔁 Objavi ponovno" small variant={view === 'filled' ? 'ghost' : 'primary'} onPress={() => props.onRepost(job)} /> : null}
+                  {open ? <Btn title="Završi oglas" icon="flag-checkered" small variant="ghost" onPress={() => finish(job)} /> : null}
+                  {!open ? <Btn title="Objavi ponovno" icon="repeat" small variant={view === 'filled' ? 'ghost' : 'primary'} onPress={() => props.onRepost(job)} /> : null}
                 </View>
               </Card>
             );

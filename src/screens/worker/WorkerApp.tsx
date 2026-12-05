@@ -46,7 +46,7 @@ export default function WorkerApp(props: { userId: string }) {
         (payload) => {
           const status = (payload.new as { status?: string }).status;
           if (status === 'accepted') {
-            toast('🎉 Prihvaćeni ste! Kontakt poslodavca je pod „Prijave".');
+            toast('Prihvaćeni ste! Kontakt poslodavca je pod „Prijave".');
             setNews((n) => n + 1);
           } else if (status === 'rejected') {
             toast('Poslodavac je odabrao drugog kandidata.');

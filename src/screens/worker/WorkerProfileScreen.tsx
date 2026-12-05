@@ -12,6 +12,7 @@ import { logout } from '../../push';
 import { C } from '../../theme';
 import { versionLabel } from '../../updates';
 import { CATEGORIES, errorText } from '../../utils';
+import { IconText } from '../../icons';
 
 export default function WorkerProfileScreen(props: { userId: string; refreshKey?: number; onLocationChanged?: () => void }) {
   const { profile, reloadProfile } = useAuth();
@@ -65,7 +66,7 @@ export default function WorkerProfileScreen(props: { userId: string; refreshKey?
       const p3 = await supabase.from('private_contacts').upsert({ user_id: props.userId, phone: form.phone.trim(), updated_at: new Date().toISOString() });
       if (p3.error) throw p3.error;
       await reloadProfile();
-      toast('💾 Profil spremljen');
+      toast('Profil spremljen');
     } catch (e) {
       Alert.alert('Greška', errorText(e));
     } finally {
@@ -83,7 +84,7 @@ export default function WorkerProfileScreen(props: { userId: string; refreshKey?
       const { error } = await supabase.from('worker_profiles').update({ cv_path: path }).eq('user_id', props.userId);
       if (error) throw error;
       setCvPath(path);
-      toast('📄 CV učitan. Poslodavci ga vide kad im se prijavite.');
+      toast('CV učitan. Poslodavci ga vide kad im se prijavite.');
     } catch (e) {
       Alert.alert('CV nije učitan', errorText(e));
     } finally {
@@ -111,14 +112,14 @@ export default function WorkerProfileScreen(props: { userId: string; refreshKey?
 
       <Title>Životopis (CV)</Title>
       <Card>
-        <Text style={{ color: cvPath ? C.green : C.dim, marginBottom: 8 }}>{cvPath ? '📄 CV je učitan' : 'CV još nije učitan'}</Text>
+        <IconText icon={cvPath ? 'file-check-outline' : 'file-outline'} iconColor={cvPath ? C.green : C.dim} color={cvPath ? C.green : C.dim} size={14} style={{ marginBottom: 8 }}>{cvPath ? 'CV je učitan' : 'CV još nije učitan'}</IconText>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Btn title={cvPath ? 'Zamijeni CV (PDF)' : 'Učitaj CV (PDF)'} small onPress={uploadCv} loading={uploading} />
           {cvPath ? <Btn title="Pogledaj" small variant="ghost" onPress={() => openStored('cv', cvPath).catch((e) => Alert.alert('Greška', errorText(e)))} /> : null}
         </View>
       </Card>
 
-      <Section title="👤 Osobni podaci" subtitle="Zanimanja, iskustvo, jezici, kontakt">
+      <Section icon="account-outline" title="Osobni podaci" subtitle="Zanimanja, iskustvo, jezici, kontakt">
         <Toggle label="Dostupan sam za posao (primam obavijesti)" value={available} onChange={setAvailable} />
         <MultiChips
           label="Zanimanja za koja primam obavijesti (prazno = sva)"
@@ -139,11 +140,11 @@ export default function WorkerProfileScreen(props: { userId: string; refreshKey?
         <Btn title="Spremi profil" variant="green" onPress={save} loading={saving} />
       </Section>
 
-      <Section title="📅 Moj kalendar" subtitle="Zauzeti i slobodni termini">
+      <Section icon="calendar-month-outline" title="Moj kalendar" subtitle="Zauzeti i slobodni termini">
         <CalendarSection userId={props.userId} refreshKey={props.refreshKey} />
       </Section>
 
-      <Section title="🔒 Privatnost i račun" subtitle="Uvjeti, lokacija, privole, moji podaci, brisanje računa">
+      <Section icon="shield-lock-outline" title="Privatnost i račun" subtitle="Uvjeti, lokacija, privole, moji podaci, brisanje računa">
         <PrivacySection userId={props.userId} role="worker" onLocationChanged={props.onLocationChanged} />
       </Section>
 

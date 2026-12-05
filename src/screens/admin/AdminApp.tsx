@@ -12,6 +12,7 @@ import { PrivacySection } from '../../privacy';
 import { RegistryBox, RegistryInfo } from '../../registry';
 import { useAuth } from '../../auth';
 import { errorText } from '../../utils';
+import { IconText } from '../../icons';
 
 type Tab = 'certs' | 'companies' | 'reports';
 
@@ -56,7 +57,7 @@ export default function AdminApp() {
   async function decideCert(id: string, status: 'approved' | 'rejected') {
     const { error } = await supabase.from('certificates').update({ status }).eq('id', id);
     if (error) Alert.alert('Greška', errorText(error));
-    else toast(status === 'approved' ? '✔ Odobreno, radnik dobiva plavu značku' : 'Odbijeno');
+    else toast(status === 'approved' ? 'Odobreno – osoba dobiva oznaku Verificiran' : 'Odbijeno');
     load();
   }
 
@@ -83,7 +84,7 @@ export default function AdminApp() {
   async function verifyCompany(id: string) {
     const { error } = await supabase.from('companies').update({ verified: true }).eq('id', id);
     if (error) Alert.alert('Greška', errorText(error));
-    else toast('✔ Tvrtka verificirana');
+    else toast('Tvrtka verificirana');
     load();
   }
 
@@ -95,7 +96,7 @@ export default function AdminApp() {
             <Title>Prijavljeni sadržaj ({reports.length})</Title>
             {reports.length === 0 ? <Empty text="Nema otvorenih prijava." /> : reports.map((r) => (
               <Card key={r.id} style={{ borderColor: 'rgba(248,113,113,0.5)' }}>
-                <Text style={{ color: C.red, fontWeight: '800' }}>⚑ {r.reason}</Text>
+                <IconText icon="flag-outline" iconColor={C.red} color={C.red} size={14} bold>{r.reason}</IconText>
                 <Text style={{ color: C.text, marginTop: 4 }}>
                   {r.job_id ? `Oglas: ${r.jobs?.title ?? '(obrisan)'}` : `Korisnik: ${r.reported?.full_name ?? '(obrisan)'}`}
                 </Text>
@@ -105,7 +106,7 @@ export default function AdminApp() {
                 </Text>
                 <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 10 }}>
                   {r.job_id && r.jobs?.status === 'active' ? <Btn title="Ukloni oglas" small variant="danger" onPress={() => removeJob(r)} /> : null}
-                  <Btn title="✔ Riješeno" small variant="green" onPress={() => resolveReport(r.id)} />
+                  <Btn title="Riješeno" icon="check" small variant="green" onPress={() => resolveReport(r.id)} />
                 </View>
               </Card>
             ))}
@@ -124,7 +125,7 @@ export default function AdminApp() {
                 <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 10 }}>
                   <Btn title="Pogledaj" small variant="ghost" onPress={() => openStored('certificates', c.file_path).catch((e) => Alert.alert('Greška', errorText(e)))} />
                   <Btn title="Odbij" small variant="danger" onPress={() => decideCert(c.id, 'rejected')} />
-                  <Btn title="✔ Odobri" small variant="green" onPress={() => decideCert(c.id, 'approved')} />
+                  <Btn title="Odobri" icon="check" small variant="green" onPress={() => decideCert(c.id, 'approved')} />
                 </View>
               </Card>
             ))}
@@ -138,7 +139,7 @@ export default function AdminApp() {
                 <Text style={{ color: C.muted, fontSize: 12 }}>OIB: {c.oib || 'nije upisan'} · {c.base || '-'}</Text>
                 {c.fleet ? <Text style={{ color: C.dim, fontSize: 12 }}>{c.fleet}</Text> : null}
                 <View style={{ marginTop: 8 }}><RegistryBox info={c} /></View>
-                <Btn title="✔ Verificiraj" small variant="green" onPress={() => verifyCompany(c.id)} style={{ alignSelf: 'flex-end', marginTop: 8 }} />
+                <Btn title="Verificiraj" icon="ship-wheel" small variant="green" onPress={() => verifyCompany(c.id)} style={{ alignSelf: 'flex-end', marginTop: 8 }} />
               </Card>
             ))}
           </>

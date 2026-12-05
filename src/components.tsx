@@ -4,6 +4,7 @@ import { Text, TextInput } from './ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from './theme';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Icon, IconName } from './icons';
 import { conditionChips } from './vessel';
 import { Alert } from './alert';
 
@@ -20,7 +21,7 @@ type BtnVariant = 'primary' | 'gold' | 'ghost' | 'danger' | 'green';
 
 export function Btn(props: {
   title: string; onPress: () => void; variant?: BtnVariant; loading?: boolean;
-  disabled?: boolean; small?: boolean; style?: ViewStyle;
+  disabled?: boolean; small?: boolean; style?: ViewStyle; icon?: IconName;
 }) {
   const v = props.variant ?? 'primary';
   const bg = { primary: C.skyDark, gold: C.amber, ghost: 'transparent', danger: '#7f1d1d', green: C.green }[v];
@@ -40,7 +41,12 @@ export function Btn(props: {
     >
       {props.loading
         ? <ActivityIndicator color={fg} />
-        : <Text style={[s.btnText, props.small && { fontSize: 12 }, { color: fg }]}>{props.title}</Text>}
+        : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+            {props.icon ? <Icon name={props.icon} size={props.small ? 16 : 19} color={fg} style={props.title ? { marginRight: 6 } : undefined} /> : null}
+            {props.title ? <Text style={[s.btnText, props.small && { fontSize: 12 }, { color: fg }]}>{props.title}</Text> : null}
+          </View>
+        )}
     </Pressable>
   );
 }
@@ -58,7 +64,7 @@ export function Field(props: TextInputProps & { label: string }) {
 
 // ---------- Odabir jedne opcije (čipovi) ----------
 export function Chips<T extends string | number>(props: {
-  label?: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void;
+  label?: string; options: { value: T; label: string; icon?: IconName }[]; value: T; onChange: (v: T) => void;
 }) {
   return (
     <View style={{ marginBottom: 10 }}>
@@ -70,8 +76,9 @@ export function Chips<T extends string | number>(props: {
             <Pressable
               key={String(o.value)}
               onPress={() => props.onChange(o.value)}
-              style={[s.chip, active && { backgroundColor: C.skyDark, borderColor: C.sky }]}
+              style={[s.chip, { flexDirection: 'row', alignItems: 'center' }, active && { backgroundColor: C.skyDark, borderColor: C.sky }]}
             >
+              {o.icon ? <Icon name={o.icon} size={16} color={active ? C.bg : C.sky} style={{ marginRight: 5 }} /> : null}
               <Text style={[s.chipText, active && { color: C.bg }]}>{o.label}</Text>
             </Pressable>
           );
@@ -95,9 +102,10 @@ export function MultiChips(props: {
             <Pressable
               key={o.value}
               onPress={() => props.onChange(active ? props.values.filter((v) => v !== o.value) : [...props.values, o.value])}
-              style={[s.chip, { marginBottom: 6 }, active && { backgroundColor: C.skyDark, borderColor: C.sky }]}
+              style={[s.chip, { marginBottom: 6, flexDirection: 'row', alignItems: 'center' }, active && { backgroundColor: C.skyDark, borderColor: C.sky }]}
             >
-              <Text style={[s.chipText, active && { color: C.bg }]}>{active ? '✓ ' : ''}{o.label}</Text>
+              {active ? <Icon name="check" size={14} color={C.bg} style={{ marginRight: 4 }} /> : null}
+              <Text style={[s.chipText, active && { color: C.bg }]}>{o.label}</Text>
             </Pressable>
           );
         })}
@@ -107,9 +115,10 @@ export function MultiChips(props: {
 }
 
 // ---------- Prekidač ----------
-export function Toggle(props: { label: string; value: boolean; onChange: (v: boolean) => void }) {
+export function Toggle(props: { label: string; value: boolean; onChange: (v: boolean) => void; icon?: IconName }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+      {props.icon ? <Icon name={props.icon} size={18} color={C.sky} style={{ marginRight: 8 }} /> : null}
       <Text style={{ color: C.text, fontSize: 13, flex: 1, marginRight: 8 }}>{props.label}</Text>
       <Switch value={props.value} onValueChange={props.onChange} trackColor={{ true: C.skyDark, false: C.border }} />
     </View>
@@ -138,7 +147,7 @@ export function VerifiedBadge(props: { small?: boolean }) {
 }
 
 // ---------- Sklopivi okvir (otvara se dodirom na naslov) ----------
-export function Section(props: { title: string; subtitle?: string; initiallyOpen?: boolean; children: React.ReactNode }) {
+export function Section(props: { title: string; subtitle?: string; initiallyOpen?: boolean; icon?: IconName; children: React.ReactNode }) {
   const [open, setOpen] = useState(!!props.initiallyOpen);
   return (
     <View style={[s.card, { padding: 0, overflow: 'hidden' }]}>
@@ -146,11 +155,12 @@ export function Section(props: { title: string; subtitle?: string; initiallyOpen
         onPress={() => setOpen((o) => !o)}
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', padding: 14, opacity: pressed ? 0.7 : 1 })}
       >
+        {props.icon ? <Icon name={props.icon} size={22} color={C.sky} style={{ marginRight: 10 }} /> : null}
         <View style={{ flex: 1 }}>
           <Text style={{ color: C.text, fontWeight: '900', fontSize: 15 }}>{props.title}</Text>
           {props.subtitle ? <Text style={{ color: C.dim, fontSize: 11, marginTop: 2 }}>{props.subtitle}</Text> : null}
         </View>
-        <Text style={{ color: C.sky, fontSize: 18, fontWeight: '900' }}>{open ? '▾' : '▸'}</Text>
+        <Icon name={open ? 'chevron-up' : 'chevron-down'} size={22} color={C.sky} />
       </Pressable>
       {open ? <View style={{ paddingHorizontal: 12, paddingBottom: 12, borderTopWidth: 1, borderTopColor: C.border, paddingTop: 12 }}>{props.children}</View> : null}
     </View>
@@ -162,9 +172,10 @@ export function Card(props: { children: React.ReactNode; style?: ViewStyle | Vie
   return <View style={[s.card, props.style as ViewStyle]}>{props.children}</View>;
 }
 
-export function Badge(props: { text: string; color: string; bg?: string }) {
+export function Badge(props: { text: string; color: string; bg?: string; icon?: IconName }) {
   return (
-    <View style={[s.badge, { borderColor: props.color, backgroundColor: props.bg ?? 'transparent' }]}>
+    <View style={[s.badge, { borderColor: props.color, backgroundColor: props.bg ?? 'transparent', flexDirection: 'row', alignItems: 'center' }]}>
+      {props.icon ? <Icon name={props.icon} size={13} color={props.color} style={{ marginRight: 4 }} /> : null}
       <Text style={[s.badgeText, { color: props.color }]}>{props.text}</Text>
     </View>
   );
@@ -174,8 +185,14 @@ export function Empty(props: { text: string }) {
   return <Text style={s.empty}>{props.text}</Text>;
 }
 
-export function Title(props: { children: React.ReactNode }) {
-  return <Text style={s.title}>{props.children}</Text>;
+export function Title(props: { children: React.ReactNode; icon?: IconName }) {
+  if (!props.icon) return <Text style={s.title}>{props.children}</Text>;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <Icon name={props.icon} size={22} color={C.sky} style={{ marginRight: 8, marginTop: 4 }} />
+      <Text style={[s.title, { flexShrink: 1 }]}>{props.children}</Text>
+    </View>
+  );
 }
 
 // ---------- Ekran s povlačenjem za osvježavanje ----------
@@ -192,7 +209,10 @@ export function Screen(props: { children: React.ReactNode; refreshing?: boolean;
       {Platform.OS === 'web' && props.onRefresh ? (
         // na PC-u nema povlačenja prstom za osvježavanje, pa je tu gumb
         <Pressable onPress={props.onRefresh} style={{ alignSelf: 'flex-end', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: C.border, marginBottom: 10 }}>
-          <Text style={{ color: C.muted, fontWeight: '700', fontSize: 12 }}>{props.refreshing ? 'Osvježavam…' : '↻ Osvježi'}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Icon name="refresh" size={15} color={C.muted} style={{ marginRight: 4 }} />
+            <Text style={{ color: C.muted, fontWeight: '700', fontSize: 12 }}>{props.refreshing ? 'Osvježavam…' : 'Osvježi'}</Text>
+          </View>
         </Pressable>
       ) : null}
       {props.children}
@@ -352,9 +372,11 @@ export function CondRow(props: { cabin?: string | null; food?: string | null; al
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
       {chips.map((c) => (
         <View key={c.text} style={{
+          flexDirection: 'row', alignItems: 'center',
           paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, borderWidth: 1,
           borderColor: c.good ? 'rgba(52,211,153,0.5)' : C.border, backgroundColor: c.good ? 'rgba(52,211,153,0.08)' : 'transparent',
         }}>
+          <Icon name={c.icon} size={14} color={c.good ? C.green : C.muted} style={{ marginRight: 5 }} />
           <Text style={{ color: c.good ? C.green : C.muted, fontSize: 12, fontWeight: '600' }}>{c.text}</Text>
         </View>
       ))}

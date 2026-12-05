@@ -1,9 +1,10 @@
 import React from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Text } from '../ui';
 import { Alert } from '../alert';
 import { Badge, Btn, Card, CondRow, HelmVerified } from '../components';
 import { vesselLine, vesselTypeLabel } from '../vessel';
+import { Icon, IconName, IconText } from '../icons';
 import { C } from '../theme';
 import { formatCountdown, formatPay, formatRange, parseTs } from '../utils';
 
@@ -64,10 +65,10 @@ export default function JobCard(props: {
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <View style={{ flexShrink: 1, marginRight: 8 }}>
           {isFilled
-            ? <Badge text="✔ Popunjeno" color={C.sky} />
+            ? <Badge text="Popunjeno" icon="anchor" color={C.sky} />
             : j.is_vip
-            ? <Badge text="👑 VIP partner" color={C.bg} bg={C.amber} />
-            : j.is_live ? <Badge text="⚡ LIVE · HITNO" color={C.red} /> : <Badge text="Oglas" color={C.muted} />}
+            ? <Badge text="VIP partner" icon="crown-outline" color={C.bg} bg={C.amber} />
+            : j.is_live ? <Badge text="LIVE · HITNO" icon="lightning-bolt" color={C.red} /> : <Badge text="Oglas" color={C.muted} />}
         </View>
         <View style={{ alignItems: 'flex-end' }}>
           <Text style={{ color: C.green, fontWeight: '800', fontSize: 18 }}>{formatPay(j.pay_amount, j.pay_unit)}</Text>
@@ -80,18 +81,18 @@ export default function JobCard(props: {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 3, gap: 8 }}>
         <Text style={{ color: j.is_vip ? C.amberLight : C.sky, fontWeight: '600', fontSize: 13 }}>{j.company_name}</Text>
         {j.company_verified
-          ? <HelmVerified size={12} extra={j.company_rating ? ` · ★ ${Number(j.company_rating).toFixed(1)}` : ''} />
+          ? <HelmVerified size={12} extra={j.company_rating ? ` · ${Number(j.company_rating).toFixed(1)}★` : ''} />
           : j.company_registry
-          ? <Text style={{ color: C.green, fontSize: 12, fontWeight: '600' }}>🏛 Sudski registar</Text>
+          ? <IconText icon="bank-outline" iconColor={C.green} color={C.green} size={12} bold>Sudski registar</IconText>
           : <Text style={{ color: C.dim, fontSize: 12 }}>neverificiran</Text>}
       </View>
 
       {/* 3. sažeti meta-podaci u dva-tri prohodna reda */}
       <View style={{ marginTop: 10, gap: 4 }}>
-        {vesselText(j) ? <Meta icon={vesselTypeLabel(j.vessel_type)?.icon ?? '⛵'} text={vesselText(j)} /> : null}
-        <Meta icon="📍" text={`${j.location_name}${j.distance_km != null ? `  ·  ${Math.round(j.distance_km)} km` : ''}`} />
-        <Meta icon="📅" text={`${formatRange(j.start_at, j.end_at)}${j.duration ? `  ·  ${j.duration}` : ''}`} />
-        <Meta icon="👥" text={`${spotsLeft} ${spotsLeft === 1 ? 'mjesto' : 'mjesta'}${j.licence ? `  ·  ${j.licence}` : ''}`} />
+        {vesselText(j) ? <Meta icon={vesselTypeLabel(j.vessel_type)?.icon ?? 'boat:sailboat'} text={vesselText(j)} /> : null}
+        <Meta icon="map-marker-outline" text={`${j.location_name}${j.distance_km != null ? `  ·  ${Math.round(j.distance_km)} km` : ''}`} />
+        <Meta icon="calendar-month-outline" text={`${formatRange(j.start_at, j.end_at)}${j.duration ? `  ·  ${j.duration}` : ''}`} />
+        <Meta icon="account-group-outline" text={`${spotsLeft} ${spotsLeft === 1 ? 'mjesto' : 'mjesta'}${j.licence ? `  ·  ${j.licence}` : ''}`} />
       </View>
 
       {/* uvjeti za posadu (smještaj, prehrana) */}
@@ -100,7 +101,7 @@ export default function JobCard(props: {
       {/* 4. preklapanje termina: suptilno narančasto upozorenje umjesto crvene barijere */}
       {busy ? (
         <View style={{ marginTop: 10, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10, backgroundColor: 'rgba(251,146,60,0.08)', borderLeftWidth: 3, borderLeftColor: C.orange }}>
-          <Text style={{ color: C.orange, fontSize: 12, fontWeight: '600' }}>⚠️ Preklapa se s: {j.conflict}</Text>
+          <IconText icon="alert-outline" iconColor={C.orange} color={C.orange} size={12} bold>Preklapa se s: {j.conflict}</IconText>
         </View>
       ) : null}
 
@@ -113,25 +114,31 @@ export default function JobCard(props: {
       {/* 5. dno: diskretno odbrojavanje + glavna radnja */}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.border }}>
         {!isFilled ? (
-          <Text style={{ color: urgent ? C.red : soon ? C.amberLight : C.muted, fontSize: 12, fontWeight: urgent || soon ? '700' : '500', fontVariant: ['tabular-nums'], flexShrink: 1, marginRight: 8 }}>
-            ⏳ Istječe za {shortCountdown(left)}
-          </Text>
+          <IconText
+            icon="timer-sand" size={12} style={{ flexShrink: 1, marginRight: 8 }}
+            iconColor={urgent ? C.red : soon ? C.amberLight : C.muted}
+            color={urgent ? C.red : soon ? C.amberLight : C.muted} bold={urgent || soon}
+          >
+            Istječe za {shortCountdown(left)}
+          </IconText>
         ) : <View />}
-        {st === 'pending' ? <Text style={{ color: C.sky, fontWeight: '700' }}>⏳ Prijava poslana</Text>
-          : st === 'accepted' ? <Text style={{ color: C.green, fontWeight: '800' }}>✔ Prihvaćeni ste!</Text>
+        {st === 'pending' ? <IconText icon="send-check-outline" color={C.sky} bold>Prijava poslana</IconText>
+          : st === 'accepted' ? <IconText icon="check-circle-outline" iconColor={C.green} color={C.green} bold>Prihvaćeni ste!</IconText>
           : st === 'rejected' ? <Text style={{ color: C.dim, fontWeight: '600' }}>Nije odabrano</Text>
           : st === 'quit' ? <Text style={{ color: C.dim, fontWeight: '600' }}>Odustali ste</Text>
           : isFilled ? <Text style={{ color: C.dim, fontWeight: '600' }}>Popunjeno</Text>
           : busy ? (
             <Btn
-              title="Zauzeto 🔒" small variant="ghost"
+              title="Zauzeto" icon="lock-outline" small variant="ghost"
               onPress={() => Alert.alert('Termin je zauzet', `Ovaj posao se vremenski preklapa s ${j.conflict}. Prijava nije moguća.`)}
             />
           )
           : <Btn title="Prijavi se →" small variant={j.is_vip ? 'gold' : 'primary'} loading={props.applying} onPress={props.onApply} />}
       </View>
       {props.onReport ? (
-        <Text onPress={props.onReport} style={{ color: C.dim, fontSize: 11, marginTop: 8, alignSelf: 'flex-end' }}>⚑ Prijavi oglas</Text>
+        <Pressable onPress={props.onReport} hitSlop={8} style={{ marginTop: 8, alignSelf: 'flex-end' }}>
+          <IconText icon="flag-outline" iconColor={C.dim} color={C.dim} size={11}>Prijavi oglas</IconText>
+        </Pressable>
       ) : null}
     </Card>
   );
@@ -144,13 +151,8 @@ function vesselText(j: FeedJob): string {
   return [name, line].filter(Boolean).join(' · ');
 }
 
-function Meta(props: { icon: string; text: string }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-      <Text style={{ fontSize: 12, width: 22 }}>{props.icon}</Text>
-      <Text style={{ color: C.muted, fontSize: 13, flex: 1 }}>{props.text}</Text>
-    </View>
-  );
+function Meta(props: { icon: IconName; text: string }) {
+  return <IconText icon={props.icon}>{props.text}</IconText>;
 }
 
 // kratko odbrojavanje: "13 d 22 h" dok je daleko, sekunde tek zadnji dan

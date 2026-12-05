@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, View, Image } from 'react-native';
 import { Text } from '../ui';
 import { Alert } from '../alert';
 import { supabase } from '../supabase';
@@ -61,8 +61,8 @@ export default function AuthScreen() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen>
         <View style={{ alignItems: 'center', marginTop: 30, marginBottom: 28 }}>
-          <View style={{ width: 64, height: 64, borderRadius: 18, backgroundColor: C.amber, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontSize: 30 }}>⚓</Text>
+          <View style={{ width: 76, height: 76, borderRadius: 20, backgroundColor: '#0b1a33', borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' }}>
+            <Image source={require('../../assets/header-logo.png')} style={{ width: 42, height: 52 }} resizeMode="contain" />
           </View>
           <Text style={{ color: C.text, fontSize: 26, fontWeight: '900', marginTop: 12 }}>
             NautiStaff <Text style={{ color: C.sky }}>Live</Text>
@@ -80,7 +80,7 @@ export default function AuthScreen() {
           <>
             <Chips
               label="Ja sam"
-              options={[{ value: 'worker', label: '🧑‍✈️ Posada / tražim posao' }, { value: 'employer', label: '⛵ Poslodavac / čarter' }]}
+              options={[{ value: 'worker', label: 'Posada / tražim posao', icon: 'anchor' }, { value: 'employer', label: 'Poslodavac / čarter', icon: 'ship-wheel' }]}
               value={role}
               onChange={setRole}
             />

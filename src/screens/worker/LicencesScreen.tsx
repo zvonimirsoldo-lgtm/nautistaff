@@ -12,6 +12,7 @@ import DatePickerModal from '../../datePicker';
 import { openStored, pickFile, uploadFile } from '../../files';
 import { C } from '../../theme';
 import { errorText } from '../../utils';
+import { IconText } from '../../icons';
 
 const TYPES = ['STCW', 'Voditelj brodice', 'Pomorska knjižica', 'VHF / radio', 'Prva pomoć', 'Ostalo'];
 
@@ -23,7 +24,7 @@ type Cert = {
 // provjera dokumenta (administrator)
 const REVIEW = {
   pending: { text: 'Na provjeri', color: C.amberLight },
-  approved: { text: '✔ Provjereno', color: C.sky },
+  approved: { text: 'Provjereno', color: C.sky },
   rejected: { text: 'Odbijeno', color: C.red },
 };
 
@@ -95,7 +96,7 @@ export default function LicencesScreen(props: { userId: string }) {
         doc_number: docNumber.trim() || null,
       });
       if (error) throw error;
-      toast('🪪 Dokument poslan na provjeru');
+      toast('Dokument poslan na provjeru');
       resetForm();
       load();
     } catch (e) {
@@ -124,7 +125,7 @@ export default function LicencesScreen(props: { userId: string }) {
 
   return (
     <Screen>
-      <Title>Breveti i dokumenti</Title>
+      <Title icon="certificate-outline">Breveti i dokumenti</Title>
 
       {/* sažetak: značka + što traži pažnju */}
       <Card style={{ borderColor: verified ? 'rgba(245,158,11,0.6)' : C.border }}>
@@ -137,18 +138,18 @@ export default function LicencesScreen(props: { userId: string }) {
             : `${certs.length} ${certs.length === 1 ? 'dokument' : 'dokumenata'} · ${approved} provjereno`}
         </Text>
         {expiring.length > 0 ? (
-          <Text style={{ color: C.amber, fontSize: 12, fontWeight: '800', marginTop: 6 }}>
-            ⚠️ {expiring.length === 1 ? '1 dokument traži' : `${expiring.length} dokumenta traže`} pažnju – istječe ili je istekao
-          </Text>
+          <IconText icon="alert-outline" iconColor={C.amber} color={C.amber} size={12} bold style={{ marginTop: 6 }}>
+            {expiring.length === 1 ? '1 dokument traži' : `${expiring.length} dokumenta traže`} pažnju – istječe ili je istekao
+          </IconText>
         ) : null}
-        <Text style={{ color: C.dim, fontSize: 11, marginTop: 6 }}>
-          🔔 Podsjetit ćemo vas 60 i 30 dana prije isteka.
-        </Text>
+        <IconText icon="bell-outline" iconColor={C.dim} color={C.dim} size={11} style={{ marginTop: 6 }}>
+          Podsjetit ćemo vas 60 i 30 dana prije isteka.
+        </IconText>
       </Card>
 
       {/* novi dokument */}
       {!adding ? (
-        <Btn title="➕ Dodaj dokument" onPress={() => setAdding(true)} style={{ marginBottom: 6 }} />
+        <Btn title="Dodaj dokument" icon="plus" onPress={() => setAdding(true)} style={{ marginBottom: 6 }} />
       ) : (
         <Card style={{ borderColor: C.sky }}>
           <Text style={{ color: C.text, fontWeight: '900', marginBottom: 8 }}>Novi dokument</Text>
@@ -159,17 +160,21 @@ export default function LicencesScreen(props: { userId: string }) {
             onPress={() => setPickerOpen(true)}
             style={{ borderWidth: 1, borderColor: C.border, borderRadius: 12, padding: 12, marginBottom: 10, backgroundColor: C.bg }}
           >
-            <Text style={{ color: expires ? C.text : C.dim }}>
-              📅 {expires ? showDate(toIso(expires)) : 'Odaberite datum isteka'}
-            </Text>
+            <IconText icon="calendar-month-outline" color={expires ? C.text : C.dim} size={14}>
+              {expires ? showDate(toIso(expires)) : 'Odaberite datum isteka'}
+            </IconText>
           </Pressable>
-          {expires ? <Text onPress={() => setExpires(null)} style={{ color: C.dim, fontSize: 11, marginTop: -6, marginBottom: 10 }}>✕ Ukloni datum (dokument bez roka)</Text> : null}
+          {expires ? (
+            <Pressable onPress={() => setExpires(null)} style={{ marginTop: -6, marginBottom: 10 }}>
+              <IconText icon="close" iconColor={C.dim} color={C.dim} size={11}>Ukloni datum (dokument bez roka)</IconText>
+            </Pressable>
+          ) : null}
           <Text style={{ color: C.dim, fontSize: 11, marginBottom: 10 }}>
             Zdravstvene dokumente (sanitarna iskaznica, liječnički pregled) aplikacija ne pohranjuje.
           </Text>
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
             <Btn title="Odustani" small variant="ghost" onPress={resetForm} disabled={busy} />
-            <Btn title="📎 Odaberi datoteku i pošalji" small onPress={upload} loading={busy} />
+            <Btn title="Odaberi datoteku i pošalji" icon="paperclip" small onPress={upload} loading={busy} />
           </View>
           <DatePickerModal
             visible={pickerOpen}
@@ -183,7 +188,7 @@ export default function LicencesScreen(props: { userId: string }) {
         </Card>
       )}
 
-      <Title>Moji dokumenti</Title>
+      <Title icon="folder-outline">Moji dokumenti</Title>
       {certs.length === 0 ? <Empty text="Još niste učitali nijedan dokument." /> : certs.map((c) => {
         const v = validity(c.expires_on);
         const r = REVIEW[c.status];
@@ -191,10 +196,10 @@ export default function LicencesScreen(props: { userId: string }) {
           <Card key={c.id} style={{ borderLeftWidth: 4, borderLeftColor: v.color, opacity: c.status === 'rejected' ? 0.6 : 1 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
               <Text style={{ color: C.text, fontWeight: '900', fontSize: 16, flex: 1 }}>{c.type}</Text>
-              <Badge text={r.text} color={r.color} />
+              <Badge text={r.text} icon={c.status === 'approved' ? 'check-decagram-outline' : c.status === 'pending' ? 'timer-sand' : 'close-circle-outline'} color={r.color} />
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
-              <Badge text={v.text} color={v.color} />
+              <Badge text={v.text} icon={v.days == null ? 'infinity' : v.days < 0 ? 'calendar-remove-outline' : v.days <= 60 ? 'calendar-alert' : 'calendar-check-outline'} color={v.color} />
               {c.expires_on ? <Text style={{ color: C.muted, fontSize: 12 }}>Vrijedi do {showDate(c.expires_on)}</Text> : null}
             </View>
             {c.doc_number ? <Text style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>Br. dokumenta: {c.doc_number}</Text> : null}
@@ -205,8 +210,8 @@ export default function LicencesScreen(props: { userId: string }) {
               <Text style={{ color: C.red, fontSize: 11, marginTop: 4 }}>Istekao dokument ne računa se za značku VERIFICIRAN. Učitajte obnovljeni.</Text>
             ) : null}
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
-              <Btn title="Pogledaj" small variant="ghost" onPress={() => openStored('certificates', c.file_path).catch((e) => Alert.alert('Greška', errorText(e)))} />
-              <Btn title="Obriši" small variant="danger" onPress={() => remove(c)} />
+              <Btn title="Pogledaj" icon="eye-outline" small variant="ghost" onPress={() => openStored('certificates', c.file_path).catch((e) => Alert.alert('Greška', errorText(e)))} />
+              <Btn title="Obriši" icon="trash-can-outline" small variant="danger" onPress={() => remove(c)} />
             </View>
           </Card>
         );

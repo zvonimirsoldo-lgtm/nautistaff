@@ -5,13 +5,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Btn } from './components';
 import { C } from './theme';
 import { PLACES, REGIONS } from './places';
+import { Icon } from './icons';
 
 export const GPS = 'gps';
 
 // Gumb koji izgleda kao polje za unos; dodirom otvara popis mjesta
 export function PlaceField(props: { label: string; value: string; onPress: () => void }) {
   const p = PLACES.find((x) => x.name === props.value);
-  const text = props.value === GPS ? '📍 Moja trenutna lokacija' : p ? `${p.name}` : 'Odaberite mjesto';
+  const text = props.value === GPS ? 'Moja trenutna lokacija' : p ? `${p.name}` : 'Odaberite mjesto';
   return (
     <View style={{ marginBottom: 10 }}>
       <Text style={{ color: C.muted, fontSize: 11, fontWeight: '700', marginBottom: 4 }}>{props.label}</Text>
@@ -22,11 +23,12 @@ export function PlaceField(props: { label: string; value: string; onPress: () =>
           borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, opacity: pressed ? 0.7 : 1,
         })}
       >
+        <Icon name={props.value === GPS ? 'crosshairs-gps' : 'map-marker-outline'} size={20} color={C.sky} style={{ marginRight: 10 }} />
         <View style={{ flex: 1 }}>
           <Text style={{ color: C.text, fontSize: 14, fontWeight: '700' }}>{text}</Text>
           {p ? <Text style={{ color: C.dim, fontSize: 11 }}>{p.region}</Text> : null}
         </View>
-        <Text style={{ color: C.sky, fontSize: 16, fontWeight: '900' }}>▾</Text>
+        <Icon name="chevron-down" size={22} color={C.muted} />
       </Pressable>
     </View>
   );
@@ -63,10 +65,10 @@ export function PlacePickerModal(props: {
         width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: p.selected ? C.sky : C.muted,
         backgroundColor: p.selected ? C.skyDark : 'transparent', alignItems: 'center', justifyContent: 'center', marginRight: 12,
       }}>
-        {p.selected ? <Text style={{ color: C.bg, fontWeight: '900', fontSize: 12 }}>✓</Text> : null}
+        {p.selected ? <Icon name="check" size={14} color={C.bg} /> : null}
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ color: C.text, fontSize: 15, fontWeight: p.selected ? '900' : '600' }}>{p.name === GPS ? '📍 Moja trenutna lokacija' : p.name}</Text>
+        <Text style={{ color: C.text, fontSize: 15, fontWeight: p.selected ? '900' : '600' }}>{p.name === GPS ? 'Moja trenutna lokacija (GPS)' : p.name}</Text>
         {p.sub ? <Text style={{ color: C.dim, fontSize: 11 }}>{p.sub}</Text> : null}
       </View>
     </Pressable>
@@ -83,7 +85,7 @@ export function PlacePickerModal(props: {
           <TextInput
             value={q}
             onChangeText={setQ}
-            placeholder="🔍 Traži mjesto, npr. Trogir"
+            placeholder="Traži mjesto, npr. Trogir"
             placeholderTextColor={C.dim}
             style={{ backgroundColor: C.card, borderColor: C.border, borderWidth: 1, borderRadius: 12, color: C.text, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14 }}
           />

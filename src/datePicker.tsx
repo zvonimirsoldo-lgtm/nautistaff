@@ -51,13 +51,13 @@ export default function DatePickerModal(props: {
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
             <View style={{ flexDirection: 'row', gap: 6 }}>
               {/* za dugačke raspone (npr. istek breveta za nekoliko godina) skok za cijelu godinu */}
-              {multiYear ? <Btn title="«" small variant="ghost" onPress={() => move(-12)} disabled={!canPrevYear} /> : null}
-              <Btn title="‹" small variant="ghost" onPress={() => move(-1)} disabled={!canPrev} />
+              {multiYear ? <Btn title="" icon="chevron-double-left" small variant="ghost" onPress={() => move(-12)} disabled={!canPrevYear} /> : null}
+              <Btn title="" icon="chevron-left" small variant="ghost" onPress={() => move(-1)} disabled={!canPrev} />
             </View>
             <Text style={{ color: C.text, fontWeight: '900', fontSize: 15 }}>{MONTHS[month]} {year}.</Text>
             <View style={{ flexDirection: 'row', gap: 6 }}>
-              <Btn title="›" small variant="ghost" onPress={() => move(1)} disabled={!canNext} />
-              {multiYear ? <Btn title="»" small variant="ghost" onPress={() => move(12)} disabled={!canNextYear} /> : null}
+              <Btn title="" icon="chevron-right" small variant="ghost" onPress={() => move(1)} disabled={!canNext} />
+              {multiYear ? <Btn title="" icon="chevron-double-right" small variant="ghost" onPress={() => move(12)} disabled={!canNextYear} /> : null}
             </View>
           </View>
 

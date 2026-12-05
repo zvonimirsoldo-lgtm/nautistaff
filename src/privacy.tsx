@@ -10,6 +10,7 @@ import { logout } from './push';
 import { C } from './theme';
 import { errorText } from './utils';
 import { LegalSection, PRIVACY, TERMS, TERMS_VERSION } from './legal';
+import { Icon, IconText } from './icons';
 
 // ---------- Prikaz Uvjeta ili Politike privatnosti preko cijelog ekrana ----------
 export function LegalModal(props: { doc: 'terms' | 'privacy' | null; onClose: () => void }) {
@@ -46,7 +47,7 @@ function Check(props: { checked: boolean; onToggle: () => void; children: React.
         width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: props.checked ? C.sky : C.muted,
         backgroundColor: props.checked ? C.skyDark : 'transparent', alignItems: 'center', justifyContent: 'center', marginRight: 10, marginTop: 1,
       }}>
-        {props.checked ? <Text style={{ color: C.bg, fontWeight: '900', fontSize: 13 }}>✓</Text> : null}
+        {props.checked ? <Icon name="check" size={15} color={C.bg} /> : null}
       </View>
       <View style={{ flex: 1 }}>{props.children}</View>
     </Pressable>
@@ -131,14 +132,14 @@ function ChangePasswordModal(props: { visible: boolean; onClose: () => void }) {
     if (error) return Alert.alert('Lozinka nije promijenjena', errorText(error));
     setP1(''); setP2('');
     props.onClose();
-    toast('🔑 Lozinka je promijenjena');
+    toast('Lozinka je promijenjena');
   }
 
   return (
     <Modal visible={props.visible} transparent animationType="fade" onRequestClose={props.onClose}>
       <KeyboardAvoidingView style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 16 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={{ backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.border, padding: 16 }}>
-          <Text style={{ color: C.text, fontWeight: '900', fontSize: 16, marginBottom: 12 }}>🔑 Promijeni lozinku</Text>
+          <IconText icon="key-outline" color={C.text} size={16} bold style={{ marginBottom: 12 }}>Promijeni lozinku</IconText>
           <Field label="Nova lozinka" value={p1} onChangeText={setP1} secureTextEntry placeholder="najmanje 6 znakova" />
           <Field label="Ponovite novu lozinku" value={p2} onChangeText={setP2} secureTextEntry />
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
@@ -176,7 +177,7 @@ export function PrivacySection(props: { userId: string; role: 'worker' | 'employ
     const patch = v ? { share_location: true } : { share_location: false, lat: null, lng: null };
     const { error } = await supabase.from('worker_profiles').update(patch).eq('user_id', props.userId);
     if (error) return Alert.alert('Greška', errorText(error));
-    toast(v ? '📍 Lokacija uključena' : '📍 Lokacija isključena i spremljena lokacija obrisana');
+    toast(v ? 'Lokacija uključena' : 'Lokacija isključena i spremljena lokacija obrisana');
     props.onLocationChanged?.();
   }
 
@@ -257,8 +258,8 @@ export function PrivacySection(props: { userId: string; role: 'worker' | 'employ
   return (
     <View>
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-        <Btn title="📄 Uvjeti korištenja" small variant="ghost" onPress={() => setDoc('terms')} />
-        <Btn title="🔒 Politika privatnosti" small variant="ghost" onPress={() => setDoc('privacy')} />
+        <Btn title="Uvjeti korištenja" icon="file-document-outline" small variant="ghost" onPress={() => setDoc('terms')} />
+        <Btn title="Politika privatnosti" icon="shield-lock-outline" small variant="ghost" onPress={() => setDoc('privacy')} />
       </View>
 
       {props.role === 'worker' ? (
@@ -279,9 +280,9 @@ export function PrivacySection(props: { userId: string; role: 'worker' | 'employ
         </>
       ) : null}
 
-      <Btn title="🔑 Promijeni lozinku" variant="ghost" onPress={() => setPwOpen(true)} style={{ marginBottom: 8 }} />
-      <Btn title="📦 Preuzmi moje podatke" variant="ghost" onPress={exportData} loading={busy === 'export'} style={{ marginBottom: 8 }} />
-      <Btn title="🗑 Obriši račun" variant="danger" onPress={deleteAccount} loading={busy === 'delete'} />
+      <Btn title="Promijeni lozinku" icon="key-outline" variant="ghost" onPress={() => setPwOpen(true)} style={{ marginBottom: 8 }} />
+      <Btn title="Preuzmi moje podatke" icon="download-outline" variant="ghost" onPress={exportData} loading={busy === 'export'} style={{ marginBottom: 8 }} />
+      <Btn title="Obriši račun" icon="trash-can-outline" variant="danger" onPress={deleteAccount} loading={busy === 'delete'} />
 
       <ChangePasswordModal visible={pwOpen} onClose={() => setPwOpen(false)} />
       <LegalModal doc={doc} onClose={() => setDoc(null)} />

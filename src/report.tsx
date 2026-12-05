@@ -7,6 +7,7 @@ import { Btn, Chips, Field, useToast } from './components';
 import { useAuth } from './auth';
 import { C } from './theme';
 import { errorText } from './utils';
+import { IconText } from './icons';
 
 const REASONS = [
   'Lažan ili obmanjujući oglas',
@@ -40,14 +41,14 @@ export default function ReportModal(props: { target: ReportTarget; onClose: () =
     if (error) return Alert.alert('Prijava nije poslana', errorText(error));
     setDetails('');
     props.onClose();
-    toast('⚑ Hvala! Prijavu ćemo pregledati.');
+    toast('Hvala! Prijavu ćemo pregledati.');
   }
 
   return (
     <Modal visible={!!props.target} transparent animationType="fade" onRequestClose={props.onClose}>
       <KeyboardAvoidingView style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 16 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={{ backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.border, padding: 16 }}>
-          <Text style={{ color: C.text, fontWeight: '900', fontSize: 16 }}>⚑ Prijavi</Text>
+          <IconText icon="flag-outline" iconColor={C.red} color={C.text} size={16} bold>Prijavi</IconText>
           <Text style={{ color: C.muted, fontSize: 12, marginBottom: 12 }}>{props.target?.label}</Text>
           <Chips label="Razlog" options={REASONS.map((r) => ({ value: r, label: r }))} value={reason} onChange={setReason} />
           <Field label="Opis (neobavezno)" value={details} onChangeText={setDetails} multiline maxLength={1000}

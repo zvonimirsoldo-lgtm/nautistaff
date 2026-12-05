@@ -8,6 +8,7 @@ import { C } from '../../theme';
 import { errorText, formatPay, formatRange, one, parseTs } from '../../utils';
 import ContactBox from '../../contact';
 import { WORKER_NOTICE } from '../../legal';
+import { IconText } from '../../icons';
 
 type Row = {
   id: string;
@@ -89,8 +90,8 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
       <Title>Moje prijave</Title>
       <Chips
         options={[
-          { value: 'current', label: `Aktualne (${current.length})` },
-          { value: 'past', label: `📁 Prošle (${past.length})` },
+          { value: 'current', label: `Aktualne (${current.length})`, icon: 'compass-outline' },
+          { value: 'past', label: `Prošle (${past.length})`, icon: 'treasure-chest-outline' },
         ]}
         value={view}
         onChange={setView}
@@ -110,7 +111,7 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
                 <Text style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>
                   {company?.name} · {job?.location_name}
                 </Text>
-                {job ? <Text style={{ color: C.muted, fontSize: 12 }}>📅 {formatRange(job.start_at, job.end_at)} · {formatPay(job.pay_amount, job.pay_unit)}</Text> : null}
+                {job ? <IconText icon="calendar-month-outline" size={12} style={{ marginTop: 2 }}>{formatRange(job.start_at, job.end_at)} · {formatPay(job.pay_amount, job.pay_unit)}</IconText> : null}
                 {r.status === 'closed' && (
                   <Text style={{ color: C.dim, fontSize: 12, marginTop: 4 }}>
                     Poslodavac je popunio ili zatvorio oglas prije odluke o vašoj prijavi.
@@ -126,11 +127,11 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
                 )}
                 {r.status === 'accepted' && (
                   <>
-                    <Text style={{ color: C.green, fontSize: 12, marginTop: 6 }}>
-                      🎉 Poslodavac vas je odabrao. Javite se za dogovor oko ukrcaja:
-                    </Text>
+                    <IconText icon="party-popper" iconColor={C.green} color={C.green} size={12} style={{ marginTop: 6 }}>
+                      Poslodavac vas je odabrao. Javite se za dogovor oko ukrcaja:
+                    </IconText>
                     <ContactBox applicationId={r.id} label="KONTAKT POSLODAVCA" />
-                    <Text style={{ color: C.dim, fontSize: 11, marginTop: 6, lineHeight: 16 }}>⚖️ {WORKER_NOTICE}</Text>
+                    <IconText icon="scale-balance" iconColor={C.dim} color={C.dim} size={11} style={{ marginTop: 6 }}>{WORKER_NOTICE}</IconText>
                     {job && parseTs(job.start_at) - nowTs > QUIT_LIMIT_MS ? (
                       <Btn title="Odustani od posla" small variant="ghost" onPress={() => quit(r)} style={{ marginTop: 8, alignSelf: 'flex-end' }} />
                     ) : job && parseTs(job.start_at) > nowTs ? (

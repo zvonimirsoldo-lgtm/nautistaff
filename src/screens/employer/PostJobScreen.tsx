@@ -13,6 +13,7 @@ import DatePickerModal from '../../datePicker';
 import { GPS, PlaceField, PlacePickerModal } from '../../placePicker';
 import { CREW_CABINS, CrewCabin, Food, FOODS, VESSEL_TYPES, VesselType, vesselLine } from '../../vessel';
 import { loadVessels, Vessel } from './FleetScreen';
+import { IconName, IconText } from '../../icons';
 
 const DAY_NAMES = ['ned', 'pon', 'uto', 'sri', 'čet', 'pet', 'sub'];
 const MAX_MONTHS_AHEAD = 6;
@@ -218,7 +219,7 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
 
   return (
     <Screen>
-      <Title>{pre ? '🔁 Ponovna objava' : 'Nova ponuda'}</Title>
+      <Title icon={pre ? 'repeat' : 'plus-circle-outline'}>{pre ? 'Ponovna objava' : 'Nova ponuda'}</Title>
       {pre ? (
         <Text style={{ color: C.sky, fontSize: 12, marginBottom: 12 }}>
           Podaci su preuzeti iz oglasa „{pre.title}". Odaberite novi dan polaska i provjerite ostalo.
@@ -228,8 +229,8 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
       <Field label="Naslov oglasa" value={title} onChangeText={setTitle} maxLength={80} placeholder="npr. Skiper za tjedni čarter, hitno" />
       <Chips
         label="Plovilo"
-        options={[...fleet.map((v) => ({ value: v.id, label: `${VESSEL_TYPES.find((t) => t.value === v.vessel_type)?.icon ?? '⛵'} ${v.name}` })),
-          { value: MANUAL, label: fleet.length ? '✍️ Drugo plovilo' : '✍️ Upiši plovilo' }]}
+        options={[...fleet.map((v) => ({ value: v.id, label: v.name, icon: VESSEL_TYPES.find((t) => t.value === v.vessel_type)?.icon ?? ('boat:sailboat' as IconName) })),
+          { value: MANUAL, label: fleet.length ? 'Drugo plovilo' : 'Upiši plovilo', icon: 'pencil-outline' as IconName }]}
         value={vesselId}
         onChange={(id) => { if (id === MANUAL) pickManual(); else { const v = fleet.find((x) => x.id === id); if (v) pickVessel(v); } }}
       />
@@ -275,7 +276,7 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
         options={[
           { value: 'today', label: 'Danas' },
           { value: 'tomorrow', label: 'Sutra' },
-          { value: 'pick', label: dayMode === 'pick' && picked ? `📅 ${dateLabel(picked)}` : '📅 Odaberi datum' },
+          { value: 'pick', label: dayMode === 'pick' && picked ? dateLabel(picked) : 'Odaberi datum', icon: 'calendar-month-outline' as IconName },
         ]}
         value={dayMode}
         onChange={(v) => {
@@ -308,13 +309,13 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
       {contacts.length ? (
         <Chips
           label="Kontakt za ovaj oglas (vidi ga samo prihvaćeni kandidat)"
-          options={contacts.map((c) => ({ value: c.id, label: `${c.is_main ? '★ ' : ''}${c.label || 'Kontakt'} · ${c.phone}` }))}
+          options={contacts.map((c) => ({ value: c.id, label: `${c.label || 'Kontakt'} · ${c.phone}`, icon: (c.is_main ? 'star' : 'phone-outline') as IconName }))}
           value={contactId}
           onChange={setContactId}
         />
       ) : (
         <Text style={{ color: C.amberLight, fontSize: 12, marginBottom: 10 }}>
-          📞 Nemate upisan kontakt broj. Dodajte ga u kartici „Tvrtka" → Uredi profil, da vas prihvaćeni kandidat može nazvati.
+          Nemate upisan kontakt broj. Dodajte ga u kartici „Tvrtka" → Uredi profil, da vas prihvaćeni kandidat može nazvati.
         </Text>
       )}
       <Chips label="Rok za prijave (odbrojavanje)" options={DEADLINES} value={deadline} onChange={setDeadline} />
@@ -322,13 +323,13 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
         Rok za prijave nikad nije kasniji od polaska. Kandidata možete prihvatiti i nakon roka, sve do polaska.
       </Text>
 
-      <Toggle label="Uz plaću idu napojnice" value={tips} onChange={setTips} />
-      <Toggle label="⚡ Hitna ponuda (LIVE oznaka)" value={isLive} onChange={setIsLive} />
+      <Toggle label="Uz plaću idu napojnice" icon="hand-coin-outline" value={tips} onChange={setTips} />
+      <Toggle label="Hitna ponuda (LIVE oznaka)" icon="lightning-bolt" value={isLive} onChange={setIsLive} />
 
       <View style={{ marginTop: 10, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: C.border, backgroundColor: C.card }}>
-        <Text style={{ color: C.muted, fontSize: 11, lineHeight: 16 }}>⚖️ {EMPLOYER_NOTICE}</Text>
+        <IconText icon="scale-balance" iconColor={C.muted} size={11}>{EMPLOYER_NOTICE}</IconText>
       </View>
-      <Btn title="OBJAVI PONUDU 🚀" onPress={post} loading={busy} style={{ marginTop: 10 }} />
+      <Btn title="OBJAVI PONUDU" icon="send" onPress={post} loading={busy} style={{ marginTop: 10 }} />
       <Text style={{ color: C.dim, fontSize: 11, marginTop: 8 }}>
         Ponuda se odmah pojavljuje u aplikaciji, a posada u krugu 30 km koja radi to zanimanje dobiva push obavijest.
       </Text>
@@ -346,8 +347,8 @@ function PeriodPreview(props: { start: Date | null; time: string; days: string }
   const end = new Date(start);
   end.setDate(end.getDate() + n);
   return (
-    <Text style={{ color: C.sky, fontSize: 12, marginTop: -4, marginBottom: 10 }}>
-      📅 Razdoblje posla: {formatRange(start.toISOString(), end.toISOString())}
-    </Text>
+    <IconText icon="calendar-range" color={C.sky} size={12} style={{ marginTop: -4, marginBottom: 10 }}>
+      Razdoblje posla: {formatRange(start.toISOString(), end.toISOString())}
+    </IconText>
   );
 }

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
+import { IconName, IconText } from '../../icons';
 import { Text } from '../../ui';
 import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
@@ -44,7 +45,7 @@ export default function EmployerApp(props: { userId: string }) {
       .channel(`employer-${company.id}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'applications' }, (payload) => {
         if (payload.eventType === 'INSERT' || (payload.new as { status?: string })?.status === 'pending') {
-          toast('🔔 Novi kandidat se prijavio na vaš oglas!');
+          toast('Novi kandidat se prijavio na vaš oglas!');
           setNews((n) => n + 1);
         }
         setRefreshKey((k) => k + 1);
@@ -76,7 +77,7 @@ export default function EmployerApp(props: { userId: string }) {
             key={repost ? `repost-${repost.n}` : 'new'}
             companyId={company.id}
             prefill={repost?.data ?? null}
-            onPosted={() => { toast('🚀 Ponuda objavljena. Posada je vidi odmah.'); setRepost(null); setTab('jobs'); setRefreshKey((k) => k + 1); }}
+            onPosted={() => { toast('Ponuda objavljena. Posada je vidi odmah.'); setRepost(null); setTab('jobs'); setRefreshKey((k) => k + 1); }}
           />
         )}
         {tab === 'fleet' && <FleetScreen companyId={company.id} legacyFleet={company.fleet} />}
@@ -105,7 +106,8 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
   const [base, setBase] = useState(c.base);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [draft, setDraft] = useState<Contact[]>([]);
-  const [fleet, setFleet] = useState('');
+  const [fleet, setFleet] = useState<{ icon: IconName; text: string }[]>([]);
+  const [fleetCount, setFleetCount] = useState(0);
   const [saving, setSaving] = useState(false);
   const toast = useToast();
 
@@ -117,7 +119,10 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
 
   useEffect(() => {
     loadContacts();
-    loadVessels(c.id).then((v) => setFleet(v.length ? [`${v.length} ${v.length === 1 ? 'plovilo' : 'plovila'} ukupno`, ...fleetLines(v)].join('\n') : ''));
+    loadVessels(c.id).then((v) => {
+      setFleetCount(v.length);
+      setFleet(fleetLines(v));
+    });
   }, [loadContacts, c.id]);
 
   function startEdit() {
@@ -155,7 +160,7 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
     setSaving(false);
     if (err) { loadContacts(); return Alert.alert('Greška', errorText(err)); }
     setEditing(false);
-    toast('💾 Spremljeno');
+    toast('Spremljeno');
     loadContacts();
     props.onSaved();
   }
@@ -167,7 +172,7 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
         <View style={{ marginTop: 6 }}>
           {c.verified ? <HelmVerified label="Verificiran poslodavac" /> : (
             <Text style={{ color: c.registry_ok ? C.green : C.dim, fontSize: 12 }}>
-              {c.registry_ok ? '🏛 Potvrđeno u Sudskom registru · čeka provjeru administratora'
+              {c.registry_ok ? 'Potvrđeno u Sudskom registru · čeka provjeru administratora'
                 : 'Čeka verifikaciju – provjerite OIB u Sudskom registru (ispod)'}
             </Text>
           )}
@@ -179,7 +184,7 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
 
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Title>Podaci o tvrtki</Title>
-        {!editing ? <Btn title="✏️ Uredi profil" small variant="ghost" onPress={startEdit} /> : null}
+        {!editing ? <Btn title="Uredi profil" icon="pencil-outline" small variant="ghost" onPress={startEdit} /> : null}
       </View>
 
       {editing ? (
@@ -187,7 +192,7 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
           <Field label="Naziv tvrtke" value={name} onChangeText={setName} />
           <Field label="Baza / marina" value={base} onChangeText={setBase} />
 
-          <Text style={{ color: C.muted, fontSize: 11, fontWeight: '800', marginTop: 4, marginBottom: 6 }}>📞 KONTAKT BROJEVI (najviše 5)</Text>
+          <IconText icon="phone-outline" size={11} bold style={{ marginTop: 4, marginBottom: 6 }}>KONTAKT BROJEVI (najviše 5)</IconText>
           <Text style={{ color: C.dim, fontSize: 11, marginBottom: 8 }}>
             Prihvaćeni kandidat vidi broj odabran za njegov oglas i glavni broj. Nitko ih ne vidi prije prihvaćanja.
           </Text>
@@ -199,30 +204,32 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
               </View>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                 {x.is_main
-                  ? <Text style={{ color: C.sky, fontSize: 12, fontWeight: '700' }}>★ Glavni broj</Text>
-                  : <Text onPress={() => makeMain(i)} style={{ color: C.muted, fontSize: 12 }}>☆ Postavi kao glavni</Text>}
-                <Text onPress={() => setDraft((d) => d.filter((_, j) => j !== i))} style={{ color: C.red, fontSize: 12 }}>✕ Ukloni</Text>
+                  ? <IconText icon="star" iconColor={C.sky} color={C.sky} size={12} bold>Glavni broj</IconText>
+                  : <Pressable onPress={() => makeMain(i)} hitSlop={6}><IconText icon="star-outline" iconColor={C.muted} size={12}>Postavi kao glavni</IconText></Pressable>}
+                <Pressable onPress={() => setDraft((d) => d.filter((_, j) => j !== i))} hitSlop={6}>
+                  <IconText icon="trash-can-outline" iconColor={C.red} color={C.red} size={12}>Ukloni</IconText>
+                </Pressable>
               </View>
             </View>
           ))}
           {draft.length < 5 ? (
-            <Btn title="➕ Dodaj broj" small variant="ghost" onPress={() => setDraft((d) => [...d, { label: '', phone: '', is_main: d.length === 0 }])} style={{ alignSelf: 'flex-start', marginBottom: 8 }} />
+            <Btn title="Dodaj broj" icon="plus" small variant="ghost" onPress={() => setDraft((d) => [...d, { label: '', phone: '', is_main: d.length === 0 }])} style={{ alignSelf: 'flex-start', marginBottom: 8 }} />
           ) : null}
 
-          <Text style={{ color: C.muted, fontSize: 11, fontWeight: '800', marginTop: 6, marginBottom: 6 }}>🏛 OIB I SUDSKI REGISTAR</Text>
+          <IconText icon="bank-outline" size={11} bold style={{ marginTop: 6, marginBottom: 6 }}>OIB I SUDSKI REGISTAR</IconText>
           <RegistryCheck info={c} onChecked={props.onSaved} editable />
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
             <Btn title="Odustani" small variant="ghost" onPress={() => setEditing(false)} disabled={saving} />
-            <Btn title="💾 Spremi" small variant="green" onPress={save} loading={saving} />
+            <Btn title="Spremi" icon="content-save-outline" small variant="green" onPress={save} loading={saving} />
           </View>
         </Card>
       ) : (
         <Card>
           <InfoRow label="Naziv" value={c.name} />
           <InfoRow label="Baza / marina" value={c.base} />
-          <InfoRow label="Flota" value={fleet} hint="uređuje se u kartici Flota" onPress={props.onOpenFleet} />
+          <InfoRow label="Flota" value={fleetCount ? `${fleetCount} ${fleetCount === 1 ? 'plovilo' : 'plovila'} ukupno` : ''} lines={fleet} hint="uređuje se u kartici Flota" onPress={props.onOpenFleet} />
           {contacts.length === 0 ? <InfoRow label="Kontakt" value="" last /> : contacts.map((x, i) => (
-            <InfoRow key={x.id} label={`${x.is_main ? '★ ' : ''}${x.label || 'Kontakt'}`} value={x.phone}
+            <InfoRow key={x.id} label={`${x.label || 'Kontakt'}${x.is_main ? ' (glavni)' : ''}`} value={x.phone}
               hint={i === 0 ? 'vidi ga samo prihvaćeni kandidat' : undefined} last={i === contacts.length - 1} />
           ))}
         </Card>
@@ -230,7 +237,7 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
 
       {!editing ? (
         <>
-          <Title>🏛 Sudski registar</Title>
+          <Title icon="bank-outline">Sudski registar</Title>
           <RegistryCheck info={c} onChecked={props.onSaved} editable={false} />
         </>
       ) : null}
@@ -245,7 +252,7 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
 }
 
 // Jedan redak podataka u prikazu (bez mogućnosti slučajne izmjene)
-function InfoRow(props: { label: string; value: string; hint?: string; last?: boolean; onPress?: () => void }) {
+function InfoRow(props: { label: string; value: string; hint?: string; last?: boolean; onPress?: () => void; lines?: { icon: IconName; text: string }[] }) {
   return (
     <Pressable onPress={props.onPress} disabled={!props.onPress} style={{
       flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingVertical: 9,
@@ -254,6 +261,9 @@ function InfoRow(props: { label: string; value: string; hint?: string; last?: bo
       <Text style={{ color: C.muted, fontSize: 12 }}>{props.label}</Text>
       <View style={{ flex: 1, alignItems: 'flex-end' }}>
         <Text style={{ color: props.value ? C.text : C.dim, fontWeight: '700', textAlign: 'right' }}>{props.value || 'nije upisano'}</Text>
+        {props.lines?.map((l) => (
+          <IconText key={l.text} icon={l.icon} color={C.text} bold size={13} style={{ marginTop: 4 }}>{l.text}</IconText>
+        ))}
         {props.hint ? <Text style={{ color: C.dim, fontSize: 10, marginTop: 2 }}>{props.hint}</Text> : null}
       </View>
     </Pressable>
