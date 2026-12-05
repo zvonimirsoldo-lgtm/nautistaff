@@ -84,10 +84,10 @@ export default function EmployerApp(props: { userId: string }) {
       </View>
       <TabBar
         tabs={[
-          { id: 'jobs', label: '📋 Oglasi', badge: news },
-          { id: 'post', label: '➕ Objava' },
-          { id: 'fleet', label: '⛵ Flota' },
-          { id: 'company', label: '🏢 Tvrtka' },
+          { id: 'jobs', label: 'Oglasi', icon: 'radar', badge: news },
+          { id: 'post', label: 'Objava', icon: 'plus', center: 'gold' },
+          { id: 'fleet', label: 'Flota', icon: 'sail-boat' },
+          { id: 'company', label: 'Tvrtka', icon: 'ship-wheel' },
         ]}
         active={tab}
         onChange={(t) => { setTab(t); if (t === 'jobs') setNews(0); if (t === 'post') setRepost(null); }}

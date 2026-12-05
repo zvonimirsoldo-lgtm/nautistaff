@@ -3,6 +3,7 @@ import { ActivityIndicator, Image, Platform, Pressable, RefreshControl, ScrollVi
 import { Text, TextInput } from './ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from './theme';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { conditionChips } from './vessel';
 import { Alert } from './alert';
 
@@ -200,18 +201,65 @@ export function Screen(props: { children: React.ReactNode; refreshing?: boolean;
 }
 
 // ---------- Donja navigacija ----------
+// Pomorske ikone (MaterialCommunityIcons iz @expo/vector-icons - dolazi s Expoom, bez novog APK-a)
+type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+
+// DONJA TRAKA (stil C): pomorske ikone + istaknuti okrugli gumb za glavnu radnju (center)
 export function TabBar<T extends string>(props: {
-  tabs: { id: T; label: string; badge?: number }[]; active: T; onChange: (t: T) => void;
+  tabs: { id: T; label: string; icon?: IconName; badge?: number; center?: 'sky' | 'gold' }[];
+  active: T; onChange: (t: T) => void;
 }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[s.tabBar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
       {props.tabs.map((t) => {
         const active = t.id === props.active;
+        if (t.center && t.icon) {
+          const gold = t.center === 'gold';
+          return (
+            <Pressable key={t.id} onPress={() => props.onChange(t.id)} style={s.tab}>
+              <View style={[s.fab, gold ? s.fabGold : s.fabSky, active && { borderColor: gold ? C.amberLight : '#e0f2fe' }]}>
+                <MaterialCommunityIcons name={t.icon} size={28} color="#02142b" />
+              </View>
+              <Text style={[s.tabText, { color: active ? C.text : C.muted, marginTop: 2 }]}>{t.label}</Text>
+              {t.badge ? <View style={[s.tabBadge, { top: -26 }]}><Text style={s.tabBadgeText}>{t.badge}</Text></View> : null}
+            </Pressable>
+          );
+        }
         return (
-          <Pressable key={t.id} onPress={() => props.onChange(t.id)} style={[s.tab, active && s.tabActive]}>
-            <Text style={[s.tabText, active && { color: C.sky }]}>{t.label}</Text>
+          <Pressable key={t.id} onPress={() => props.onChange(t.id)} style={s.tab}>
+            {t.icon ? <MaterialCommunityIcons name={t.icon} size={24} color={active ? C.sky : C.muted} /> : null}
+            <Text style={[s.tabText, active && { color: C.sky }, t.icon ? { marginTop: 2 } : null]}>{t.label}</Text>
+            <View style={[s.tabLine, active && { backgroundColor: C.sky }]} />
             {t.badge ? <View style={s.tabBadge}><Text style={s.tabBadgeText}>{t.badge}</Text></View> : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+// SKUPINE NA EKRANU (stil 2): ikona + naziv, aktivna podcrtana, broj kao zlatna značka
+export function SegmentTabs<T extends string>(props: {
+  options: { value: T; label: string; icon: IconName; count?: number }[];
+  value: T; onChange: (v: T) => void;
+}) {
+  return (
+    <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: C.border, marginBottom: 14 }}>
+      {props.options.map((o) => {
+        const on = o.value === props.value;
+        return (
+          <Pressable key={o.value} onPress={() => props.onChange(o.value)}
+            style={{ flex: 1, alignItems: 'center', paddingTop: 6, paddingBottom: 8, borderBottomWidth: 3, borderBottomColor: on ? C.sky : 'transparent', marginBottom: -1 }}>
+            <View>
+              <MaterialCommunityIcons name={o.icon} size={24} color={on ? C.sky : C.muted} />
+              {o.count ? (
+                <View style={{ position: 'absolute', top: -6, right: -16, backgroundColor: C.amber, borderRadius: 9, minWidth: 18, paddingHorizontal: 4, alignItems: 'center' }}>
+                  <Text style={{ color: '#02142b', fontSize: 10, fontWeight: '800' }}>{o.count}</Text>
+                </View>
+              ) : null}
+            </View>
+            <Text style={{ color: on ? C.sky : C.muted, fontWeight: '700', fontSize: 13, marginTop: 3 }}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -263,10 +311,16 @@ export const s = StyleSheet.create({
   badgeText: { fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
   empty: { color: C.dim, textAlign: 'center', marginTop: 40, fontSize: 14 },
   title: { color: C.text, fontWeight: '900', fontSize: 16, marginBottom: 12 },
-  tabBar: { flexDirection: 'row', backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.border, paddingTop: 8, paddingHorizontal: 6 },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 12 },
-  tabActive: { backgroundColor: 'rgba(56,189,248,0.1)' },
-  tabText: { color: C.muted, fontWeight: '800', fontSize: 12 },
+  tabBar: { flexDirection: 'row', alignItems: 'flex-end', backgroundColor: '#0b1a33', borderTopWidth: 1, borderTopColor: C.border, paddingTop: 6, paddingHorizontal: 6, overflow: 'visible' },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingTop: 4, paddingBottom: 2 },
+  tabText: { color: C.muted, fontWeight: '700', fontSize: 12 },
+  tabLine: { width: 22, height: 3, borderRadius: 2, marginTop: 3, backgroundColor: 'transparent' },
+  fab: {
+    width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', marginTop: -30,
+    borderWidth: 3, borderColor: C.bg, elevation: 8, shadowOpacity: 0.5, shadowRadius: 10, shadowOffset: { width: 0, height: 0 },
+  },
+  fabSky: { backgroundColor: C.sky, shadowColor: C.sky },
+  fabGold: { backgroundColor: C.amber, shadowColor: C.amber },
   tabBadge: { position: 'absolute', top: 2, right: 14, backgroundColor: '#ef4444', borderRadius: 9, minWidth: 18, paddingHorizontal: 4, alignItems: 'center' },
   tabBadgeText: { color: 'white', fontSize: 10, fontWeight: '800' },
   toast: {

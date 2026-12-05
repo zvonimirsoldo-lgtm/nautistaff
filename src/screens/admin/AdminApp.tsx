@@ -154,9 +154,9 @@ export default function AdminApp() {
       </Screen>
       <TabBar
         tabs={[
-          { id: 'certs', label: '🪪 Licence', badge: certs.length },
-          { id: 'companies', label: '⛵ Tvrtke', badge: companies.length },
-          { id: 'reports', label: '⚑ Prijave', badge: reports.length },
+          { id: 'certs', label: 'Dokumenti', icon: 'certificate-outline', badge: certs.length },
+          { id: 'companies', label: 'Tvrtke', icon: 'ship-wheel', badge: companies.length },
+          { id: 'reports', label: 'Prijave', icon: 'flag-outline', badge: reports.length },
         ]}
         active={tab}
         onChange={setTab}

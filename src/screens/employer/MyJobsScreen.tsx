@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { Text } from '../../ui';
 import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
-import { Badge, Btn, Card, Chips, Empty, Screen, Title, VerifiedBadge } from '../../components';
+import { Badge, Btn, Card, Empty, Screen, Title, VerifiedBadge, SegmentTabs } from '../../components';
 import ContactBox from '../../contact';
 import { openStored } from '../../files';
 import { C } from '../../theme';
@@ -133,11 +133,11 @@ export default function MyJobsScreen(props: {
   return (
     <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }}>
       <Title>Moji oglasi · {props.companyName}</Title>
-      <Chips
+      <SegmentTabs
         options={[
-          { value: 'active', label: `🟢 Aktivni (${active.length})` },
-          { value: 'filled', label: `✔ Popunjeni (${filledJobs.length})` },
-          { value: 'archive', label: `📁 Arhiva (${archive.length})` },
+          { value: 'active', label: 'Aktivni', icon: 'access-point', count: active.length },
+          { value: 'filled', label: 'Popunjeni', icon: 'anchor', count: filledJobs.length },
+          { value: 'archive', label: 'Arhiva', icon: 'treasure-chest-outline', count: archive.length },
         ]}
         value={view}
         onChange={setView}

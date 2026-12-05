@@ -67,10 +67,10 @@ export default function WorkerApp(props: { userId: string }) {
       </View>
       <TabBar
         tabs={[
-          { id: 'feed', label: '⚡ Ponude' },
-          { id: 'apps', label: '📨 Prijave', badge: news },
-          { id: 'licences', label: '🪪 Dokumenti' },
-          { id: 'profile', label: '👤 Profil' },
+          { id: 'apps', label: 'Prijave', icon: 'compass-outline', badge: news },
+          { id: 'feed', label: 'Ponude', icon: 'lighthouse', center: 'sky' },
+          { id: 'licences', label: 'Dokumenti', icon: 'certificate-outline' },
+          { id: 'profile', label: 'Profil', icon: 'anchor' },
         ]}
         active={tab}
         onChange={(t) => { setTab(t); if (t === 'apps') setNews(0); }}
