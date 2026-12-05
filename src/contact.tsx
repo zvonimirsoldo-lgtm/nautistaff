@@ -8,6 +8,7 @@ import { C } from './theme';
 import { errorText } from './utils';
 
 type Contact = { name: string; company: string; phone: string; email: string };
+type Phone = { label: string; phone: string; is_main: boolean; for_job: boolean };
 
 // Hrvatski broj u međunarodni oblik za WhatsApp: 091 123 4567 -> 385911234567
 function toWhatsApp(phone: string): string {
@@ -30,11 +31,16 @@ async function open(url: string) {
 export default function ContactBox(props: { applicationId: string; label: string }) {
   const [c, setC] = useState<Contact | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  // brojevi tvrtke (samo kad posada gleda poslodavca): kontakt oglasa + glavni broj
+  const [phones, setPhones] = useState<Phone[]>([]);
 
   useEffect(() => {
     supabase.rpc('get_contact', { p_application_id: props.applicationId }).then(({ data, error }) => {
       if (error) setErr(errorText(error));
       else setC(((data ?? []) as Contact[])[0] ?? null);
+    });
+    supabase.rpc('get_contact_phones', { p_application_id: props.applicationId }).then(({ data, error }) => {
+      if (!error) setPhones((data ?? []) as Phone[]); // za poslodavca koji gleda kandidata ovo namjerno ne vraća ništa
     });
   }, [props.applicationId]);
 
@@ -45,11 +51,21 @@ export default function ContactBox(props: { applicationId: string; label: string
     <View style={{ marginTop: 8, padding: 10, borderRadius: 12, backgroundColor: 'rgba(52,211,153,0.08)', borderWidth: 1, borderColor: 'rgba(52,211,153,0.4)' }}>
       <Text style={{ color: C.green, fontSize: 11, fontWeight: '800', marginBottom: 2 }}>{props.label}</Text>
       <Text style={{ color: C.text, fontWeight: '800' }}>{c.name || c.company}</Text>
-      {c.phone ? <Text style={{ color: C.muted, fontSize: 12 }}>📞 {c.phone}</Text> : <Text style={{ color: C.dim, fontSize: 12 }}>Broj mobitela nije upisan</Text>}
-      <Text style={{ color: C.muted, fontSize: 12 }}>✉ {c.email}</Text>
+      {phones.length ? phones.map((p) => (
+        <View key={p.phone + p.label} style={{ marginTop: 8 }}>
+          <Text style={{ color: C.muted, fontSize: 12 }}>
+            📞 {p.label || 'Kontakt'}{p.for_job ? ' (za ovaj posao)' : p.is_main ? ' (glavni broj)' : ''}: <Text style={{ color: C.text, fontWeight: '700' }}>{p.phone}</Text>
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+            <Btn title="📞 Nazovi" small variant="green" onPress={() => open(`tel:${p.phone.replace(/\s/g, '')}`)} />
+            <Btn title="💬 WhatsApp" small variant="green" onPress={() => open(`https://wa.me/${toWhatsApp(p.phone)}`)} />
+          </View>
+        </View>
+      )) : c.phone ? <Text style={{ color: C.muted, fontSize: 12 }}>📞 {c.phone}</Text> : <Text style={{ color: C.dim, fontSize: 12 }}>Broj mobitela nije upisan</Text>}
+      <Text style={{ color: C.muted, fontSize: 12, marginTop: phones.length ? 8 : 0 }}>✉ {c.email}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-        {c.phone ? <Btn title="📞 Nazovi" small variant="green" onPress={() => open(`tel:${c.phone.replace(/\s/g, '')}`)} /> : null}
-        {c.phone ? <Btn title="💬 WhatsApp" small variant="green" onPress={() => open(`https://wa.me/${toWhatsApp(c.phone)}`)} /> : null}
+        {!phones.length && c.phone ? <Btn title="📞 Nazovi" small variant="green" onPress={() => open(`tel:${c.phone.replace(/\s/g, '')}`)} /> : null}
+        {!phones.length && c.phone ? <Btn title="💬 WhatsApp" small variant="green" onPress={() => open(`https://wa.me/${toWhatsApp(c.phone)}`)} /> : null}
         <Btn title="✉ E-mail" small variant="ghost" onPress={() => open(`mailto:${c.email}`)} />
       </View>
     </View>

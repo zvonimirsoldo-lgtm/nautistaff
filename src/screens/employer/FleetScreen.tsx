@@ -1,0 +1,219 @@
+// MOJA FLOTA: plovila tvrtke + zadani uvjeti za posadu.
+// Pri objavi oglasa odabere se plovilo, a njegovi podaci i uvjeti prepišu se u oglas
+// (u oglasu se mogu promijeniti samo za taj posao).
+import React, { useCallback, useEffect, useState } from 'react';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../../ui';
+import { Alert } from '../../alert';
+import { supabase } from '../../supabase';
+import { Btn, Card, Chips, CondRow, Empty, Field, Screen, Title, useToast } from '../../components';
+import { PLACES } from '../../places';
+import { PlaceField, PlacePickerModal } from '../../placePicker';
+import { C } from '../../theme';
+import { errorText } from '../../utils';
+import {
+  CREW_CABINS, CrewCabin, Food, FOODS, fleetSummary, VESSEL_TYPES, vesselLine, vesselTypeLabel, VesselType,
+} from '../../vessel';
+
+export type Vessel = {
+  id: string; company_id: string; name: string; vessel_type: VesselType; home_marina: string;
+  lat: number | null; lng: number | null; length_m: number | null; year_built: number | null;
+  guests: number | null; cabins: number | null; crew_cabin: CrewCabin | null; food: Food | null;
+  food_allowance: number | null; notes: string;
+};
+
+export async function loadVessels(companyId: string): Promise<Vessel[]> {
+  const { data } = await supabase.from('vessels').select('*').eq('company_id', companyId).order('name');
+  return (data ?? []) as Vessel[];
+}
+
+export default function FleetScreen(props: { companyId: string; legacyFleet?: string }) {
+  const [vessels, setVessels] = useState<Vessel[]>([]);
+  const [editing, setEditing] = useState<Vessel | 'new' | null>(null);
+
+  const load = useCallback(async () => setVessels(await loadVessels(props.companyId)), [props.companyId]);
+  useEffect(() => { load(); }, [load]);
+
+  return (
+    <Screen>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Title>Moja flota</Title>
+        <Btn title="➕ Dodaj plovilo" small onPress={() => setEditing('new')} />
+      </View>
+      {vessels.length > 0 ? (
+        <Text style={{ color: C.muted, fontSize: 13, marginBottom: 12 }}>
+          {vessels.length} {vessels.length === 1 ? 'plovilo' : vessels.length < 5 ? 'plovila' : 'plovila'}  ·  {fleetSummary(vessels)}
+        </Text>
+      ) : null}
+
+      {props.legacyFleet && vessels.length === 0 ? (
+        <Card style={{ borderColor: C.amber }}>
+          <Text style={{ color: C.amberLight, fontSize: 12, fontWeight: '700' }}>Ranije upisana flota (tekst):</Text>
+          <Text style={{ color: C.muted, fontSize: 13, marginTop: 4 }}>{props.legacyFleet}</Text>
+          <Text style={{ color: C.dim, fontSize: 11, marginTop: 6 }}>Unesite ta plovila preko „➕ Dodaj plovilo" – tekst se više ne prikazuje posadi.</Text>
+        </Card>
+      ) : null}
+      {vessels.length === 0 ? (
+        <Empty text={'Dodajte plovila na kojima trebate posadu. Uz svako plovilo upišite i uvjete (smještaj, prehrana) – ' +
+          'posada ih vidi na oglasu i to joj je jedna od najvažnijih informacija.'} />
+      ) : vessels.map((v) => {
+        const t = vesselTypeLabel(v.vessel_type);
+        const line = vesselLine(v.vessel_type, v.length_m, v.guests);
+        return (
+          <Pressable key={v.id} onPress={() => setEditing(v)}>
+            <Card>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: C.muted, fontSize: 11, fontWeight: '700' }}>{t?.icon} {t?.label.toUpperCase()}</Text>
+                  <Text style={{ color: C.text, fontWeight: '800', fontSize: 16, marginTop: 2 }}>{v.name}</Text>
+                </View>
+                <Text style={{ color: C.sky, fontSize: 12, fontWeight: '700' }}>Uredi ›</Text>
+              </View>
+              <Text style={{ color: C.muted, fontSize: 13, marginTop: 4 }}>
+                {[line, v.cabins ? `${v.cabins} kabina` : '', v.year_built ? `god. ${v.year_built}` : ''].filter(Boolean).join(' · ')}
+              </Text>
+              {v.home_marina ? <Text style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>📍 {v.home_marina}</Text> : null}
+              <CondRow cabin={v.crew_cabin} food={v.food} allowance={v.food_allowance} />
+            </Card>
+          </Pressable>
+        );
+      })}
+
+      <VesselForm
+        visible={editing !== null}
+        vessel={editing === 'new' ? null : editing}
+        companyId={props.companyId}
+        onClose={() => setEditing(null)}
+        onSaved={() => { setEditing(null); load(); }}
+      />
+    </Screen>
+  );
+}
+
+const num = (s: string) => { const n = Number(s.replace(',', '.')); return s.trim() && Number.isFinite(n) ? n : null; };
+
+function VesselForm(props: {
+  visible: boolean; vessel: Vessel | null; companyId: string; onClose: () => void; onSaved: () => void;
+}) {
+  const v = props.vessel;
+  const [name, setName] = useState('');
+  const [type, setType] = useState<VesselType>('catamaran');
+  const [place, setPlace] = useState('Split');
+  const [marina, setMarina] = useState('');
+  const [placeOpen, setPlaceOpen] = useState(false);
+  const [length, setLength] = useState('');
+  const [year, setYear] = useState('');
+  const [guests, setGuests] = useState('');
+  const [cabins, setCabins] = useState('');
+  const [cabin, setCabin] = useState<CrewCabin>('private');
+  const [food, setFood] = useState<Food>('provided');
+  const [allowance, setAllowance] = useState('');
+  const [notes, setNotes] = useState('');
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+
+  // napuni obrazac kad se otvori
+  useEffect(() => {
+    if (!props.visible) return;
+    const p = v?.lat != null ? PLACES.find((x) => Math.abs(x.lat - v.lat!) < 0.001 && Math.abs(x.lng - v.lng!) < 0.001) : null;
+    setName(v?.name ?? '');
+    setType(v?.vessel_type ?? 'catamaran');
+    setPlace(p?.name ?? 'Split');
+    setMarina(p && v?.home_marina.endsWith(`, ${p.name}`) ? v.home_marina.slice(0, -(p.name.length + 2)) : p ? '' : v?.home_marina ?? '');
+    setLength(v?.length_m != null ? String(v.length_m).replace('.', ',') : '');
+    setYear(v?.year_built != null ? String(v.year_built) : '');
+    setGuests(v?.guests != null ? String(v.guests) : '');
+    setCabins(v?.cabins != null ? String(v.cabins) : '');
+    setCabin(v?.crew_cabin ?? 'private');
+    setFood(v?.food ?? 'provided');
+    setAllowance(v?.food_allowance != null ? String(Math.round(Number(v.food_allowance))) : '');
+    setNotes(v?.notes ?? '');
+  }, [props.visible, v]);
+
+  async function save() {
+    if (name.trim().length < 1) return Alert.alert('Upišite naziv ili model plovila', 'npr. Lagoon 42 „Marija"');
+    const p = PLACES.find((x) => x.name === place);
+    const row = {
+      company_id: props.companyId,
+      name: name.trim(),
+      vessel_type: type,
+      home_marina: [marina.trim(), p?.name].filter(Boolean).join(', '),
+      lat: p?.lat ?? null,
+      lng: p?.lng ?? null,
+      length_m: num(length),
+      year_built: num(year) != null ? Math.round(num(year)!) : null,
+      guests: num(guests) != null ? Math.round(num(guests)!) : null,
+      cabins: num(cabins) != null ? Math.round(num(cabins)!) : null,
+      crew_cabin: cabin,
+      food,
+      food_allowance: food === 'allowance' ? num(allowance) : null,
+      notes: notes.trim(),
+    };
+    setBusy(true);
+    const { error } = v
+      ? await supabase.from('vessels').update(row).eq('id', v.id)
+      : await supabase.from('vessels').insert(row);
+    setBusy(false);
+    if (error) return Alert.alert('Plovilo nije spremljeno', errorText(error));
+    toast(v ? '💾 Plovilo spremljeno' : '⛵ Plovilo dodano u flotu');
+    props.onSaved();
+  }
+
+  function remove() {
+    if (!v) return;
+    Alert.alert('Obrisati plovilo?', `${v.name} se briše iz flote. Postojeći oglasi ostaju, ali više nisu vezani uz plovilo.`, [
+      { text: 'Odustani', style: 'cancel' },
+      {
+        text: 'Obriši', style: 'destructive', onPress: async () => {
+          const { error } = await supabase.from('vessels').delete().eq('id', v.id);
+          if (error) return Alert.alert('Greška', errorText(error));
+          props.onSaved();
+        },
+      },
+    ]);
+  }
+
+  return (
+    <Modal visible={props.visible} animationType="slide" onRequestClose={props.onClose}>
+      <View style={{ flex: 1, backgroundColor: C.bg }}>
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, width: '100%', maxWidth: 720, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+          <Title>{v ? 'Uredi plovilo' : 'Novo plovilo'}</Title>
+
+          <Text style={{ color: C.sky, fontSize: 12, fontWeight: '800', marginBottom: 8 }}>1. PLOVILO</Text>
+          <Chips label="Vrsta" options={VESSEL_TYPES.map((t) => ({ value: t.value, label: `${t.icon} ${t.label}` }))} value={type} onChange={setType} />
+          <Field label="Naziv / model" value={name} onChangeText={setName} maxLength={60} placeholder='npr. Lagoon 42 „Marija"' />
+          <PlaceField label="Matična luka" value={place} onPress={() => setPlaceOpen(true)} />
+          <PlacePickerModal visible={placeOpen} value={place} onClose={() => setPlaceOpen(false)} onPick={(x) => { if (x !== 'gps') setPlace(x); }} />
+          <Field label="Marina (neobavezno)" value={marina} onChangeText={setMarina} placeholder="npr. ACI Marina" />
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ flex: 1 }}><Field label="Duljina (m)" value={length} onChangeText={setLength} keyboardType="decimal-pad" placeholder="12,8" /></View>
+            <View style={{ flex: 1 }}><Field label="Godina" value={year} onChangeText={setYear} keyboardType="number-pad" maxLength={4} placeholder="2019" /></View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ flex: 1 }}><Field label="Broj gostiju" value={guests} onChangeText={setGuests} keyboardType="number-pad" maxLength={3} placeholder="10" /></View>
+            <View style={{ flex: 1 }}><Field label="Broj kabina" value={cabins} onChangeText={setCabins} keyboardType="number-pad" maxLength={3} placeholder="4" /></View>
+          </View>
+
+          <Text style={{ color: C.sky, fontSize: 12, fontWeight: '800', marginTop: 8, marginBottom: 8 }}>2. UVJETI ZA POSADU</Text>
+          <Chips label="Smještaj posade" options={CREW_CABINS} value={cabin} onChange={setCabin} />
+          <Chips label="Prehrana" options={FOODS} value={food} onChange={setFood} />
+          {food === 'allowance' ? (
+            <Field label="Džeparac za hranu (€ po danu, neobavezno)" value={allowance} onChangeText={setAllowance} keyboardType="number-pad" maxLength={4} placeholder="20" />
+          ) : null}
+          <Field label="Napomena (neobavezno)" value={notes} onChangeText={setNotes} maxLength={300} placeholder="npr. klima u kabini posade, pušenje zabranjeno" multiline />
+          <Text style={{ color: C.dim, fontSize: 11, marginBottom: 12 }}>
+            Uvjeti se automatski prepišu u svaki oglas za ovo plovilo, a u oglasu ih možete promijeniti samo za taj posao.
+          </Text>
+
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            {v ? <Btn title="Obriši" small variant="danger" onPress={remove} /> : <View />}
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Btn title="Odustani" small variant="ghost" onPress={props.onClose} disabled={busy} />
+              <Btn title="💾 Spremi u flotu" small onPress={save} loading={busy} />
+            </View>
+          </View>
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+}

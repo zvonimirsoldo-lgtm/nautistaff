@@ -80,6 +80,7 @@ export default function MyJobsScreen(props: {
       .from('jobs')
       .select(`id, title, category, vessel, location_name, lat, lng, start_at, end_at, duration, licence, tips, is_live,
                pay_amount, pay_unit, spots, filled, status, expires_at, is_vip,
+               vessel_id, vessel_type, vessel_length, vessel_guests, crew_cabin, food, food_allowance, contact_id,
                applications(id, worker_id, status, created_at, profiles(full_name, worker_profiles(title, rating, verified, languages, experience_years, cv_path, quit_count)))`)
       .eq('company_id', props.companyId)
       .order('start_at', { ascending: true });

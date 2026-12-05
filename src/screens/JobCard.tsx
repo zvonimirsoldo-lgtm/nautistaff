@@ -2,7 +2,8 @@ import React from 'react';
 import { View } from 'react-native';
 import { Text } from '../ui';
 import { Alert } from '../alert';
-import { Badge, Btn, Card } from '../components';
+import { Badge, Btn, Card, CondRow, HelmVerified } from '../components';
+import { vesselLine, vesselTypeLabel } from '../vessel';
 import { C } from '../theme';
 import { formatCountdown, formatPay, formatRange, parseTs } from '../utils';
 
@@ -33,6 +34,12 @@ export type FeedJob = {
   conflict: string | null;   // opis preklapanja sa zauzetim terminom, ili null
   job_status: 'active' | 'filled' | 'closed';
   closed_at: string | null;
+  vessel_type: string | null;
+  vessel_length: number | null;
+  vessel_guests: number | null;
+  crew_cabin: string | null;
+  food: string | null;
+  food_allowance: number | null;
 };
 
 export default function JobCard(props: {
@@ -70,22 +77,25 @@ export default function JobCard(props: {
 
       {/* 2. naslov i poslodavac */}
       <Text style={{ color: C.text, fontWeight: '800', fontSize: 17, marginTop: 8, lineHeight: 22 }}>{j.title}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 3 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 3, gap: 8 }}>
         <Text style={{ color: j.is_vip ? C.amberLight : C.sky, fontWeight: '600', fontSize: 13 }}>{j.company_name}</Text>
         {j.company_verified
-          ? <Text style={{ color: C.amberLight, fontSize: 12, fontWeight: '600' }}>  ✔ Verificiran{j.company_rating ? ` · ★ ${Number(j.company_rating).toFixed(1)}` : ''}</Text>
+          ? <HelmVerified size={12} extra={j.company_rating ? ` · ★ ${Number(j.company_rating).toFixed(1)}` : ''} />
           : j.company_registry
-          ? <Text style={{ color: C.green, fontSize: 12, fontWeight: '600' }}>  🏛 Sudski registar</Text>
-          : <Text style={{ color: C.dim, fontSize: 12 }}>  · neverificiran</Text>}
-        {j.vessel ? <Text style={{ color: C.muted, fontSize: 12 }}>  · {j.vessel}</Text> : null}
+          ? <Text style={{ color: C.green, fontSize: 12, fontWeight: '600' }}>🏛 Sudski registar</Text>
+          : <Text style={{ color: C.dim, fontSize: 12 }}>neverificiran</Text>}
       </View>
 
       {/* 3. sažeti meta-podaci u dva-tri prohodna reda */}
       <View style={{ marginTop: 10, gap: 4 }}>
+        {vesselText(j) ? <Meta icon={vesselTypeLabel(j.vessel_type)?.icon ?? '⛵'} text={vesselText(j)} /> : null}
         <Meta icon="📍" text={`${j.location_name}${j.distance_km != null ? `  ·  ${Math.round(j.distance_km)} km` : ''}`} />
         <Meta icon="📅" text={`${formatRange(j.start_at, j.end_at)}${j.duration ? `  ·  ${j.duration}` : ''}`} />
         <Meta icon="👥" text={`${spotsLeft} ${spotsLeft === 1 ? 'mjesto' : 'mjesta'}${j.licence ? `  ·  ${j.licence}` : ''}`} />
       </View>
+
+      {/* uvjeti za posadu (smještaj, prehrana) */}
+      <CondRow cabin={j.crew_cabin} food={j.food} allowance={j.food_allowance} />
 
       {/* 4. preklapanje termina: suptilno narančasto upozorenje umjesto crvene barijere */}
       {busy ? (
@@ -125,6 +135,13 @@ export default function JobCard(props: {
       ) : null}
     </Card>
   );
+}
+
+// "Lagoon 42 · Katamaran · 12,8 m · 10 gostiju" (naziv se ne ponavlja ako je jednak vrsti)
+function vesselText(j: FeedJob): string {
+  const line = vesselLine(j.vessel_type, j.vessel_length, j.vessel_guests);
+  const name = j.vessel && j.vessel !== vesselTypeLabel(j.vessel_type)?.label ? j.vessel : '';
+  return [name, line].filter(Boolean).join(' · ');
 }
 
 function Meta(props: { icon: string; text: string }) {

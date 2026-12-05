@@ -1,61 +1,90 @@
-NAUTISTAFF LIVE - VERZIJA 2.12: NOVI IZGLED KARTICA I FONT
+NAUTISTAFF LIVE - VERZIJA 2.13: FLOTA, UVJETI ZA POSADU, KONTAKTI, KORMILO, NOVA IKONA
 =====================================================================================
-NE TREBA NOVI APK - sve ide preko "eas update".
-
 Što je novo:
-  - Kartica oglasa (posada): cijena gore desno, kratki redovi s podacima
-    (📍 mjesto · km, 📅 termin · trajanje, 👥 mjesta · uvjet), narančasto
-    "⚠️ Preklapa se s: …" umjesto crvenog okvira, gumb "Zauzeto 🔒" ili
-    "Prijavi se →", a odbrojavanje diskretno dolje ("⏳ Istječe za 13 d 22 h";
-    žuto zadnji dan, crveno zadnjih 15 min).
-  - Jednolični font Inter u cijeloj aplikaciji i na webu (više nema serifnih
-    slova na mobitelima s promijenjenom temom).
-  - Malo dublje boje kartica i rubova.
+  1. ⛵ FLOTA (nova kartica kod poslodavca): plovila s vrstom, modelom, matičnom
+     lukom, duljinom, godinom, brojem gostiju i kabina + UVJETI ZA POSADU
+     (smještaj: zasebna/dijeljena kabina, pramac, salon, na kopnu…;
+      prehrana: osigurana / džeparac €/dan / nije uključena).
+     Stari tekst "Flota" prikazuje se u kartici Flota da ga lakše prepišete.
+  2. OBJAVA OGLASA: odaberete plovilo iz flote -> podaci, uvjeti i luka se
+     sami popune (za taj oglas ih možete promijeniti). Može i "Drugo plovilo".
+     Birate i KONTAKT za taj oglas (npr. Baza Trogir).
+  3. TVRTKA -> Uredi profil: do 5 kontakt brojeva s oznakom, jedan "glavni".
+     Postojeći broj je automatski postao "Glavni kontakt".
+     Prihvaćeni kandidat vidi broj za taj oglas + glavni broj (Nazovi / WhatsApp).
+  4. KARTICA OGLASA (posada): plovilo (npr. "Lagoon 42 · Katamaran · 12,8 m ·
+     10 gostiju") i uvjeti kao oznake (🛏 Zasebna kabina, 🍽 Hrana osigurana).
+  5. Verificiran poslodavac: ZLATNO KORMILO + zlatni "Verificiran".
+  6. Zaglavlje aplikacije: novi znak (sidro sa signalom).
+  7. NOVA IKONA (sidro sa signalom) - treba novi APK (korak 6).
+
+Naredbe se upisuju u PowerShell. Ako radi "npx expo start", zaustavite ga s Ctrl+C.
 
 
 -------------------------------------------------------------------------------------
 KORAK 1 - RASPAKIRAJTE I KOPIRAJTE
 -------------------------------------------------------------------------------------
-   Raspakirajte NautiStaff_v2_12.zip u  Documents\nautistaff_v2_12
-   Kopirajte  App.tsx, PROCITAJ_ME.txt, STANJE_PROJEKTA.md i mapu src
-   u  Documents\nautistaff  -> "Replace the files in the destination".
-
-   U zipu je i src\legal.ts - to je ISTA datoteka koju sam vam jučer uredio.
+   Raspakirajte NautiStaff_v2_13.zip u  Documents\nautistaff_v2_13
+   Kopirajte  App.tsx, PROCITAJ_ME.txt, STANJE_PROJEKTA.md, mapu src,
+   mapu assets i mapu supabase  u  Documents\nautistaff
+   -> "Replace the files in the destination".
+   (src\legal.ts u zipu je vaša ista, već uređena verzija.)
 
 
 -------------------------------------------------------------------------------------
-KORAK 2 - FONT (jednom)
+KORAK 2 - BAZA (Supabase -> SQL Editor -> New query)
 -------------------------------------------------------------------------------------
-   cd $HOME\Documents\nautistaff
-   npx expo install expo-font @expo-google-fonts/inter
+   Zalijepite cijeli  supabase\09_nadogradnja_flota_kontakti.sql  -> Run.
+   Na kraju piše broj plovila (0) i broj kontakata tvrtki (koliko je
+   poslodavaca već imalo upisan broj).
 
 
 -------------------------------------------------------------------------------------
 KORAK 3 - PROBA NA PC-u
 -------------------------------------------------------------------------------------
+   cd $HOME\Documents\nautistaff
    npx expo start --web
-   Prijavite se kao posada (ili pogledajte poslodavca) - slova trebaju biti
-   ravna, moderna (Inter). Ctrl+C za kraj.
+   Poslodavac: Flota -> Dodaj plovilo; Tvrtka -> Uredi profil -> kontakti;
+   Objava -> odaberite plovilo i kontakt. Ctrl+C za kraj.
 
 
 -------------------------------------------------------------------------------------
-KORAK 4 - NA MOBITELE I WEB
+KORAK 4 - NA MOBITELE (bez reinstalacije)
 -------------------------------------------------------------------------------------
-   eas update --channel preview --environment preview --message "v2.12 dizajn"
+   eas update --channel preview --environment preview --message "v2.13 flota"
 
+
+-------------------------------------------------------------------------------------
+KORAK 5 - WEB
+-------------------------------------------------------------------------------------
    npx expo export --platform web
    Cloudflare -> Compute -> Workers & Pages -> nautistaff -> Create deployment
    -> povucite mapu dist.
 
-   Na mobitelu: otvorite aplikaciju, pričekajte "Instalira se nova verzija",
-   pa pogledajte Ponude.
-   Ako bi se aplikacija nakon ažuriranja ikako ponašala čudno, javite mi -
-   prethodna verzija se vraća jednom naredbom.
+
+-------------------------------------------------------------------------------------
+KORAK 6 - NOVI APK (samo zbog nove ikone)
+-------------------------------------------------------------------------------------
+   eas build -p android --profile preview
+   Kad završi, APK instalirajte PREKO postojeće aplikacije (podaci ostaju).
+   Pošaljite mi novi link (za APK_URL u src\config.ts).
 
 
 -------------------------------------------------------------------------------------
-KORAK 5 - GIT
+KORAK 7 - TEST
+-------------------------------------------------------------------------------------
+   a) Poslodavac: dodajte plovilo (npr. katamaran, zasebna kabina, hrana osigurana).
+   b) Tvrtka -> Uredi profil -> dodajte drugi broj "Baza Trogir".
+   c) Objava: odaberite to plovilo i kontakt "Baza Trogir" -> objavite.
+   d) Posada: na kartici oglasa vide se plovilo i zelene oznake uvjeta.
+   e) Posada se prijavi, poslodavac prihvati -> posada u Prijavama vidi
+      "Baza Trogir (za ovaj posao)" i glavni broj.
+   f) Admin verificira tvrtku -> uz oglas zlatno kormilo "Verificiran".
+
+
+-------------------------------------------------------------------------------------
+KORAK 8 - GIT
 -------------------------------------------------------------------------------------
    git add .
-   git commit -m "v2.12 - novi izgled kartica i font Inter"
+   git commit -m "v2.13 - flota, uvjeti za posadu, kontakti, kormilo, ikona"
    git push

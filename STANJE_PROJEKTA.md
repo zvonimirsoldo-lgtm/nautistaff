@@ -174,3 +174,15 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
 - JobCard redizajn: cijena gore desno, Meta redovi, narančasto upozorenje preklapanja, "Zauzeto 🔒"/"Prijavi se →",
   "⏳ Istječe za X d Y h" dolje. theme: card #0c1629, border #1c2b44, novi C.orange.
 - Ako update napravi problem: vratiti prethodni update (eas update:republish ili ponovno objaviti v2.11 commit).
+- 04.12.: v2.12 pushano na git, radi. Karta: korisnik sumnja (zagušenje). Prijedlog: ako ikad, jedna oznaka po marini s brojem ponuda -> klik = lista filtrirana; za sada odgođeno.
+
+## v2.13 – POSLANO 05.12.2026 (čeka test)
+- SQL 09: vessels (owner RLS, max 100), company_contacts (max 5, jedan is_main, migracija iz private_contacts),
+  jobs: vessel_id, vessel_type, vessel_length, vessel_guests, crew_cabin, food, food_allowance, contact_id (+ trigger
+  check_job_refs), get_contact_phones(app) (samo prihvaćeni worker; kontakt oglasa + glavni), live_feed s uvjetima,
+  export_my_data + flota/kontakti. Testirano lokalno.
+- App: src/vessel.ts (oznake), FleetScreen (tab ⛵ Flota; Tvrtka sada 🏢), CompanyScreen kontakti editor,
+  CompanySetup bez flote (glavni kontakt -> company_contacts), PostJob: plovilo/uvjeti/kontakt, JobCard: plovilo + CondRow + HelmVerified,
+  contact.tsx lista brojeva, components: HelmVerified (assets/helm.png), CondRow; zaglavlje assets/header-logo.png.
+- Uvjeti: samo smještaj + prehrana (korisnik preskočio dodatne: prijevoz, smještaj prije/poslije, uniforma).
+- Ikona D2 (sidro + koncentrični signal koji nestaje prema sidru), skripta /home/claude/iconwork/v3.py. Treba novi APK.

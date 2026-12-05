@@ -1,8 +1,9 @@
 import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, TextInputProps, View, ViewStyle } from 'react-native';
+import { ActivityIndicator, Image, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, TextInputProps, View, ViewStyle } from 'react-native';
 import { Text, TextInput } from './ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from './theme';
+import { conditionChips } from './vessel';
 
 // ---------- Gumb ----------
 type BtnVariant = 'primary' | 'gold' | 'ghost' | 'danger' | 'green';
@@ -257,3 +258,35 @@ export const s = StyleSheet.create({
   },
   toastText: { color: C.text, fontWeight: '700', fontSize: 13 },
 });
+
+// Oznaka verificiranog POSLODAVCA: zlatno kormilo + zlatni natpis
+export function HelmVerified(props: { label?: string; size?: number; extra?: string }) {
+  const size = props.size ?? 13;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <Image source={require('../assets/helm.png')} style={{ width: size + 3, height: size + 3, marginRight: 5 }} />
+      <Text style={{ color: C.amberLight, fontSize: size, fontWeight: '700' }}>
+        {props.label ?? 'Verificiran'}{props.extra ?? ''}
+      </Text>
+    </View>
+  );
+}
+
+// Uvjeti za posadu kao oznake (smještaj, prehrana); dobri uvjeti zeleno
+export function CondRow(props: { cabin?: string | null; food?: string | null; allowance?: number | null }) {
+  const chips = conditionChips(props.cabin, props.food, props.allowance);
+  if (!chips.length) return null;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+      {chips.map((c) => (
+        <View key={c.text} style={{
+          paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, borderWidth: 1,
+          borderColor: c.good ? 'rgba(52,211,153,0.5)' : C.border, backgroundColor: c.good ? 'rgba(52,211,153,0.08)' : 'transparent',
+        }}>
+          <Text style={{ color: c.good ? C.green : C.muted, fontSize: 12, fontWeight: '600' }}>{c.text}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+

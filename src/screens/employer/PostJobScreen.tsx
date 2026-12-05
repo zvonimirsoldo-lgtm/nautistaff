@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '../../ui';
 import { Alert } from '../../alert';
@@ -11,6 +11,8 @@ import { CATEGORIES, daysLabel, errorText, formatRange, parseTs } from '../../ut
 import { EMPLOYER_NOTICE } from '../../legal';
 import DatePickerModal from '../../datePicker';
 import { GPS, PlaceField, PlacePickerModal } from '../../placePicker';
+import { CREW_CABINS, CrewCabin, Food, FOODS, VESSEL_TYPES, VesselType, vesselLine } from '../../vessel';
+import { loadVessels, Vessel } from './FleetScreen';
 
 const DAY_NAMES = ['ned', 'pon', 'uto', 'sri', 'čet', 'pet', 'sub'];
 const MAX_MONTHS_AHEAD = 6;
@@ -39,9 +41,13 @@ export type RepostData = {
   category: string; title: string; vessel: string; location_name: string;
   lat: number | null; lng: number | null; start_at: string; end_at: string;
   spots: number; pay_amount: number; pay_unit: string; licence: string; tips: boolean; is_live: boolean;
+  vessel_id?: string | null; vessel_type?: string | null; vessel_length?: number | null; vessel_guests?: number | null;
+  crew_cabin?: string | null; food?: string | null; food_allowance?: number | null; contact_id?: string | null;
 };
 
-const VESSELS = ['Katamaran', 'Jedrilica', 'Motorna jahta', 'Mini cruiser', 'Gulet'];
+type CompanyContact = { id: string; label: string; phone: string; is_main: boolean };
+const MANUAL = 'manual';
+
 
 // Iz starog oglasa izvuci mjesto s popisa (ili GPS) i detalj (marina / vez)
 function placeFrom(r: RepostData): { place: string; gps: { lat: number; lng: number } | null; detail: string } {
@@ -67,7 +73,20 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
 
   const [category, setCategory] = useState(pre?.category ?? 'skipper');
   const [title, setTitle] = useState(pre?.title ?? '');
-  const [vessel, setVessel] = useState(pre?.vessel || 'Katamaran');
+  // PLOVILO: iz flote (podaci i uvjeti se prepišu) ili ručni upis
+  const [fleet, setFleet] = useState<Vessel[]>([]);
+  const [vesselId, setVesselId] = useState<string>(pre?.vessel_id ?? MANUAL);
+  const [vessel, setVessel] = useState(pre?.vessel ?? '');
+  const [vesselType, setVesselType] = useState<VesselType>((pre?.vessel_type as VesselType) ?? 'catamaran');
+  const [vesselLength, setVesselLength] = useState<number | null>(pre?.vessel_length ?? null);
+  const [vesselGuests, setVesselGuests] = useState<number | null>(pre?.vessel_guests ?? null);
+  // UVJETI ZA POSADU
+  const [cabin, setCabin] = useState<CrewCabin>((pre?.crew_cabin as CrewCabin) ?? 'private');
+  const [food, setFood] = useState<Food>((pre?.food as Food) ?? 'provided');
+  const [allowance, setAllowance] = useState(pre?.food_allowance != null ? String(Math.round(Number(pre.food_allowance))) : '');
+  // KONTAKT za ovaj oglas
+  const [contacts, setContacts] = useState<CompanyContact[]>([]);
+  const [contactId, setContactId] = useState<string>(pre?.contact_id ?? '');
   const [place, setPlace] = useState(prePlace?.place ?? 'Split');   // ime mjesta iz popisa ili 'gps'
   const [gps, setGps] = useState<{ lat: number; lng: number } | null>(prePlace?.gps ?? null);
   const [location, setLocation] = useState(prePlace?.detail ?? '');   // detalj: marina / vez
@@ -94,6 +113,48 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
   const [isLive, setIsLive] = useState(pre?.is_live ?? true);
   const [deadline, setDeadline] = useState(120);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    loadVessels(props.companyId).then((list) => {
+      setFleet(list);
+      const keep = pre?.vessel_id && list.some((v) => v.id === pre.vessel_id);
+      if (!pre && list.length) pickVessel(list[0]);           // novi oglas: prvo plovilo iz flote
+      else if (pre && !keep) setVesselId(MANUAL);              // plovilo u međuvremenu obrisano
+    });
+    supabase.from('company_contacts').select('id, label, phone, is_main').eq('company_id', props.companyId)
+      .order('is_main', { ascending: false }).order('created_at')
+      .then(({ data }) => {
+        const list = (data ?? []) as CompanyContact[];
+        setContacts(list);
+        setContactId((cur) => (cur && list.some((c) => c.id === cur) ? cur : list[0]?.id ?? ''));
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.companyId]);
+
+  // odabir plovila iz flote: prepiši podatke i uvjete (mogu se promijeniti za ovaj oglas)
+  function pickVessel(v: Vessel) {
+    setVesselId(v.id);
+    setVessel(v.name);
+    setVesselType(v.vessel_type);
+    setVesselLength(v.length_m);
+    setVesselGuests(v.guests);
+    if (v.crew_cabin) setCabin(v.crew_cabin);
+    if (v.food) setFood(v.food);
+    setAllowance(v.food_allowance != null ? String(Math.round(Number(v.food_allowance))) : '');
+    const p = v.lat != null ? PLACES.find((x) => Math.abs(x.lat - v.lat!) < 0.001 && Math.abs(x.lng - v.lng!) < 0.001) : null;
+    if (p) {
+      setPlace(p.name);
+      const suffix = `, ${p.name}`;
+      setLocation(v.home_marina.endsWith(suffix) ? v.home_marina.slice(0, -suffix.length) : '');
+    }
+  }
+
+  function pickManual() {
+    setVesselId(MANUAL);
+    setVessel('');
+    setVesselLength(null);
+    setVesselGuests(null);
+  }
 
   async function post() {
     const m = time.trim().match(/^(\d{1,2})[:.](\d{2})$/);
@@ -125,7 +186,15 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
       company_id: props.companyId,
       category,
       title: title.trim(),
-      vessel: vessel.trim(),
+      vessel: (vessel.trim() || VESSEL_TYPES.find((t) => t.value === vesselType)?.label || '').slice(0, 80),
+      vessel_id: vesselId === MANUAL ? null : vesselId,
+      vessel_type: vesselType,
+      vessel_length: vesselId === MANUAL ? null : vesselLength,
+      vessel_guests: vesselId === MANUAL ? null : vesselGuests,
+      crew_cabin: cabin,
+      food,
+      food_allowance: food === 'allowance' && Number(allowance) > 0 ? Number(allowance) : null,
+      contact_id: contactId || null,
       location_name: placeName,
       lat: coords?.lat ?? null,
       lng: coords?.lng ?? null,
@@ -159,10 +228,33 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
       <Field label="Naslov oglasa" value={title} onChangeText={setTitle} maxLength={80} placeholder="npr. Skiper za tjedni čarter, hitno" />
       <Chips
         label="Plovilo"
-        options={(VESSELS.includes(vessel) ? VESSELS : [vessel, ...VESSELS]).map((v) => ({ value: v, label: v }))}
-        value={vessel}
-        onChange={setVessel}
+        options={[...fleet.map((v) => ({ value: v.id, label: `${VESSEL_TYPES.find((t) => t.value === v.vessel_type)?.icon ?? '⛵'} ${v.name}` })),
+          { value: MANUAL, label: fleet.length ? '✍️ Drugo plovilo' : '✍️ Upiši plovilo' }]}
+        value={vesselId}
+        onChange={(id) => { if (id === MANUAL) pickManual(); else { const v = fleet.find((x) => x.id === id); if (v) pickVessel(v); } }}
       />
+      {vesselId === MANUAL ? (
+        <>
+          <Chips label="Vrsta plovila" options={VESSEL_TYPES.map((t) => ({ value: t.value, label: `${t.icon} ${t.label}` }))} value={vesselType} onChange={setVesselType} />
+          <Field label="Naziv / model (neobavezno)" value={vessel} onChangeText={setVessel} maxLength={60} placeholder="npr. Bavaria 46" />
+          {fleet.length === 0 ? (
+            <Text style={{ color: C.dim, fontSize: 11, marginTop: -6, marginBottom: 10 }}>
+              Savjet: plovila s uvjetima jednom unesite u karticu „Flota", pa ih ovdje samo odaberete.
+            </Text>
+          ) : null}
+        </>
+      ) : (
+        <Text style={{ color: C.muted, fontSize: 12, marginTop: -4, marginBottom: 10 }}>
+          {vesselLine(vesselType, vesselLength, vesselGuests) || vessel}
+        </Text>
+      )}
+
+      <Text style={{ color: C.sky, fontSize: 12, fontWeight: '800', marginTop: 4, marginBottom: 8 }}>UVJETI ZA POSADU (vidljivi na oglasu)</Text>
+      <Chips label="Smještaj posade" options={CREW_CABINS} value={cabin} onChange={setCabin} />
+      <Chips label="Prehrana" options={FOODS} value={food} onChange={setFood} />
+      {food === 'allowance' ? (
+        <Field label="Džeparac za hranu (€ po danu, neobavezno)" value={allowance} onChangeText={setAllowance} keyboardType="number-pad" maxLength={4} placeholder="20" />
+      ) : null}
       <PlaceField label="Mjesto (za obavijesti posadi u krugu 30 km)" value={place} onPress={() => setPlaceOpen(true)} />
       <PlacePickerModal
         visible={placeOpen}
@@ -213,6 +305,18 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
         </View>
       </View>
       <Field label="Tražene licence / uvjeti (neobavezno)" value={licence} onChangeText={setLicence} placeholder="npr. voditelj brodice, engleski B2" />
+      {contacts.length ? (
+        <Chips
+          label="Kontakt za ovaj oglas (vidi ga samo prihvaćeni kandidat)"
+          options={contacts.map((c) => ({ value: c.id, label: `${c.is_main ? '★ ' : ''}${c.label || 'Kontakt'} · ${c.phone}` }))}
+          value={contactId}
+          onChange={setContactId}
+        />
+      ) : (
+        <Text style={{ color: C.amberLight, fontSize: 12, marginBottom: 10 }}>
+          📞 Nemate upisan kontakt broj. Dodajte ga u kartici „Tvrtka" → Uredi profil, da vas prihvaćeni kandidat može nazvati.
+        </Text>
+      )}
       <Chips label="Rok za prijave (odbrojavanje)" options={DEADLINES} value={deadline} onChange={setDeadline} />
       <Text style={{ color: C.dim, fontSize: 11, marginTop: -6, marginBottom: 10 }}>
         Rok za prijave nikad nije kasniji od polaska. Kandidata možete prihvatiti i nakon roka, sve do polaska.

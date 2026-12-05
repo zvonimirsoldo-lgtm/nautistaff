@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Linking, Platform, Pressable, View } from 'react-native';
+import { ActivityIndicator, AppState, Image, Linking, Platform, Pressable, View } from 'react-native';
 import { loadFonts, Text } from './src/ui';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -79,7 +79,11 @@ function Header() {
       flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
       paddingHorizontal: 14, paddingVertical: 10, backgroundColor: '#0b1a33', borderBottomWidth: 1, borderBottomColor: C.border,
     }}>
-      <Text style={{ color: C.text, fontWeight: '900', fontSize: 16 }}>⚓ NautiStaff <Text style={{ color: C.sky }}>Live</Text></Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        {/* znak: sidro sa signalom (isti kao ikona aplikacije) */}
+        <Image source={require('./assets/header-logo.png')} style={{ width: 26, height: 32, marginRight: 8 }} resizeMode="contain" />
+        <Text style={{ color: C.text, fontWeight: '800', fontSize: 17 }}>NautiStaff <Text style={{ color: C.sky }}>Live</Text></Text>
+      </View>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         {canStats ? (
           <Pressable onPress={() => setStatsOpen(true)} style={{ paddingHorizontal: 10, paddingVertical: 4, marginRight: 8, borderRadius: 10, borderWidth: 1, borderColor: C.border }}>
