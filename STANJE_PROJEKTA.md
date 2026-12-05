@@ -188,3 +188,8 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
 - Ikona D2 (sidro + koncentrični signal koji nestaje prema sidru), skripta /home/claude/iconwork/v3.py. Treba novi APK.
 - 05.12. 10:12: APK v2.13 (ikona D2) gotov: https://expo.dev/accounts/zvonimir11/projects/nautistaff/builds/d2fbde63-c045-4853-9356-c4147bff5ce7 ; APK_URL ažuriran kod mene, korisnik ručno u config.ts.
 - 05.12.: v2.14 (OTA): VerifiedBadge posade = zlatno kormilo; KeyboardAvoidingView u VesselForm, report, lozinka; APK_URL v2.13.
+- 05.12. 10:51: v2.14 radi, pushano. Sljedeće: sitne dorade dizajna (korisnik javlja), vjerojatno bez APK-a.
+- 05.12. 12:01: ŽELJA: font kao na Leinom predlošku (serifni, sličan Georgia/Source Serif/Lora) umjesto Inter. Korisnik šalje još screenshotova – NE raditi dok ne kaže.
+- 05.12. 12:08 popis dorada (čekam još): (1) ukloniti VERIFIED_NOTICE s svakog oglasa u Moji oglasi -> samo u uvjetima korištenja (već u TERMS t.5) ili jednom kao legenda/ⓘ. NE RADITI dok korisnik ne kaže.
+- (2) Tvrtka -> Flota redak i vrh taba Flota: svaka vrsta plovila u zasebnom redu (ne sve u jednom nizu). (1b) za Verificiran: mala oznaka ⓘ uz oznaku umjesto teksta na svakom oglasu.
+- 05.12.: v2.15 poslano: font Lora (ui.tsx), ⓘ na VerifiedBadge/HelmVerified (Alert s objašnjenjem, VERIFIED_NOTICE maknut iz MyJobs), fleetLines() po redovima. Korisnik: npx expo install @expo-google-fonts/lora.

@@ -63,7 +63,17 @@ export function conditionChips(cabin?: string | null, food?: string | null, allo
   return out;
 }
 
-// sažetak flote: "⛵ 7 jedrilica · 🛥 2 motorne jahte"
+// flota po vrstama, svaka u svom redu: ["⛵ 7 jedrilica", "🛥 2 motornih jahti"]
+export function fleetLines(vessels: { vessel_type: string }[]): string[] {
+  const counts = new Map<string, number>();
+  vessels.forEach((v) => counts.set(v.vessel_type, (counts.get(v.vessel_type) ?? 0) + 1));
+  return VESSEL_TYPES.filter((t) => counts.has(t.value)).map((t) => {
+    const n = counts.get(t.value)!;
+    return `${t.icon} ${n} ${n === 1 ? t.label.toLowerCase() : t.plural}`;
+  });
+}
+
+// sažetak flote u jednom redu (za uske prikaze)
 export function fleetSummary(vessels: { vessel_type: string }[]): string {
   const counts = new Map<string, number>();
   vessels.forEach((v) => counts.set(v.vessel_type, (counts.get(v.vessel_type) ?? 0) + 1));

@@ -1,4 +1,4 @@
-// JEDNOLIČAN FONT (Inter) u cijeloj aplikaciji.
+// JEDNOLIČAN FONT (Lora, serifni – po Leinom predlošku) u cijeloj aplikaciji.
 // Neki mobiteli (npr. s promijenjenom temom) prikazuju aplikaciju serifnim fontom.
 // Zato svi tekstovi koriste ove Text/TextInput umjesto onih iz react-native:
 // font se uvijek uzima iz aplikacije, a debljina (fontWeight) bira odgovarajuću datoteku fonta.
@@ -12,13 +12,14 @@ import {
   TextProps,
 } from 'react-native';
 
+// Lora ima debljine 400-700; 800 i 900 prikazuju se kao 700 (bold)
 const FAMILY: Record<string, string> = {
-  '400': 'Inter_400Regular',
-  '500': 'Inter_500Medium',
-  '600': 'Inter_600SemiBold',
-  '700': 'Inter_700Bold',
-  '800': 'Inter_800ExtraBold',
-  '900': 'Inter_900Black',
+  '400': 'Lora_400Regular',
+  '500': 'Lora_500Medium',
+  '600': 'Lora_600SemiBold',
+  '700': 'Lora_700Bold',
+  '800': 'Lora_700Bold',
+  '900': 'Lora_700Bold',
 };
 
 let ready = false;
@@ -27,14 +28,12 @@ let ready = false;
 export async function loadFonts(): Promise<void> {
   try {
     const Font = require('expo-font');
-    const inter = require('@expo-google-fonts/inter');
+    const lora = require('@expo-google-fonts/lora');
     await Font.loadAsync({
-      Inter_400Regular: inter.Inter_400Regular,
-      Inter_500Medium: inter.Inter_500Medium,
-      Inter_600SemiBold: inter.Inter_600SemiBold,
-      Inter_700Bold: inter.Inter_700Bold,
-      Inter_800ExtraBold: inter.Inter_800ExtraBold,
-      Inter_900Black: inter.Inter_900Black,
+      Lora_400Regular: lora.Lora_400Regular,
+      Lora_500Medium: lora.Lora_500Medium,
+      Lora_600SemiBold: lora.Lora_600SemiBold,
+      Lora_700Bold: lora.Lora_700Bold,
     });
     ready = true;
   } catch {

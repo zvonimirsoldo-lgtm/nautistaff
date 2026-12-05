@@ -14,7 +14,7 @@ import CompanySetupScreen from './CompanySetupScreen';
 import MyJobsScreen from './MyJobsScreen';
 import PostJobScreen, { RepostData } from './PostJobScreen';
 import FleetScreen, { loadVessels } from './FleetScreen';
-import { fleetSummary } from '../../vessel';
+import { fleetLines } from '../../vessel';
 import { HelmVerified } from '../../components';
 
 type Company = RegistryInfo & { id: string; owner_id: string; name: string; fleet: string; base: string; verified: boolean; package: string; rating: number | null };
@@ -117,7 +117,7 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
 
   useEffect(() => {
     loadContacts();
-    loadVessels(c.id).then((v) => setFleet(v.length ? `${v.length} ${v.length === 1 ? 'plovilo' : 'plovila'} · ${fleetSummary(v)}` : ''));
+    loadVessels(c.id).then((v) => setFleet(v.length ? [`${v.length} ${v.length === 1 ? 'plovilo' : 'plovila'} ukupno`, ...fleetLines(v)].join('\n') : ''));
   }, [loadContacts, c.id]);
 
   function startEdit() {

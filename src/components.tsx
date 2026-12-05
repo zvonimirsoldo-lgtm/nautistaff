@@ -4,6 +4,15 @@ import { Text, TextInput } from './ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from './theme';
 import { conditionChips } from './vessel';
+import { Alert } from './alert';
+
+// objašnjenja oznaka (prikazuju se na dodir ⓘ)
+const CREW_VERIFIED_NOTICE =
+  'Administrator NautiStaff Live pregledao je kopiju dokumenata koje je osoba priložila (breveti, svjedodžbe, knjižice). ' +
+  'Prije isplovljavanja obavezno provjerite izvornike (ovlaštenja, STCW, pomorska knjižica, osiguranje).';
+const EMPLOYER_VERIFIED_NOTICE =
+  'Tvrtka je potvrđena u Sudskom registru RH, a administrator NautiStaff Live pregledao je njezine podatke. ' +
+  'Oznaka ne jamči uvjete rada – dogovorite ih s poslodavcem prije ukrcaja.';
 
 // ---------- Gumb ----------
 type BtnVariant = 'primary' | 'gold' | 'ghost' | 'danger' | 'green';
@@ -107,18 +116,23 @@ export function Toggle(props: { label: string; value: boolean; onChange: (v: boo
 }
 
 // ---------- Plava značka verificiranog profila ----------
-// Oznaka verificirane POSADE: zlatno kormilo + zlatni natpis (isti znak kao kod poslodavca)
+// Oznaka verificirane POSADE: zlatno kormilo + zlatni natpis + ⓘ (objašnjenje na dodir)
 export function VerifiedBadge(props: { small?: boolean }) {
   const size = props.small ? 11 : 13;
   return (
-    <View style={{
-      flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start',
-      backgroundColor: 'rgba(245,158,11,0.12)', borderColor: 'rgba(245,158,11,0.6)', borderWidth: 1, borderRadius: 20,
-      paddingHorizontal: props.small ? 7 : 10, paddingVertical: props.small ? 2 : 4,
-    }}>
+    <Pressable
+      onPress={() => Alert.alert('Verificiran', CREW_VERIFIED_NOTICE)}
+      hitSlop={8}
+      style={{
+        flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start',
+        backgroundColor: 'rgba(245,158,11,0.12)', borderColor: 'rgba(245,158,11,0.6)', borderWidth: 1, borderRadius: 20,
+        paddingHorizontal: props.small ? 7 : 10, paddingVertical: props.small ? 2 : 4,
+      }}
+    >
       <Image source={require('../assets/helm.png')} style={{ width: size + 2, height: size + 2, marginRight: 4 }} />
       <Text style={{ color: C.amberLight, fontWeight: '700', fontSize: size }}>Verificiran</Text>
-    </View>
+      <Text style={{ color: C.amberLight, fontSize: size - 1, marginLeft: 5, opacity: 0.8 }}>ⓘ</Text>
+    </Pressable>
   );
 }
 
@@ -262,16 +276,17 @@ export const s = StyleSheet.create({
   toastText: { color: C.text, fontWeight: '700', fontSize: 13 },
 });
 
-// Oznaka verificiranog POSLODAVCA: zlatno kormilo + zlatni natpis
+// Oznaka verificiranog POSLODAVCA: zlatno kormilo + zlatni natpis + ⓘ (objašnjenje na dodir)
 export function HelmVerified(props: { label?: string; size?: number; extra?: string }) {
   const size = props.size ?? 13;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+    <Pressable onPress={() => Alert.alert('Verificiran poslodavac', EMPLOYER_VERIFIED_NOTICE)} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center' }}>
       <Image source={require('../assets/helm.png')} style={{ width: size + 3, height: size + 3, marginRight: 5 }} />
       <Text style={{ color: C.amberLight, fontSize: size, fontWeight: '700' }}>
         {props.label ?? 'Verificiran'}{props.extra ?? ''}
       </Text>
-    </View>
+      <Text style={{ color: C.amberLight, fontSize: size - 1, marginLeft: 5, opacity: 0.8 }}>ⓘ</Text>
+    </Pressable>
   );
 }
 

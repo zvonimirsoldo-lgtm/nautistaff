@@ -76,7 +76,7 @@ export default function JobCard(props: {
       </View>
 
       {/* 2. naslov i poslodavac */}
-      <Text style={{ color: C.text, fontWeight: '800', fontSize: 17, marginTop: 8, lineHeight: 22 }}>{j.title}</Text>
+      <Text style={{ color: C.text, fontWeight: '800', fontSize: 17, marginTop: 8, lineHeight: 24 }}>{j.title}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 3, gap: 8 }}>
         <Text style={{ color: j.is_vip ? C.amberLight : C.sky, fontWeight: '600', fontSize: 13 }}>{j.company_name}</Text>
         {j.company_verified

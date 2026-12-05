@@ -12,7 +12,7 @@ import { PlaceField, PlacePickerModal } from '../../placePicker';
 import { C } from '../../theme';
 import { errorText } from '../../utils';
 import {
-  CREW_CABINS, CrewCabin, Food, FOODS, fleetSummary, VESSEL_TYPES, vesselLine, vesselTypeLabel, VesselType,
+  CREW_CABINS, CrewCabin, Food, FOODS, fleetLines, VESSEL_TYPES, vesselLine, vesselTypeLabel, VesselType,
 } from '../../vessel';
 
 export type Vessel = {
@@ -41,9 +41,14 @@ export default function FleetScreen(props: { companyId: string; legacyFleet?: st
         <Btn title="➕ Dodaj plovilo" small onPress={() => setEditing('new')} />
       </View>
       {vessels.length > 0 ? (
-        <Text style={{ color: C.muted, fontSize: 13, marginBottom: 12 }}>
-          {vessels.length} {vessels.length === 1 ? 'plovilo' : vessels.length < 5 ? 'plovila' : 'plovila'}  ·  {fleetSummary(vessels)}
-        </Text>
+        <Card style={{ paddingVertical: 10 }}>
+          <Text style={{ color: C.text, fontWeight: '800', marginBottom: 4 }}>
+            {vessels.length} {vessels.length === 1 ? 'plovilo' : 'plovila'} ukupno
+          </Text>
+          {fleetLines(vessels).map((l) => (
+            <Text key={l} style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{l}</Text>
+          ))}
+        </Card>
       ) : null}
 
       {props.legacyFleet && vessels.length === 0 ? (

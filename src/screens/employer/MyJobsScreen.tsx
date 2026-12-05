@@ -10,7 +10,6 @@ import { C } from '../../theme';
 import { errorText, formatCountdown, formatPay, formatRange, one, parseTs, useNow } from '../../utils';
 import type { RepostData } from './PostJobScreen';
 import ReportModal, { ReportTarget } from '../../report';
-import { VERIFIED_NOTICE } from '../../legal';
 
 type Applicant = {
   id: string;
@@ -194,9 +193,6 @@ export default function MyJobsScreen(props: {
                     <Text style={{ color: C.muted, fontSize: 11, fontWeight: '800', marginBottom: 6 }}>
                       {view === 'active' ? `KANDIDATI (${apps.length})` : 'ANGAŽIRANA POSADA'}
                     </Text>
-                    {apps.some((a) => one(a.profiles?.worker_profiles)?.verified) ? (
-                      <Text style={{ color: C.dim, fontSize: 11, marginBottom: 6 }}>{VERIFIED_NOTICE}</Text>
-                    ) : null}
                     {apps.length === 0
                       ? <Text style={{ color: C.dim, fontSize: 12 }}>{open ? 'Čekamo prve kandidate… stižu automatski.' : 'Nije bilo prijava.'}</Text>
                       : apps.map((a) => {
