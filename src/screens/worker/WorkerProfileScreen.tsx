@@ -93,7 +93,7 @@ export default function WorkerProfileScreen(props: { userId: string; refreshKey?
 
   return (
     <Screen>
-      <Card style={{ borderColor: verified ? C.sky : 'rgba(56,189,248,0.4)' }}>
+      <Card style={{ borderColor: verified ? 'rgba(245,158,11,0.6)' : 'rgba(56,189,248,0.4)' }}>
         <Text style={{ color: C.text, fontWeight: '900', fontSize: 18 }}>{form.full_name || 'Moj profil'}</Text>
         <Text style={{ color: C.amberLight, fontWeight: '700', marginTop: 2 }}>{form.title || 'Dodajte svoje zanimanje'}</Text>
         <View style={{ marginTop: 8 }}>

@@ -127,9 +127,9 @@ export default function LicencesScreen(props: { userId: string }) {
       <Title>Breveti i dokumenti</Title>
 
       {/* sažetak: značka + što traži pažnju */}
-      <Card style={{ borderColor: verified ? C.sky : C.border }}>
+      <Card style={{ borderColor: verified ? 'rgba(245,158,11,0.6)' : C.border }}>
         {verified ? <VerifiedBadge /> : (
-          <Text style={{ color: C.text, fontWeight: '800' }}>Profil još nema značku ✔ VERIFICIRAN</Text>
+          <Text style={{ color: C.text, fontWeight: '800' }}>Profil još nema oznaku „Verificiran"</Text>
         )}
         <Text style={{ color: C.muted, fontSize: 12, marginTop: 6 }}>
           {certs.length === 0

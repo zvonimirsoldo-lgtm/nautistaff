@@ -107,14 +107,17 @@ export function Toggle(props: { label: string; value: boolean; onChange: (v: boo
 }
 
 // ---------- Plava značka verificiranog profila ----------
+// Oznaka verificirane POSADE: zlatno kormilo + zlatni natpis (isti znak kao kod poslodavca)
 export function VerifiedBadge(props: { small?: boolean }) {
+  const size = props.small ? 11 : 13;
   return (
     <View style={{
       flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start',
-      backgroundColor: 'rgba(56,189,248,0.15)', borderColor: C.sky, borderWidth: 1, borderRadius: 20,
-      paddingHorizontal: props.small ? 6 : 10, paddingVertical: props.small ? 1 : 3,
+      backgroundColor: 'rgba(245,158,11,0.12)', borderColor: 'rgba(245,158,11,0.6)', borderWidth: 1, borderRadius: 20,
+      paddingHorizontal: props.small ? 7 : 10, paddingVertical: props.small ? 2 : 4,
     }}>
-      <Text style={{ color: C.sky, fontWeight: '900', fontSize: props.small ? 10 : 12 }}>✔ VERIFICIRAN</Text>
+      <Image source={require('../assets/helm.png')} style={{ width: size + 2, height: size + 2, marginRight: 4 }} />
+      <Text style={{ color: C.amberLight, fontWeight: '700', fontSize: size }}>Verificiran</Text>
     </View>
   );
 }

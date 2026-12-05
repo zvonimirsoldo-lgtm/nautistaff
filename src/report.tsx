@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, View } from 'react-native';
 import { Text } from './ui';
 import { Alert } from './alert';
 import { supabase } from './supabase';
@@ -45,7 +45,7 @@ export default function ReportModal(props: { target: ReportTarget; onClose: () =
 
   return (
     <Modal visible={!!props.target} transparent animationType="fade" onRequestClose={props.onClose}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 16 }}>
+      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 16 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={{ backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.border, padding: 16 }}>
           <Text style={{ color: C.text, fontWeight: '900', fontSize: 16 }}>⚑ Prijavi</Text>
           <Text style={{ color: C.muted, fontSize: 12, marginBottom: 12 }}>{props.target?.label}</Text>
@@ -57,7 +57,7 @@ export default function ReportModal(props: { target: ReportTarget; onClose: () =
             <Btn title="Pošalji prijavu" small variant="danger" onPress={send} loading={busy} />
           </View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

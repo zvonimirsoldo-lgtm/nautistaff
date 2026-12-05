@@ -186,3 +186,5 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
   contact.tsx lista brojeva, components: HelmVerified (assets/helm.png), CondRow; zaglavlje assets/header-logo.png.
 - Uvjeti: samo smještaj + prehrana (korisnik preskočio dodatne: prijevoz, smještaj prije/poslije, uniforma).
 - Ikona D2 (sidro + koncentrični signal koji nestaje prema sidru), skripta /home/claude/iconwork/v3.py. Treba novi APK.
+- 05.12. 10:12: APK v2.13 (ikona D2) gotov: https://expo.dev/accounts/zvonimir11/projects/nautistaff/builds/d2fbde63-c045-4853-9356-c4147bff5ce7 ; APK_URL ažuriran kod mene, korisnik ručno u config.ts.
+- 05.12.: v2.14 (OTA): VerifiedBadge posade = zlatno kormilo; KeyboardAvoidingView u VesselForm, report, lozinka; APK_URL v2.13.

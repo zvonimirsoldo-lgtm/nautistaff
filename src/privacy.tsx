@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, Share, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, View } from 'react-native';
 import { Text } from './ui';
 import { Alert } from './alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -136,7 +136,7 @@ function ChangePasswordModal(props: { visible: boolean; onClose: () => void }) {
 
   return (
     <Modal visible={props.visible} transparent animationType="fade" onRequestClose={props.onClose}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 16 }}>
+      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 16 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={{ backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.border, padding: 16 }}>
           <Text style={{ color: C.text, fontWeight: '900', fontSize: 16, marginBottom: 12 }}>🔑 Promijeni lozinku</Text>
           <Field label="Nova lozinka" value={p1} onChangeText={setP1} secureTextEntry placeholder="najmanje 6 znakova" />
@@ -146,7 +146,7 @@ function ChangePasswordModal(props: { visible: boolean; onClose: () => void }) {
             <Btn title="Spremi" small onPress={save} loading={busy} />
           </View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

@@ -1,8 +1,8 @@
 // MOJA FLOTA: plovila tvrtke + zadani uvjeti za posadu.
 // Pri objavi oglasa odabere se plovilo, a njegovi podaci i uvjeti prepišu se u oglas
 // (u oglasu se mogu promijeniti samo za taj posao).
-import React, { useCallback, useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../../ui';
 import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
@@ -111,6 +111,7 @@ function VesselForm(props: {
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const toast = useToast();
+  const scrollRef = useRef<ScrollView>(null);
 
   // napuni obrazac kad se otvori
   useEffect(() => {
@@ -175,8 +176,9 @@ function VesselForm(props: {
 
   return (
     <Modal visible={props.visible} animationType="slide" onRequestClose={props.onClose}>
-      <View style={{ flex: 1, backgroundColor: C.bg }}>
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, width: '100%', maxWidth: 720, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+      {/* tipkovnica ne smije prekriti polje u koje se piše (npr. Napomena pri dnu) */}
+      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <ScrollView ref={scrollRef} contentContainerStyle={{ padding: 16, paddingBottom: 120, width: '100%', maxWidth: 720, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
           <Title>{v ? 'Uredi plovilo' : 'Novo plovilo'}</Title>
 
           <Text style={{ color: C.sky, fontSize: 12, fontWeight: '800', marginBottom: 8 }}>1. PLOVILO</Text>
@@ -200,7 +202,12 @@ function VesselForm(props: {
           {food === 'allowance' ? (
             <Field label="Džeparac za hranu (€ po danu, neobavezno)" value={allowance} onChangeText={setAllowance} keyboardType="number-pad" maxLength={4} placeholder="20" />
           ) : null}
-          <Field label="Napomena (neobavezno)" value={notes} onChangeText={setNotes} maxLength={300} placeholder="npr. klima u kabini posade, pušenje zabranjeno" multiline />
+          <Field
+            label="Napomena (neobavezno)" value={notes} onChangeText={setNotes} maxLength={300}
+            placeholder="npr. klima u kabini posade, pušenje zabranjeno" multiline
+            style={{ minHeight: 80, textAlignVertical: 'top' }}
+            onFocus={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 350)}
+          />
           <Text style={{ color: C.dim, fontSize: 11, marginBottom: 12 }}>
             Uvjeti se automatski prepišu u svaki oglas za ovo plovilo, a u oglasu ih možete promijeniti samo za taj posao.
           </Text>
@@ -213,7 +220,7 @@ function VesselForm(props: {
             </View>
           </View>
         </ScrollView>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

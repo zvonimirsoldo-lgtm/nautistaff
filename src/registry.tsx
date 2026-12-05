@@ -98,7 +98,7 @@ export function RegistryCheck(props: { info: RegistryInfo; onChecked: () => void
           <Btn title={editable ? '🔎 Provjeri u Sudskom registru' : '🔎 Provjeri ponovno'} small={!editable} variant={editable ? 'primary' : 'ghost'} onPress={check} loading={busy} />
         ) : null}
         <Text style={{ color: C.dim, fontSize: 11, marginTop: 6 }}>
-          Oznaku „🏛 Sudski registar" aplikacija dodjeljuje automatski. Plavu kvačicu ✔ VERIFICIRAN daje administrator nakon pregleda.
+          Oznaku „🏛 Sudski registar" aplikacija dodjeljuje automatski. Zlatno kormilo „Verificiran" daje administrator nakon pregleda.
         </Text>
       </View>
     </View>
