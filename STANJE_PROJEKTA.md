@@ -238,3 +238,4 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
 - MyJobsScreen: renderApplicant() izdvojen (isti na mobitelu i webu); na širokom webu tablica (filtri plovilo/zanimanje/mjesto/mjesec polaska,
   sortiranje, arhiva po defaultu silazno) + bočna ploča s kandidatima (Prihvati/Odbij/CV/kontakt/prijava, Završi oglas / Objavi ponovno).
 - Mobilna aplikacija nepromijenjena. Bez APK-a, bez SQL-a. Pregled: /tmp/rnprev (build2.mjs, entry2.jsx, sb2.js mock).
+- v2.19b: PostJobScreen 'Vrsta plovila' (Drugo plovilo) pokazivala 'boat:sailboat Jedrilica' (ostatak iz v2.17) -> sada ikona + naziv.

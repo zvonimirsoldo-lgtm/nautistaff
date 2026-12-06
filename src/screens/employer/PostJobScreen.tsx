@@ -238,7 +238,7 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
       />
       {vesselId === MANUAL ? (
         <>
-          <Chips label="Vrsta plovila" options={VESSEL_TYPES.map((t) => ({ value: t.value, label: `${t.icon} ${t.label}` }))} value={vesselType} onChange={setVesselType} />
+          <Chips label="Vrsta plovila" options={VESSEL_TYPES.map((t) => ({ value: t.value, label: t.label, icon: t.icon }))} value={vesselType} onChange={setVesselType} />
           <Field label="Naziv / model (neobavezno)" value={vessel} onChangeText={setVessel} maxLength={60} placeholder="npr. Bavaria 46" />
           {fleet.length === 0 ? (
             <Text style={{ color: C.dim, fontSize: 11, marginTop: -6, marginBottom: 10 }}>
