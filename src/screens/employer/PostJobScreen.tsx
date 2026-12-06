@@ -7,7 +7,7 @@ import { Btn, Chips, Field, Screen, Title, Toggle } from '../../components';
 import { getMyLocation } from '../../location';
 import { PLACES } from '../../places';
 import { C } from '../../theme';
-import { CATEGORIES, daysLabel, errorText, formatRange, parseTs } from '../../utils';
+import { CATEGORIES, daysLabel, errorText, formatRange, isBaseJob, parseTs } from '../../utils';
 import { EMPLOYER_NOTICE } from '../../legal';
 import DatePickerModal from '../../datePicker';
 import { GPS, PlaceField, PlacePickerModal } from '../../placePicker';
@@ -44,6 +44,7 @@ export type RepostData = {
   spots: number; pay_amount: number; pay_unit: string; licence: string; tips: boolean; is_live: boolean;
   vessel_id?: string | null; vessel_type?: string | null; vessel_length?: number | null; vessel_guests?: number | null;
   crew_cabin?: string | null; food?: string | null; food_allowance?: number | null; contact_id?: string | null;
+  contract?: string | null; contract_months?: number | null; notes?: string | null;
 };
 
 type CompanyContact = { id: string; label: string; phone: string; is_main: boolean };
@@ -116,6 +117,29 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
   const [tips, setTips] = useState(pre?.tips ?? true);
   const [isLive, setIsLive] = useState(pre?.is_live ?? true);
   const [deadline, setDeadline] = useState(120);
+  // POSAO U BAZI (čistačica, serviser, tehničar, base manager): ugovor umjesto plovila i uvjeta
+  const base = isBaseJob(category);
+  const [contract, setContract] = useState<'fixed' | 'permanent'>(pre?.contract === 'permanent' ? 'permanent' : 'fixed');
+  const [months, setMonths] = useState<number>(pre?.contract_months ?? 6);
+  // trajanje: brzi odabir 3 / 6 / 9 mj. ili ručni upis (1-12)
+  const [monthsManual, setMonthsManual] = useState(pre?.contract_months != null && ![3, 6, 9].includes(pre.contract_months));
+  const [monthsText, setMonthsText] = useState(pre?.contract_months != null ? String(pre.contract_months) : '');
+  // rok za prijave kod poslova u bazi: datum (do kraja tog dana)
+  const [applyBy, setApplyBy] = useState<Date | null>(() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 7); return d; });
+  const [applyByOpen, setApplyByOpen] = useState(false);
+  const applyByShown = (): Date | null => {
+    const s = startDay();
+    return applyBy && s && applyBy.getTime() > s.getTime() ? s : applyBy;
+  };
+  const [notes, setNotes] = useState(pre?.notes ?? '');
+  // jedinica plaće mora odgovarati vrsti posla (u bazi: sat / mjesec; na moru: dan / tjedan / mjesec)
+  useEffect(() => {
+    if (base && payUnit !== 'hour' && payUnit !== 'month') setPayUnit('month');
+    if (!base && payUnit === 'hour') setPayUnit('day');
+    // razumne zadane vrijednosti (samo ako ih poslodavac nije sam mijenjao)
+    if (base && time === '17:00') setTime('08:00');
+    if (!base && time === '08:00') setTime('17:00');
+  }, [base]);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -177,12 +201,21 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
     const start = new Date(sd);
     start.setHours(Number(m[1]), Number(m[2]), 0, 0);
     const daysNum = parseInt(days, 10);
-    if (!(daysNum >= 1 && daysNum <= 365)) return Alert.alert('Trajanje upišite kao broj dana (1–365).');
+    if (base && contract === 'fixed' && !(months >= 1 && months <= 12)) return Alert.alert('Trajanje ugovora upišite kao broj mjeseci (1–12).');
+    if (!base && !(daysNum >= 1 && daysNum <= 365)) return Alert.alert('Trajanje upišite kao broj dana (1–365).');
     const end = new Date(start);
-    end.setDate(end.getDate() + daysNum);
+    if (!base) end.setDate(end.getDate() + daysNum);
+    else if (contract === 'fixed') end.setMonth(end.getMonth() + months);
+    else end.setDate(end.getDate() + 365);      // neodređeno: za kalendar i preklapanja računa se godina dana
     if (start.getTime() < Date.now()) return Alert.alert('Polazak je u prošlosti. Odaberite kasnije vrijeme.');
     // "Do polaska" = prijave otvorene sve do trenutka polaska (baza ionako skraćuje rok do polaska)
-    const expires = deadline === 0 ? new Date(start) : new Date(Date.now() + deadline * 60 * 1000);
+    let expires = deadline === 0 ? new Date(start) : new Date(Date.now() + deadline * 60 * 1000);
+    if (base) {
+      if (!applyBy) return Alert.alert('Odaberite datum do kojega se primaju prijave.');
+      expires = new Date(applyBy); expires.setHours(23, 59, 0, 0);
+      if (expires.getTime() > start.getTime()) expires = new Date(start);       // nikad nakon početka rada
+      if (expires.getTime() <= Date.now()) return Alert.alert('Rok za prijave je prošao. Odaberite kasniji datum.');
+    }
 
     const p = PLACES.find((x) => x.name === place);
     const coords = place === 'gps' ? gps : p ? { lat: p.lat, lng: p.lng } : null;
@@ -194,26 +227,34 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
       company_id: props.companyId,
       category,
       title: title.trim(),
-      vessel: ((vesselId === MANUAL ? vesselDisplay({ model: mModel, name: mName }) : vessel.trim()) || VESSEL_TYPES.find((t) => t.value === vesselType)?.label || '').slice(0, 80),
-      vessel_id: vesselId === MANUAL ? null : vesselId,
-      vessel_type: vesselType,
-      vessel_length: vesselId === MANUAL ? null : vesselLength,
-      vessel_guests: vesselId === MANUAL ? null : vesselGuests,
-      crew_cabin: cabin,
-      food,
-      food_allowance: food === 'allowance' && Number(allowance) > 0 ? Number(allowance) : null,
+      ...(base ? {
+        // posao u bazi: bez plovila i uvjeta za posadu
+        vessel: '', vessel_id: null, vessel_type: null, vessel_length: null, vessel_guests: null,
+        crew_cabin: null, food: null, food_allowance: null,
+        contract, contract_months: contract === 'fixed' ? months : null, notes: notes.trim(),
+      } : {
+        vessel: ((vesselId === MANUAL ? vesselDisplay({ model: mModel, name: mName }) : vessel.trim()) || VESSEL_TYPES.find((t) => t.value === vesselType)?.label || '').slice(0, 80),
+        vessel_id: vesselId === MANUAL ? null : vesselId,
+        vessel_type: vesselType,
+        vessel_length: vesselId === MANUAL ? null : vesselLength,
+        vessel_guests: vesselId === MANUAL ? null : vesselGuests,
+        crew_cabin: cabin,
+        food,
+        food_allowance: food === 'allowance' && Number(allowance) > 0 ? Number(allowance) : null,
+        contract: null, contract_months: null, notes: '',
+      }),
       contact_id: contactId || null,
       location_name: placeName,
       lat: coords?.lat ?? null,
       lng: coords?.lng ?? null,
       start_at: start.toISOString(),
       end_at: end.toISOString(),
-      duration: daysLabel(daysNum),
+      duration: base ? (contract === 'fixed' ? `${months} mj.` : 'neodređeno') : daysLabel(daysNum),
       licence: licence.trim(),
       spots: spotsNum,
       pay_amount: payNum,
       pay_unit: payUnit,
-      tips,
+      tips: base ? false : tips,
       is_live: isLive,
       expires_at: expires.toISOString(),
     });
@@ -233,7 +274,31 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
         </Text>
       ) : null}
       <Chips label="Zanimanje" options={CATEGORIES.map((c) => ({ value: c.id, label: c.name }))} value={category} onChange={setCategory} />
-      <Field label="Naslov oglasa" value={title} onChangeText={setTitle} maxLength={80} placeholder="npr. Skiper za tjedni čarter, hitno" />
+      <Field label="Naslov oglasa" value={title} onChangeText={setTitle} maxLength={80} placeholder={base ? 'npr. Tehničar u charter bazi, sezona 2027' : 'npr. Skiper za tjedni čarter, hitno'} />
+      {base ? (
+        <>
+          <Text style={{ color: C.sky, fontSize: 12, fontWeight: '800', marginTop: 4, marginBottom: 8 }}>RAD U BAZI · UGOVOR</Text>
+          <Chips label="Vrsta ugovora" value={contract} onChange={setContract}
+            options={[{ value: 'fixed', label: 'Na određeno', icon: 'calendar-range' as IconName }, { value: 'permanent', label: 'Na neodređeno', icon: 'infinity' as IconName }]} />
+          {contract === 'fixed' ? (
+            <>
+              <Chips label="Trajanje ugovora" value={monthsManual ? 0 : months}
+                onChange={(v) => { if (v === 0) { setMonthsManual(true); setMonthsText(''); } else { setMonthsManual(false); setMonths(v); } }}
+                options={[{ value: 3, label: '3 mj.' }, { value: 6, label: '6 mj.' }, { value: 9, label: '9 mj.' }, { value: 0, label: 'Upiši ručno', icon: 'pencil-outline' as IconName }]} />
+              {monthsManual ? (
+                <Field label="Broj mjeseci (1–12)" value={monthsText} keyboardType="number-pad" maxLength={2} placeholder="npr. 4"
+                  onChangeText={(v) => { const d = v.replace(/[^0-9]/g, ''); setMonthsText(d); setMonths(parseInt(d, 10) || 0); }} />
+              ) : null}
+            </>
+          ) : null}
+          <Field
+            label="Napomena / opis posla (neobavezno)" value={notes} onChangeText={setNotes} maxLength={1000} multiline
+            placeholder="npr. radno vrijeme 7–15, rad subotom u sezoni, potrebno iskustvo s Volvo Penta motorima…"
+            style={{ minHeight: 110, textAlignVertical: 'top' }}
+          />
+        </>
+      ) : (
+      <>
       <Chips
         label="Plovilo"
         options={[...fleet.map((v) => ({ value: v.id, label: vesselDisplay(v), icon: VESSEL_TYPES.find((t) => t.value === v.vessel_type)?.icon ?? ('boat:sailboat' as IconName) })),
@@ -266,6 +331,8 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
       {food === 'allowance' ? (
         <Field label="Džeparac za hranu (€ po danu, neobavezno)" value={allowance} onChangeText={setAllowance} keyboardType="number-pad" maxLength={4} placeholder="20" />
       ) : null}
+      </>
+      )}
       <PlaceField label="Mjesto (za obavijesti posadi u krugu 30 km)" value={place} onPress={() => setPlaceOpen(true)} />
       <PlacePickerModal
         visible={placeOpen}
@@ -282,7 +349,7 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
       />
       <Field label="Marina / vez (neobavezno)" value={location} onChangeText={setLocation} placeholder="npr. ACI Marina, vez B12" />
       <Chips
-        label="Dan polaska"
+        label={base ? 'Početak rada' : 'Dan polaska'}
         options={[
           { value: 'today', label: 'Danas' },
           { value: 'tomorrow', label: 'Sutra' },
@@ -299,23 +366,37 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
         value={picked}
         min={today0}
         max={maxDate}
-        title="Datum polaska (do 6 mjeseci unaprijed)"
+        title={base ? 'Početak rada (do 6 mjeseci unaprijed)' : 'Datum polaska (do 6 mjeseci unaprijed)'}
         onPick={(d) => { setPicked(d); setDayMode('pick'); }}
         onClose={() => setPickerOpen(false)}
       />
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <View style={{ flex: 1 }}><Field label="Sat polaska" value={time} onChangeText={setTime} placeholder="17:00" /></View>
-        <View style={{ flex: 1 }}><Field label="Trajanje (dana)" value={days} onChangeText={setDays} keyboardType="number-pad" maxLength={3} placeholder="7" /></View>
+        <View style={{ flex: 1 }}><Field label={base ? 'Sat početka' : 'Sat polaska'} value={time} onChangeText={setTime} placeholder={base ? '08:00' : '17:00'} /></View>
+        {!base ? <View style={{ flex: 1 }}><Field label="Trajanje (dana)" value={days} onChangeText={setDays} keyboardType="number-pad" maxLength={3} placeholder="7" /></View> : null}
         <View style={{ flex: 1 }}><Field label="Broj osoba" value={spots} onChangeText={setSpots} keyboardType="number-pad" /></View>
       </View>
-      <PeriodPreview start={startDay()} time={time} days={days} />
+      {base ? (
+        startDay() ? (
+          <IconText icon="calendar-range" color={C.sky} size={12} style={{ marginTop: -4, marginBottom: 10 }}>
+            {(() => {
+              const s = startDay()!; const e = new Date(s); e.setMonth(e.getMonth() + months);
+              return contract === 'fixed'
+                ? (months >= 1 && months <= 12 ? `${dateLabel(s)} → ${dateLabel(e)} (${months} mj.)` : `od ${dateLabel(s)}`)
+                : `od ${dateLabel(s)} · na neodređeno`;
+            })()}
+          </IconText>
+        ) : null
+      ) : <PeriodPreview start={startDay()} time={time} days={days} />}
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <View style={{ flex: 1 }}><Field label="Plaća (€)" value={pay} onChangeText={setPay} keyboardType="decimal-pad" placeholder="180" /></View>
+        <View style={{ flex: 1 }}><Field label={base ? 'Bruto plaća (€)' : 'Plaća (€)'} value={pay} onChangeText={setPay} keyboardType="decimal-pad" placeholder={base ? (payUnit === 'hour' ? '9' : '1500') : '180'} /></View>
         <View style={{ flex: 1.4 }}>
-          <Chips label="Po" options={[{ value: 'day', label: 'danu' }, { value: 'week', label: 'tjednu' }, { value: 'month', label: 'mjesecu' }]} value={payUnit} onChange={setPayUnit} />
+          <Chips label="Po" value={payUnit} onChange={setPayUnit}
+            options={base
+              ? [{ value: 'month', label: 'mjesecu' }, { value: 'hour', label: 'satu' }]
+              : [{ value: 'day', label: 'danu' }, { value: 'week', label: 'tjednu' }, { value: 'month', label: 'mjesecu' }]} />
         </View>
       </View>
-      <Field label="Tražene licence / uvjeti (neobavezno)" value={licence} onChangeText={setLicence} placeholder="npr. voditelj brodice, engleski B2" />
+      <Field label="Tražene licence / uvjeti (neobavezno)" value={licence} onChangeText={setLicence} placeholder={base ? 'npr. vozačka B, iskustvo s motorima, engleski' : 'npr. voditelj brodice, engleski B2'} />
       {contacts.length ? (
         <Chips
           label="Kontakt za ovaj oglas (vidi ga samo prihvaćeni kandidat)"
@@ -328,12 +409,33 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
           Nemate upisan kontakt broj. Dodajte ga u kartici „Tvrtka" → Uredi profil, da vas prihvaćeni kandidat može nazvati.
         </Text>
       )}
-      <Chips label="Rok za prijave (odbrojavanje)" options={DEADLINES} value={deadline} onChange={setDeadline} />
-      <Text style={{ color: C.dim, fontSize: 11, marginTop: -6, marginBottom: 10 }}>
-        Rok za prijave nikad nije kasniji od polaska. Kandidata možete prihvatiti i nakon roka, sve do polaska.
-      </Text>
+      {base ? (
+        <>
+          <Chips label="Prijave se primaju do" value="d" onChange={() => setApplyByOpen(true)}
+            options={[{ value: 'd', label: applyByShown() ? dateLabel(applyByShown()!) : 'Odaberi datum', icon: 'calendar-month-outline' as IconName }]} />
+          {applyBy && startDay() && applyBy.getTime() > startDay()!.getTime() ? (
+            <Text style={{ color: C.dim, fontSize: 11, marginTop: -6, marginBottom: 10 }}>Rok ne može biti nakon početka rada, pa vrijedi do {dateLabel(startDay()!)}</Text>
+          ) : null}
+          <DatePickerModal
+            visible={applyByOpen}
+            value={applyBy}
+            min={today0}
+            max={startDay() ?? maxDate}
+            title="Prijave se primaju do (uključivo)"
+            onPick={(d) => setApplyBy(d)}
+            onClose={() => setApplyByOpen(false)}
+          />
+        </>
+      ) : (
+        <>
+          <Chips label="Rok za prijave (odbrojavanje)" options={DEADLINES} value={deadline} onChange={setDeadline} />
+          <Text style={{ color: C.dim, fontSize: 11, marginTop: -6, marginBottom: 10 }}>
+            Rok za prijave nikad nije kasniji od polaska. Kandidata možete prihvatiti i nakon roka, sve do polaska.
+          </Text>
+        </>
+      )}
 
-      <Toggle label="Uz plaću idu napojnice" icon="hand-coin-outline" value={tips} onChange={setTips} />
+      {!base ? <Toggle label="Uz plaću idu napojnice" icon="hand-coin-outline" value={tips} onChange={setTips} /> : null}
       <Toggle label="Hitna ponuda (LIVE oznaka)" icon="lightning-bolt" value={isLive} onChange={setIsLive} />
 
       <View style={{ marginTop: 10, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: C.border, backgroundColor: C.card }}>

@@ -1,14 +1,32 @@
 import { useEffect, useState } from 'react';
 
-export const CATEGORIES = [
+// base: true = posao u bazi (bez plovila i uvjeta za posadu; ugovor na određeno / neodređeno)
+export const CATEGORIES: { id: string; name: string; base?: boolean }[] = [
   { id: 'skipper', name: 'Skiper' },
   { id: 'hostess', name: 'Hostesa' },
   { id: 'chef', name: 'Kuhar' },
   { id: 'deckhand', name: 'Mornar' },
-  { id: 'cleaner', name: 'Čistačica' },
-  { id: 'mechanic', name: 'Serviser' },
-  { id: 'basemanager', name: 'Base manager' },
+  { id: 'cleaner', name: 'Čistačica', base: true },
+  { id: 'mechanic', name: 'Serviser', base: true },
+  { id: 'technician', name: 'Tehničar', base: true },
+  { id: 'basemanager', name: 'Base manager', base: true },
 ];
+
+export const isBaseJob = (category: string) => !!CATEGORIES.find((c) => c.id === category)?.base;
+
+// "ugovor na određeno · 6 mj." / "ugovor na neodređeno"
+export function contractLabel(contract?: string | null, months?: number | null): string {
+  if (contract === 'permanent') return 'ugovor na neodređeno';
+  if (contract === 'fixed') return `ugovor na određeno${months ? ` · ${months} mj.` : ''}`;
+  return '';
+}
+
+// razdoblje posla: na moru "pet 18.12. 17:00 → pet 25.12. 17:00", u bazi "od pon 1.4.2027. · ugovor na određeno · 6 mj."
+export function jobPeriodText(j: { start_at: string; end_at?: string | null; contract?: string | null; contract_months?: number | null }): string {
+  if (!j.contract) return formatRange(j.start_at, j.end_at);
+  const s = new Date(parseTs(j.start_at));
+  return `od ${DAYS[s.getDay()]} ${s.getDate()}.${s.getMonth() + 1}.${s.getFullYear()}. · ${contractLabel(j.contract, j.contract_months)}`;
+}
 
 export const categoryName = (id: string) => CATEGORIES.find((c) => c.id === id)?.name ?? id;
 
@@ -58,7 +76,7 @@ export function daysLabel(n: number): string {
 }
 
 export function formatPay(amount: number, unit: string): string {
-  const label = unit === 'week' ? '/ tjedan' : unit === 'month' ? '/ mjesečno' : '/ dan';
+  const label = unit === 'hour' ? '/ sat' : unit === 'week' ? '/ tjedan' : unit === 'month' ? '/ mjesečno' : '/ dan';
   return `${Math.round(Number(amount))} € ${label}`;
 }
 

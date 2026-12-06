@@ -261,3 +261,16 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
 - Poslodavac (mobitel i web ploča) sada na oglasu vidi plovilo (model · ime · kategorija · duljina · gosti) i uvjete (CondRow), kao posada.
 - Objava, "Drugo plovilo": Kategorija + MODEL + IME odvojeno (sprema se kao "Model · Ime"); ponovna objava rastavlja naziv.
 - Bez SQL-a, bez APK-a. Datoteke: vessel.ts, JobCard.tsx, MyJobsScreen.tsx, PostJobScreen.tsx.
+- 06.12. 17:47: v2.21 pushana; korisnik obrisao sve oglase i plovila (SQL delete jobs/vessels) radi čistog testiranja – sada sve izgleda dobro.
+
+## v2.22 – POSLOVI U BAZI (06.12.2026 navečer, poslano, čeka test)
+- Zanimanja u bazi (utils CATEGORIES base:true): Čistačica, Serviser, TEHNIČAR (novo, 'technician'), Base manager. isBaseJob().
+- SQL 12_nadogradnja_poslovi_u_bazi.sql: category + 'technician', pay_unit + 'hour', jobs.contract ('fixed'|'permanent'|null=more),
+  contract_months (1-12, samo fixed), notes (<=1000); live_feed vraća contract, contract_months, notes. Testirano, dodano u 00.
+- Objava za posao u bazi: bez plovila i uvjeta za posadu; Vrsta ugovora (određeno/neodređeno), Trajanje 3/6/9 mj. ili ručno 1-12;, Napomena/opis posla;
+  "Početak rada", sat 08:00, bez trajanja u danima; plaća po mjesecu/satu; bez napojnica; rok za prijave = DATUM (do 23:59, najkasnije početak rada), zadano +7 dana. Poslovi na moru zadržavaju gumbe roka (30 min…).
+  end_at: određeno = start + N mj., neodređeno = start + 365 dana (samo za kalendar/preklapanja). duration "6 mj." / "neodređeno".
+- Prikaz (posada JobCard, poslodavac mobitel + web ploča/tablica, moje prijave): "Rad u bazi", "od pon 1.4.2027. · ugovor na određeno · 6 mj.",
+  napomena. utils: contractLabel(), jobPeriodText(), formatPay 'hour' -> "/ sat".
+- Korisnik odabrao: plaća mjesečno + po satu; određeno = početak + broj mjeseci; smještaj potpuno izbačen.
+- v2.22: polje u objavi 'Bruto plaća (€)' samo za poslove u bazi; na moru 'Plaća (€)'.

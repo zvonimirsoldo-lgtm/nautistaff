@@ -5,7 +5,7 @@ import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
 import { Badge, Btn, Card, Chips, Empty, Screen, Title } from '../../components';
 import { C } from '../../theme';
-import { errorText, formatPay, formatRange, one, parseTs } from '../../utils';
+import { errorText, formatPay, jobPeriodText, one, parseTs } from '../../utils';
 import ContactBox from '../../contact';
 import { WORKER_NOTICE } from '../../legal';
 import { IconText } from '../../icons';
@@ -15,7 +15,7 @@ type Row = {
   status: 'pending' | 'accepted' | 'rejected' | 'withdrawn' | 'cancelled' | 'closed' | 'quit';
   created_at: string;
   jobs: {
-    title: string; location_name: string; start_at: string; end_at: string; pay_amount: number; pay_unit: string;
+    title: string; location_name: string; start_at: string; end_at: string; pay_amount: number; pay_unit: string; contract?: string | null; contract_months?: number | null;
     companies: { name: string } | { name: string }[] | null;
   } | null;
 };
@@ -42,7 +42,7 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
   const load = useCallback(async () => {
     const { data, error } = await supabase
       .from('applications')
-      .select('id, status, created_at, jobs(title, location_name, start_at, end_at, pay_amount, pay_unit, companies(name))')
+      .select('id, status, created_at, jobs(title, location_name, start_at, end_at, pay_amount, pay_unit, contract, contract_months, companies(name))')
       .eq('worker_id', props.userId)
       .neq('status', 'withdrawn')
       .order('created_at', { ascending: false });
@@ -111,7 +111,7 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
                 <Text style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>
                   {company?.name} · {job?.location_name}
                 </Text>
-                {job ? <IconText icon="calendar-month-outline" size={12} style={{ marginTop: 2 }}>{formatRange(job.start_at, job.end_at)} · {formatPay(job.pay_amount, job.pay_unit)}</IconText> : null}
+                {job ? <IconText icon="calendar-month-outline" size={12} style={{ marginTop: 2 }}>{jobPeriodText(job)} · {formatPay(job.pay_amount, job.pay_unit)}</IconText> : null}
                 {r.status === 'closed' && (
                   <Text style={{ color: C.dim, fontSize: 12, marginTop: 4 }}>
                     Poslodavac je popunio ili zatvorio oglas prije odluke o vašoj prijavi.

@@ -8,7 +8,7 @@ import { Badge, Btn, Card, CondRow, Empty, Screen, Title, VerifiedBadge, Segment
 import ContactBox from '../../contact';
 import { openStored } from '../../files';
 import { C } from '../../theme';
-import { CATEGORIES, errorText, formatCountdown, formatPay, formatRange, one, parseTs, useNow } from '../../utils';
+import { CATEGORIES, errorText, formatCountdown, formatPay, jobPeriodText, one, parseTs, useNow } from '../../utils';
 import { jobVesselText, jobVesselType, VESSEL_TYPES, vesselDisplay, vesselTypeLabel } from '../../vessel';
 import { loadVessels, Vessel } from './FleetScreen';
 import { FilterSelect, Pill, SearchBox, Sort, sortBy, TableHead, TableRow, useWideWeb } from '../../webui';
@@ -104,6 +104,7 @@ export default function MyJobsScreen(props: {
       .select(`id, title, category, vessel, location_name, lat, lng, start_at, end_at, duration, licence, tips, is_live,
                pay_amount, pay_unit, spots, filled, status, expires_at, is_vip,
                vessel_id, vessel_type, vessel_length, vessel_guests, crew_cabin, food, food_allowance, contact_id,
+               contract, contract_months, notes,
                applications(id, worker_id, status, created_at, profiles(full_name, worker_profiles(title, rating, verified, languages, experience_years, cv_path, quit_count)))`)
       .eq('company_id', props.companyId)
       .order('start_at', { ascending: true });
@@ -255,7 +256,7 @@ export default function MyJobsScreen(props: {
     const sel = withPhase.find((x) => x.job.id === selId) ?? null;
     const COLS: { key: JKey | null; label: string; flex: number }[] = [
       { key: 'title', label: 'OGLAS', flex: 2.2 }, { key: 'vessel', label: 'PLOVILO', flex: 1.8 }, { key: 'place', label: 'MJESTO', flex: 1.3 },
-      { key: 'start', label: 'POLAZAK', flex: 1 }, { key: 'filled', label: 'POPUNJENO', flex: 0.9 },
+      { key: 'start', label: 'POČETAK', flex: 1 }, { key: 'filled', label: 'POPUNJENO', flex: 0.9 },
       { key: 'pending', label: view === 'active' ? 'NA ČEKANJU' : 'PRIJAVA', flex: 0.9 }, { key: null, label: view === 'active' ? 'ISTJEČE' : 'STATUS', flex: 1.2 },
     ];
 
@@ -293,8 +294,8 @@ export default function MyJobsScreen(props: {
                       <Text style={{ color: C.muted, fontSize: 12 }}>{formatPay(job.pay_amount, job.pay_unit)}</Text>
                     </View>
                     <View style={{ flex: 1.8, flexDirection: 'row', alignItems: 'center', paddingRight: 6 }}>
-                      {typeOf(job) ? <Icon name={(vesselTypeLabel(typeOf(job))?.icon ?? 'boat:other') as IconName} size={16} color={C.muted} style={{ marginRight: 6 }} /> : null}
-                      <Text style={{ color: C.text, fontSize: 13, flexShrink: 1 }} numberOfLines={1}>{vesselName(job) || '—'}</Text>
+                      {job.contract ? <Icon name="office-building-marker-outline" size={16} color={C.muted} style={{ marginRight: 6 }} /> : typeOf(job) ? <Icon name={(vesselTypeLabel(typeOf(job))?.icon ?? 'boat:other') as IconName} size={16} color={C.muted} style={{ marginRight: 6 }} /> : null}
+                      <Text style={{ color: job.contract ? C.muted : C.text, fontSize: 13, flexShrink: 1 }} numberOfLines={1}>{job.contract ? 'Rad u bazi' : vesselName(job) || '—'}</Text>
                     </View>
                     <Text style={{ flex: 1.3, color: C.text, fontSize: 13, paddingRight: 6 }} numberOfLines={1}>{job.location_name}</Text>
                     <Text style={{ flex: 1, color: C.text, fontSize: 13 }}>{shortDate(job.start_at)}</Text>
@@ -332,10 +333,12 @@ export default function MyJobsScreen(props: {
                 <View style={{ marginTop: 8, gap: 3 }}>
                   {jobVesselText(job) ? <IconText icon={(vesselTypeLabel(jobVesselType(job.vessel_type, job.vessel))?.icon ?? 'boat:other') as IconName} size={12}>{jobVesselText(job)}</IconText> : null}
                   <IconText icon="map-marker-outline" size={12}>{job.location_name}</IconText>
-                  <IconText icon="calendar-month-outline" size={12}>{formatRange(job.start_at, job.end_at)}</IconText>
+                  <IconText icon="calendar-month-outline" size={12}>{jobPeriodText(job)}</IconText>
+                  {job.contract ? <IconText icon="office-building-marker-outline" size={12}>Rad u bazi</IconText> : null}
                   <IconText icon="cash" size={12}>{formatPay(job.pay_amount, job.pay_unit)} · angažirano {job.filled}/{job.spots}</IconText>
                 </View>
                 <CondRow cabin={job.crew_cabin} food={job.food} allowance={job.food_allowance} />
+                {job.notes ? <Text style={{ color: C.muted, fontSize: 12, marginTop: 8, lineHeight: 17 }} numberOfLines={4}>{job.notes}</Text> : null}
                 <View style={{ marginTop: 8 }}><Pill text={PHASE[phase].text} color={PHASE[phase].color} icon={PHASE[phase].icon} /></View>
                 {phase === 'deciding' ? (
                   <Text style={{ color: C.amberLight, fontSize: 12, marginTop: 6 }}>Rok za prijave je istekao. Kandidata možete prihvatiti sve do polaska.</Text>
@@ -390,10 +393,12 @@ export default function MyJobsScreen(props: {
                 <View style={{ marginTop: 6, gap: 3 }}>
                   {jobVesselText(job) ? <IconText icon={(vesselTypeLabel(jobVesselType(job.vessel_type, job.vessel))?.icon ?? 'boat:sailboat') as IconName} size={12}>{jobVesselText(job)}</IconText> : null}
                   <IconText icon="map-marker-outline" size={12}>{job.location_name}</IconText>
-                  <IconText icon="calendar-month-outline" size={12}>{formatRange(job.start_at, job.end_at)}</IconText>
+                  <IconText icon="calendar-month-outline" size={12}>{jobPeriodText(job)}</IconText>
+                  {job.contract ? <IconText icon="office-building-marker-outline" size={12}>Rad u bazi</IconText> : null}
                   <IconText icon="cash" size={12}>{formatPay(job.pay_amount, job.pay_unit)}</IconText>
                 </View>
                 <CondRow cabin={job.crew_cabin} food={job.food} allowance={job.food_allowance} />
+                {job.notes ? <Text style={{ color: C.muted, fontSize: 12, marginTop: 8, lineHeight: 17 }} numberOfLines={4}>{job.notes}</Text> : null}
 
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
                   <Text style={{ color: C.text, fontSize: 12 }}>

@@ -6,7 +6,7 @@ import { Badge, Btn, Card, CondRow, HelmVerified } from '../components';
 import { jobVesselText, jobVesselType, vesselTypeLabel } from '../vessel';
 import { Icon, IconName, IconText } from '../icons';
 import { C } from '../theme';
-import { formatCountdown, formatPay, formatRange, parseTs } from '../utils';
+import { formatCountdown, formatPay, formatRange, jobPeriodText, parseTs } from '../utils';
 
 export type FeedJob = {
   id: string;
@@ -40,6 +40,9 @@ export type FeedJob = {
   vessel_guests: number | null;
   crew_cabin: string | null;
   food: string | null;
+  contract?: string | null;
+  contract_months?: number | null;
+  notes?: string | null;
   food_allowance: number | null;
 };
 
@@ -91,12 +94,15 @@ export default function JobCard(props: {
       <View style={{ marginTop: 10, gap: 4 }}>
         {jobVesselText(j) ? <Meta icon={vesselTypeLabel(jobVesselType(j.vessel_type, j.vessel))?.icon ?? 'boat:sailboat'} text={jobVesselText(j)} /> : null}
         <Meta icon="map-marker-outline" text={`${j.location_name}${j.distance_km != null ? `  ·  ${Math.round(j.distance_km)} km` : ''}`} />
-        <Meta icon="calendar-month-outline" text={`${formatRange(j.start_at, j.end_at)}${j.duration ? `  ·  ${j.duration}` : ''}`} />
+        {j.contract ? <Meta icon="office-building-marker-outline" text="Rad u bazi" /> : null}
+        <Meta icon="calendar-month-outline" text={j.contract ? jobPeriodText(j) : `${formatRange(j.start_at, j.end_at)}${j.duration ? `  ·  ${j.duration}` : ''}`} />
         <Meta icon="account-group-outline" text={`${spotsLeft} ${spotsLeft === 1 ? 'mjesto' : 'mjesta'}${j.licence ? `  ·  ${j.licence}` : ''}`} />
       </View>
 
       {/* uvjeti za posadu (smještaj, prehrana) */}
       <CondRow cabin={j.crew_cabin} food={j.food} allowance={j.food_allowance} />
+      {/* posao u bazi: napomena / opis posla */}
+      {j.notes ? <Text style={{ color: C.muted, fontSize: 13, marginTop: 10, lineHeight: 19 }}>{j.notes}</Text> : null}
 
       {/* 4. preklapanje termina: suptilno narančasto upozorenje umjesto crvene barijere */}
       {busy ? (
