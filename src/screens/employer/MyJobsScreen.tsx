@@ -4,12 +4,12 @@ import { Icon, IconName, IconText } from '../../icons';
 import { Text } from '../../ui';
 import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
-import { Badge, Btn, Card, Empty, Screen, Title, VerifiedBadge, SegmentTabs } from '../../components';
+import { Badge, Btn, Card, CondRow, Empty, Screen, Title, VerifiedBadge, SegmentTabs } from '../../components';
 import ContactBox from '../../contact';
 import { openStored } from '../../files';
 import { C } from '../../theme';
 import { CATEGORIES, errorText, formatCountdown, formatPay, formatRange, one, parseTs, useNow } from '../../utils';
-import { VESSEL_TYPES, vesselDisplay, vesselTypeLabel } from '../../vessel';
+import { jobVesselText, jobVesselType, VESSEL_TYPES, vesselDisplay, vesselTypeLabel } from '../../vessel';
 import { loadVessels, Vessel } from './FleetScreen';
 import { FilterSelect, Pill, SearchBox, Sort, sortBy, TableHead, TableRow, useWideWeb } from '../../webui';
 import type { RepostData } from './PostJobScreen';
@@ -234,14 +234,15 @@ export default function MyJobsScreen(props: {
       ...fleet.filter((v) => usedIds.has(v.id)).map((v) => ({ value: v.id, label: vesselDisplay(v) })),
       ...(usedIds.has(MANUAL_V) ? [{ value: MANUAL_V, label: 'Ostala plovila (ručni unos)' }] : []),
     ];
-    const types = VESSEL_TYPES.filter((vt) => jobs.some((j) => j.vessel_type === vt.value));
+    const typeOf = (j: Job) => jobVesselType(j.vessel_type, j.vessel);   // i stari oglasi bez kategorije
+    const types = VESSEL_TYPES.filter((vt) => jobs.some((j) => typeOf(j) === vt.value));
     const places = distinct((j) => j.location_name);
     const cats = CATEGORIES.filter((c) => jobs.some((j) => j.category === c.id));
     const months = Array.from(new Set(list.map((x) => monthKey(x.job.start_at)))).sort();
     const tq = q.trim().toLowerCase();
     const pendingOf = (j: Job) => (j.applications ?? []).filter((a) => a.status === 'pending').length;
     const filtered = list.filter(({ job }) =>
-      (fVessel === ALL || vesselKey(job) === fVessel) && (fType === ALL || job.vessel_type === fType) && (fCat === ALL || job.category === fCat) &&
+      (fVessel === ALL || vesselKey(job) === fVessel) && (fType === ALL || typeOf(job) === fType) && (fCat === ALL || job.category === fCat) &&
       (fPlace === ALL || job.location_name === fPlace) && (fMonth === ALL || monthKey(job.start_at) === fMonth) &&
       (!tq || [job.title, vesselName(job), job.location_name].some((v) => (v ?? '').toLowerCase().includes(tq))));
     const get: Record<JKey, (x: { job: Job }) => string | number | null> = {
@@ -292,7 +293,7 @@ export default function MyJobsScreen(props: {
                       <Text style={{ color: C.muted, fontSize: 12 }}>{formatPay(job.pay_amount, job.pay_unit)}</Text>
                     </View>
                     <View style={{ flex: 1.8, flexDirection: 'row', alignItems: 'center', paddingRight: 6 }}>
-                      {job.vessel_type ? <Icon name={(vesselTypeLabel(job.vessel_type)?.icon ?? 'boat:other') as IconName} size={16} color={C.muted} style={{ marginRight: 6 }} /> : null}
+                      {typeOf(job) ? <Icon name={(vesselTypeLabel(typeOf(job))?.icon ?? 'boat:other') as IconName} size={16} color={C.muted} style={{ marginRight: 6 }} /> : null}
                       <Text style={{ color: C.text, fontSize: 13, flexShrink: 1 }} numberOfLines={1}>{vesselName(job) || '—'}</Text>
                     </View>
                     <Text style={{ flex: 1.3, color: C.text, fontSize: 13, paddingRight: 6 }} numberOfLines={1}>{job.location_name}</Text>
@@ -329,11 +330,12 @@ export default function MyJobsScreen(props: {
                   <Pressable onPress={() => setSelId(null)} hitSlop={10}><Icon name="close" size={22} color={C.muted} /></Pressable>
                 </View>
                 <View style={{ marginTop: 8, gap: 3 }}>
-                  {job.vessel ? <IconText icon={(vesselTypeLabel(job.vessel_type)?.icon ?? 'boat:other') as IconName} size={12}>{[vesselTypeLabel(job.vessel_type)?.label, job.vessel].filter(Boolean).join(' · ')}</IconText> : null}
+                  {jobVesselText(job) ? <IconText icon={(vesselTypeLabel(jobVesselType(job.vessel_type, job.vessel))?.icon ?? 'boat:other') as IconName} size={12}>{jobVesselText(job)}</IconText> : null}
                   <IconText icon="map-marker-outline" size={12}>{job.location_name}</IconText>
                   <IconText icon="calendar-month-outline" size={12}>{formatRange(job.start_at, job.end_at)}</IconText>
                   <IconText icon="cash" size={12}>{formatPay(job.pay_amount, job.pay_unit)} · angažirano {job.filled}/{job.spots}</IconText>
                 </View>
+                <CondRow cabin={job.crew_cabin} food={job.food} allowance={job.food_allowance} />
                 <View style={{ marginTop: 8 }}><Pill text={PHASE[phase].text} color={PHASE[phase].color} icon={PHASE[phase].icon} /></View>
                 {phase === 'deciding' ? (
                   <Text style={{ color: C.amberLight, fontSize: 12, marginTop: 6 }}>Rok za prijave je istekao. Kandidata možete prihvatiti sve do polaska.</Text>
@@ -386,10 +388,12 @@ export default function MyJobsScreen(props: {
                   <Badge text={ph.text} icon={ph.icon} color={ph.color} />
                 </View>
                 <View style={{ marginTop: 6, gap: 3 }}>
+                  {jobVesselText(job) ? <IconText icon={(vesselTypeLabel(jobVesselType(job.vessel_type, job.vessel))?.icon ?? 'boat:sailboat') as IconName} size={12}>{jobVesselText(job)}</IconText> : null}
                   <IconText icon="map-marker-outline" size={12}>{job.location_name}</IconText>
                   <IconText icon="calendar-month-outline" size={12}>{formatRange(job.start_at, job.end_at)}</IconText>
                   <IconText icon="cash" size={12}>{formatPay(job.pay_amount, job.pay_unit)}</IconText>
                 </View>
+                <CondRow cabin={job.crew_cabin} food={job.food} allowance={job.food_allowance} />
 
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
                   <Text style={{ color: C.text, fontSize: 12 }}>

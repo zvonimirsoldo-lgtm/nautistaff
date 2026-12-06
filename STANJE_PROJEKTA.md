@@ -250,3 +250,14 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
 - App: vessel.ts vesselDisplay(), Gliser (assets/boats/speedboat.png, /tmp/sb); VesselForm Kategorija + Model + Ime; kartice flote model + „ime";
   FleetTable stupci KATEGORIJA/MODEL/IME; PostJob chips vesselDisplay, ručni unos "Model i ime"; MyJobs (web) filtar KATEGORIJA + PLOVILO iz flote
   (trenutni naziv) + "Ostala plovila (ručni unos)". Bez APK-a (nova PNG ikona ide preko OTA).
+- 06.12. 15:41: v2.20 postavljena i pushana. OTVORENO za sljedeću sesiju:
+  (1) greške u opcijama filtara/sortiranja (korisnik će pokazati screenshotovima koje točno),
+  (2) OBJAVA OGLASA (ručni unos / "Drugo plovilo"): odvojeno KATEGORIJA (kao sada) + MODEL + IME umjesto jednog polja "Model i ime";
+      vjerojatno trebaju i jobs.vessel_model / jobs.vessel_name (ili spremanje u vessel kao "Model · Ime") - odlučiti pri izradi.
+
+## v2.21 – POPRAVCI PLOVILA (06.12.2026 navečer, poslano, čeka test)
+- Filtar KATEGORIJA nije nudio Motornu jahtu: stari oglasi (prije flote) imaju vessel_type NULL, a vrstu samo kao tekst u vessel.
+  vessel.ts: jobVesselType(type, vessel) (fallback po nazivu vrste), splitVessel("Model · Ime"), jobVesselText() (premješten iz JobCard).
+- Poslodavac (mobitel i web ploča) sada na oglasu vidi plovilo (model · ime · kategorija · duljina · gosti) i uvjete (CondRow), kao posada.
+- Objava, "Drugo plovilo": Kategorija + MODEL + IME odvojeno (sprema se kao "Model · Ime"); ponovna objava rastavlja naziv.
+- Bez SQL-a, bez APK-a. Datoteke: vessel.ts, JobCard.tsx, MyJobsScreen.tsx, PostJobScreen.tsx.

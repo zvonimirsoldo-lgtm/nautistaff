@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { Text } from '../ui';
 import { Alert } from '../alert';
 import { Badge, Btn, Card, CondRow, HelmVerified } from '../components';
-import { vesselLine, vesselTypeLabel } from '../vessel';
+import { jobVesselText, jobVesselType, vesselTypeLabel } from '../vessel';
 import { Icon, IconName, IconText } from '../icons';
 import { C } from '../theme';
 import { formatCountdown, formatPay, formatRange, parseTs } from '../utils';
@@ -89,7 +89,7 @@ export default function JobCard(props: {
 
       {/* 3. sažeti meta-podaci u dva-tri prohodna reda */}
       <View style={{ marginTop: 10, gap: 4 }}>
-        {vesselText(j) ? <Meta icon={vesselTypeLabel(j.vessel_type)?.icon ?? 'boat:sailboat'} text={vesselText(j)} /> : null}
+        {jobVesselText(j) ? <Meta icon={vesselTypeLabel(jobVesselType(j.vessel_type, j.vessel))?.icon ?? 'boat:sailboat'} text={jobVesselText(j)} /> : null}
         <Meta icon="map-marker-outline" text={`${j.location_name}${j.distance_km != null ? `  ·  ${Math.round(j.distance_km)} km` : ''}`} />
         <Meta icon="calendar-month-outline" text={`${formatRange(j.start_at, j.end_at)}${j.duration ? `  ·  ${j.duration}` : ''}`} />
         <Meta icon="account-group-outline" text={`${spotsLeft} ${spotsLeft === 1 ? 'mjesto' : 'mjesta'}${j.licence ? `  ·  ${j.licence}` : ''}`} />
@@ -142,13 +142,6 @@ export default function JobCard(props: {
       ) : null}
     </Card>
   );
-}
-
-// "Lagoon 42 · Katamaran · 12,8 m · 10 gostiju" (naziv se ne ponavlja ako je jednak vrsti)
-function vesselText(j: FeedJob): string {
-  const line = vesselLine(j.vessel_type, j.vessel_length, j.vessel_guests);
-  const name = j.vessel && j.vessel !== vesselTypeLabel(j.vessel_type)?.label ? j.vessel : '';
-  return [name, line].filter(Boolean).join(' · ');
 }
 
 function Meta(props: { icon: IconName; text: string }) {

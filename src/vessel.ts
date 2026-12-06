@@ -38,6 +38,31 @@ export function vesselDisplay(v: { model?: string | null; name?: string | null }
   return n ? (m ? `${m} · ${n}` : n) : m;
 }
 
+// kategorija oglasa; stari oglasi (prije flote) nemaju vessel_type, nego samo naziv vrste ("Motorna jahta")
+export function jobVesselType(vesselType?: string | null, vessel?: string | null): VesselType | null {
+  if (vesselType && VESSEL_TYPES.some((t) => t.value === vesselType)) return vesselType as VesselType;
+  const v = (vessel ?? '').trim().toLowerCase();
+  if (!v) return null;
+  const hit = VESSEL_TYPES.find((t) => v === t.label.toLowerCase() || v.startsWith(t.label.toLowerCase() + ' '));
+  return hit ? hit.value : null;
+}
+
+// "Lagoon 42 · Bella" -> { model, name }; naziv jednak kategoriji ("Katamaran") -> prazno
+export function splitVessel(vessel?: string | null): { model: string; name: string } {
+  const v = (vessel ?? '').trim();
+  if (!v || VESSEL_TYPES.some((t) => t.label.toLowerCase() === v.toLowerCase())) return { model: '', name: '' };
+  const i = v.indexOf(' · ');
+  return i < 0 ? { model: v, name: '' } : { model: v.slice(0, i).trim(), name: v.slice(i + 3).trim() };
+}
+
+// "Lagoon 42 · Bella · Katamaran · 12,8 m · 10 gostiju" (naziv se ne ponavlja ako je jednak vrsti)
+export function jobVesselText(j: { vessel?: string | null; vessel_type?: string | null; vessel_length?: number | null; vessel_guests?: number | null }): string {
+  const type = jobVesselType(j.vessel_type, j.vessel);
+  const line = vesselLine(type, j.vessel_length ?? null, j.vessel_guests ?? null);
+  const name = j.vessel && j.vessel !== vesselTypeLabel(type)?.label ? j.vessel : '';
+  return [name, line].filter(Boolean).join(' · ');
+}
+
 export function vesselTypeLabel(t: string | null | undefined) {
   return VESSEL_TYPES.find((v) => v.value === t) ?? null;
 }

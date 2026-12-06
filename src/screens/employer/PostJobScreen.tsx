@@ -11,7 +11,7 @@ import { CATEGORIES, daysLabel, errorText, formatRange, parseTs } from '../../ut
 import { EMPLOYER_NOTICE } from '../../legal';
 import DatePickerModal from '../../datePicker';
 import { GPS, PlaceField, PlacePickerModal } from '../../placePicker';
-import { CREW_CABINS, CrewCabin, Food, FOODS, VESSEL_TYPES, VesselType, vesselDisplay, vesselLine } from '../../vessel';
+import { CREW_CABINS, CrewCabin, Food, FOODS, jobVesselType, splitVessel, VESSEL_TYPES, VesselType, vesselDisplay, vesselLine } from '../../vessel';
 import { loadVessels, Vessel } from './FleetScreen';
 import { IconName, IconText } from '../../icons';
 
@@ -78,7 +78,10 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
   const [fleet, setFleet] = useState<Vessel[]>([]);
   const [vesselId, setVesselId] = useState<string>(pre?.vessel_id ?? MANUAL);
   const [vessel, setVessel] = useState(pre?.vessel ?? '');
-  const [vesselType, setVesselType] = useState<VesselType>((pre?.vessel_type as VesselType) ?? 'catamaran');
+  // ručni unos plovila: model i ime odvojeno (spremaju se kao "Model · Ime")
+  const [mModel, setMModel] = useState(splitVessel(pre?.vessel).model);
+  const [mName, setMName] = useState(splitVessel(pre?.vessel).name);
+  const [vesselType, setVesselType] = useState<VesselType>(jobVesselType(pre?.vessel_type, pre?.vessel) ?? 'catamaran');
   const [vesselLength, setVesselLength] = useState<number | null>(pre?.vessel_length ?? null);
   const [vesselGuests, setVesselGuests] = useState<number | null>(pre?.vessel_guests ?? null);
   // UVJETI ZA POSADU
@@ -155,6 +158,8 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
   function pickManual() {
     setVesselId(MANUAL);
     setVessel('');
+    setMModel('');
+    setMName('');
     setVesselLength(null);
     setVesselGuests(null);
   }
@@ -189,7 +194,7 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
       company_id: props.companyId,
       category,
       title: title.trim(),
-      vessel: (vessel.trim() || VESSEL_TYPES.find((t) => t.value === vesselType)?.label || '').slice(0, 80),
+      vessel: ((vesselId === MANUAL ? vesselDisplay({ model: mModel, name: mName }) : vessel.trim()) || VESSEL_TYPES.find((t) => t.value === vesselType)?.label || '').slice(0, 80),
       vessel_id: vesselId === MANUAL ? null : vesselId,
       vessel_type: vesselType,
       vessel_length: vesselId === MANUAL ? null : vesselLength,
@@ -239,7 +244,10 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
       {vesselId === MANUAL ? (
         <>
           <Chips label="Kategorija plovila" options={VESSEL_TYPES.map((t) => ({ value: t.value, label: t.label, icon: t.icon }))} value={vesselType} onChange={setVesselType} />
-          <Field label="Model i ime (neobavezno)" value={vessel} onChangeText={setVessel} maxLength={60} placeholder="npr. Bavaria 46 · Mare" />
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ flex: 1 }}><Field label="Model (neobavezno)" value={mModel} onChangeText={setMModel} maxLength={40} placeholder="npr. Bavaria 46" /></View>
+            <View style={{ flex: 1 }}><Field label="Ime plovila (neobavezno)" value={mName} onChangeText={setMName} maxLength={30} placeholder="npr. Mare" /></View>
+          </View>
           {fleet.length === 0 ? (
             <Text style={{ color: C.dim, fontSize: 11, marginTop: -6, marginBottom: 10 }}>
               Savjet: plovila s uvjetima jednom unesite u karticu „Flota", pa ih ovdje samo odaberete.
