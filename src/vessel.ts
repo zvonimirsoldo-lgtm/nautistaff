@@ -1,7 +1,7 @@
 // Zajedničke oznake za plovila i uvjete za posadu (flota, objava oglasa, kartica oglasa).
 import type { IconName } from './icons';
 
-export type VesselType = 'sailboat' | 'catamaran' | 'motor_yacht' | 'gulet' | 'mini_cruiser' | 'rib' | 'other';
+export type VesselType = 'sailboat' | 'catamaran' | 'motor_yacht' | 'speedboat' | 'gulet' | 'mini_cruiser' | 'rib' | 'other';
 export type CrewCabin = 'private' | 'shared' | 'forepeak' | 'saloon' | 'ashore' | 'none';
 export type Food = 'provided' | 'allowance' | 'none';
 
@@ -9,6 +9,7 @@ export const VESSEL_TYPES: { value: VesselType; label: string; icon: IconName; p
   { value: 'sailboat', label: 'Jedrilica', icon: 'boat:sailboat', plural: 'jedrilica' },
   { value: 'catamaran', label: 'Katamaran', icon: 'boat:catamaran', plural: 'katamarana' },
   { value: 'motor_yacht', label: 'Motorna jahta', icon: 'boat:motor_yacht', plural: 'motornih jahti' },
+  { value: 'speedboat', label: 'Gliser', icon: 'boat:speedboat', plural: 'glisera' },
   { value: 'gulet', label: 'Gulet', icon: 'boat:gulet', plural: 'guleta' },
   { value: 'mini_cruiser', label: 'Mini cruiser', icon: 'boat:mini_cruiser', plural: 'mini cruisera' },
   { value: 'rib', label: 'Gumenjak / RIB', icon: 'boat:rib', plural: 'gumenjaka' },
@@ -29,6 +30,13 @@ export const FOODS: { value: Food; label: string }[] = [
   { value: 'allowance', label: 'Džeparac za hranu' },
   { value: 'none', label: 'Hrana nije uključena' },
 ];
+
+// "Lagoon 42 · Bella" (model je obavezan, ime neobavezno)
+export function vesselDisplay(v: { model?: string | null; name?: string | null }): string {
+  const m = (v.model ?? '').trim();
+  const n = (v.name ?? '').trim();
+  return n ? (m ? `${m} · ${n}` : n) : m;
+}
 
 export function vesselTypeLabel(t: string | null | undefined) {
   return VESSEL_TYPES.find((v) => v.value === t) ?? null;

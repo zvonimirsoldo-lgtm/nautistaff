@@ -11,7 +11,7 @@ import { cabinLabel, foodLabel, VESSEL_TYPES, vesselTypeLabel } from '../../vess
 import { FilterSelect, inRange, Pill, RangeInput, SearchBox, Sort, sortBy, StatTile, TableHead, TableRow } from '../../webui';
 import type { Vessel } from './FleetScreen';
 
-type Key = 'name' | 'type' | 'marina' | 'length' | 'guests' | 'jobs';
+type Key = 'model' | 'name' | 'type' | 'marina' | 'length' | 'guests' | 'jobs';
 const ALL = '__all';
 
 export default function FleetTable(props: {
@@ -22,7 +22,7 @@ export default function FleetTable(props: {
   const [marina, setMarina] = useState<string>(ALL);
   const [gFrom, setGFrom] = useState(''); const [gTo, setGTo] = useState('');
   const [lFrom, setLFrom] = useState(''); const [lTo, setLTo] = useState('');
-  const [sort, setSort] = useState<Sort<Key>>({ key: 'name', asc: true });
+  const [sort, setSort] = useState<Sort<Key>>({ key: 'model', asc: true });
   const [activeJobs, setActiveJobs] = useState<Record<string, number>>({});
 
   // broj aktivnih oglasa po plovilu
@@ -49,9 +49,9 @@ export default function FleetTable(props: {
       (type === ALL || x.vessel_type === type) &&
       (marina === ALL || x.home_marina.trim() === marina) &&
       inRange(x.guests, gFrom, gTo) && inRange(x.length_m == null ? null : Number(x.length_m), lFrom, lTo) &&
-      (!t || x.name.toLowerCase().includes(t) || x.home_marina.toLowerCase().includes(t)));
+      (!t || [x.model, x.name, x.home_marina].some((s) => (s ?? '').toLowerCase().includes(t))));
     const get: Record<Key, (x: Vessel) => string | number | null> = {
-      name: (x) => x.name, type: (x) => vesselTypeLabel(x.vessel_type)?.label ?? '', marina: (x) => x.home_marina || null,
+      model: (x) => x.model || null, name: (x) => x.name || null, type: (x) => vesselTypeLabel(x.vessel_type)?.label ?? '', marina: (x) => x.home_marina || null,
       length: (x) => (x.length_m == null ? null : Number(x.length_m)), guests: (x) => x.guests, jobs: (x) => activeJobs[x.id] ?? 0,
     };
     return sortBy(f, get[sort.key], sort.asc);
@@ -62,8 +62,9 @@ export default function FleetTable(props: {
   const top = Array.from(typeCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 2);
 
   const COLS: { key: Key | null; label: string; flex: number }[] = [
-    { key: 'name', label: 'PLOVILO', flex: 2.2 }, { key: 'type', label: 'VRSTA', flex: 1.1 }, { key: 'marina', label: 'MATIČNA MARINA', flex: 1.6 },
-    { key: 'length', label: 'DULJINA', flex: 0.8 }, { key: 'guests', label: 'GOSTI / KABINE', flex: 1 }, { key: null, label: 'UVJETI ZA POSADU', flex: 2.2 },
+    { key: 'type', label: 'KATEGORIJA', flex: 1.3 }, { key: 'model', label: 'MODEL', flex: 1.6 }, { key: 'name', label: 'IME', flex: 1.2 },
+    { key: 'marina', label: 'MATIČNA MARINA', flex: 1.5 },
+    { key: 'length', label: 'DULJINA', flex: 0.8 }, { key: 'guests', label: 'GOSTI / KABINE', flex: 1 }, { key: null, label: 'UVJETI ZA POSADU', flex: 2 },
     { key: 'jobs', label: 'OGLASI', flex: 0.9 }, { key: null, label: 'RADNJE', flex: 1.2 },
   ];
 
@@ -87,9 +88,9 @@ export default function FleetTable(props: {
       </View>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 10, marginBottom: 10 }}>
-        <SearchBox value={q} onChange={setQ} placeholder="Traži po nazivu, modelu ili marini…" />
-        <FilterSelect label="VRSTA" value={type} onChange={setType} width={160}
-          options={[{ value: ALL, label: 'Sve vrste' }, ...VESSEL_TYPES.filter((t) => typeCounts.has(t.value)).map((t) => ({ value: t.value as string, label: `${t.label} (${typeCounts.get(t.value)})` }))]} />
+        <SearchBox value={q} onChange={setQ} placeholder="Traži po modelu, imenu ili marini…" />
+        <FilterSelect label="KATEGORIJA" value={type} onChange={setType} width={160}
+          options={[{ value: ALL, label: 'Sve kategorije' }, ...VESSEL_TYPES.filter((t) => typeCounts.has(t.value)).map((t) => ({ value: t.value as string, label: `${t.label} (${typeCounts.get(t.value)})` }))]} />
         <FilterSelect label="MATIČNA MARINA" value={marina} onChange={setMarina} width={170}
           options={[{ value: ALL, label: 'Sve marine' }, ...marinas.map((m) => ({ value: m, label: m }))]} />
         <RangeInput label="GOSTI" from={gFrom} to={gTo} onFrom={setGFrom} onTo={setGTo} />
@@ -106,15 +107,16 @@ export default function FleetTable(props: {
         const cond = [cabinLabel(x.crew_cabin), foodLabel(x.food, x.food_allowance)].filter(Boolean).join(' · ');
         return (
           <TableRow key={x.id} onPress={() => props.onEdit(x)}>
-            <View style={{ flex: 2.2, flexDirection: 'row', alignItems: 'center', paddingRight: 6 }}>
+            <View style={{ flex: 1.3, flexDirection: 'row', alignItems: 'center', paddingRight: 6 }}>
               <Icon name={(vt?.icon ?? 'boat:other') as IconName} size={18} color={C.sky} style={{ marginRight: 8 }} />
-              <Text style={{ color: C.text, fontWeight: '700', fontSize: 13, flexShrink: 1 }} numberOfLines={1}>{x.name}</Text>
+              <Text style={{ color: C.muted, fontSize: 12, flexShrink: 1 }} numberOfLines={1}>{vt?.label ?? '—'}</Text>
             </View>
-            <Text style={{ flex: 1.1, color: C.muted, fontSize: 12 }}>{vt?.label ?? '—'}</Text>
-            <Text style={{ flex: 1.6, color: C.text, fontSize: 13, paddingRight: 6 }} numberOfLines={1}>{x.home_marina || '—'}</Text>
+            <Text style={{ flex: 1.6, color: C.text, fontWeight: '700', fontSize: 13, paddingRight: 6 }} numberOfLines={1}>{x.model || '—'}</Text>
+            <Text style={{ flex: 1.2, color: x.name ? C.sky : C.dim, fontSize: 13, paddingRight: 6 }} numberOfLines={1}>{x.name || '—'}</Text>
+            <Text style={{ flex: 1.5, color: C.text, fontSize: 13, paddingRight: 6 }} numberOfLines={1}>{x.home_marina || '—'}</Text>
             <Text style={{ flex: 0.8, color: C.text, fontSize: 13 }}>{x.length_m ? `${String(Number(x.length_m)).replace('.', ',')} m` : '—'}</Text>
             <Text style={{ flex: 1, color: C.text, fontSize: 13 }}>{x.guests ?? '—'} / {x.cabins ?? '—'}</Text>
-            <Text style={{ flex: 2.2, color: C.muted, fontSize: 12, paddingRight: 6 }} numberOfLines={2}>{cond || '—'}</Text>
+            <Text style={{ flex: 2, color: C.muted, fontSize: 12, paddingRight: 6 }} numberOfLines={2}>{cond || '—'}</Text>
             <View style={{ flex: 0.9 }}>{n ? <Pill text={`${n} ${n === 1 ? 'aktivan' : 'aktivna'}`} color={C.sky} /> : <Text style={{ color: C.dim }}>—</Text>}</View>
             <View style={{ flex: 1.2, flexDirection: 'row', alignItems: 'center' }}>
               <Pressable onPress={() => props.onEdit(x)} hitSlop={4}

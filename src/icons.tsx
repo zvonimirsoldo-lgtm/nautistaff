@@ -16,6 +16,7 @@ const BOATS = {
   gulet: require('../assets/boats/gulet.png'),
   mini_cruiser: require('../assets/boats/mini_cruiser.png'),
   rib: require('../assets/boats/rib.png'),
+  speedboat: require('../assets/boats/speedboat.png'),
 } as const;
 export type BoatName = keyof typeof BOATS;
 

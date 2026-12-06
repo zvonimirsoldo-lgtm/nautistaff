@@ -11,7 +11,7 @@ import { CATEGORIES, daysLabel, errorText, formatRange, parseTs } from '../../ut
 import { EMPLOYER_NOTICE } from '../../legal';
 import DatePickerModal from '../../datePicker';
 import { GPS, PlaceField, PlacePickerModal } from '../../placePicker';
-import { CREW_CABINS, CrewCabin, Food, FOODS, VESSEL_TYPES, VesselType, vesselLine } from '../../vessel';
+import { CREW_CABINS, CrewCabin, Food, FOODS, VESSEL_TYPES, VesselType, vesselDisplay, vesselLine } from '../../vessel';
 import { loadVessels, Vessel } from './FleetScreen';
 import { IconName, IconText } from '../../icons';
 
@@ -137,7 +137,7 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
   // odabir plovila iz flote: prepiši podatke i uvjete (mogu se promijeniti za ovaj oglas)
   function pickVessel(v: Vessel) {
     setVesselId(v.id);
-    setVessel(v.name);
+    setVessel(vesselDisplay(v));
     setVesselType(v.vessel_type);
     setVesselLength(v.length_m);
     setVesselGuests(v.guests);
@@ -231,15 +231,15 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
       <Field label="Naslov oglasa" value={title} onChangeText={setTitle} maxLength={80} placeholder="npr. Skiper za tjedni čarter, hitno" />
       <Chips
         label="Plovilo"
-        options={[...fleet.map((v) => ({ value: v.id, label: v.name, icon: VESSEL_TYPES.find((t) => t.value === v.vessel_type)?.icon ?? ('boat:sailboat' as IconName) })),
+        options={[...fleet.map((v) => ({ value: v.id, label: vesselDisplay(v), icon: VESSEL_TYPES.find((t) => t.value === v.vessel_type)?.icon ?? ('boat:sailboat' as IconName) })),
           { value: MANUAL, label: fleet.length ? 'Drugo plovilo' : 'Upiši plovilo', icon: 'pencil-outline' as IconName }]}
         value={vesselId}
         onChange={(id) => { if (id === MANUAL) pickManual(); else { const v = fleet.find((x) => x.id === id); if (v) pickVessel(v); } }}
       />
       {vesselId === MANUAL ? (
         <>
-          <Chips label="Vrsta plovila" options={VESSEL_TYPES.map((t) => ({ value: t.value, label: t.label, icon: t.icon }))} value={vesselType} onChange={setVesselType} />
-          <Field label="Naziv / model (neobavezno)" value={vessel} onChangeText={setVessel} maxLength={60} placeholder="npr. Bavaria 46" />
+          <Chips label="Kategorija plovila" options={VESSEL_TYPES.map((t) => ({ value: t.value, label: t.label, icon: t.icon }))} value={vesselType} onChange={setVesselType} />
+          <Field label="Model i ime (neobavezno)" value={vessel} onChangeText={setVessel} maxLength={60} placeholder="npr. Bavaria 46 · Mare" />
           {fleet.length === 0 ? (
             <Text style={{ color: C.dim, fontSize: 11, marginTop: -6, marginBottom: 10 }}>
               Savjet: plovila s uvjetima jednom unesite u karticu „Flota", pa ih ovdje samo odaberete.

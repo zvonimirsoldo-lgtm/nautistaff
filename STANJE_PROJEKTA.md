@@ -239,3 +239,14 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
   sortiranje, arhiva po defaultu silazno) + bočna ploča s kandidatima (Prihvati/Odbij/CV/kontakt/prijava, Završi oglas / Objavi ponovno).
 - Mobilna aplikacija nepromijenjena. Bez APK-a, bez SQL-a. Pregled: /tmp/rnprev (build2.mjs, entry2.jsx, sb2.js mock).
 - v2.19b: PostJobScreen 'Vrsta plovila' (Drugo plovilo) pokazivala 'boat:sailboat Jedrilica' (ostatak iz v2.17) -> sada ikona + naziv.
+- 06.12. 15:04: v2.18, v2.19, v2.19b POSTAVLJENO i pushano (korisnik potvrdio). Sljedeće: ostatak peglanja weba kad korisnik/Lea pošalju popis.
+
+## v2.20 – PLOVILO: KATEGORIJA + MODEL + IME (06.12.2026, poslano, čeka test)
+- Uzrok: oglas pamti naziv plovila kao tekst -> nakon preimenovanja stari nazivi u filtru; ručno upisana plovila spremala su vrstu kao naziv.
+- SQL 11_nadogradnja_plovilo_model_ime.sql: vessels.model (obavezno 1-60), name sada neobavezno (<=60); dosadašnji name -> model;
+  nova kategorija speedboat (Gliser) u vessels i jobs; vessel_display(model,name) = "Model · Ime";
+  trigger vessels_sync_jobs (security definer): promjena model/ime/kategorija -> jobs.vessel + vessel_type za sve oglase tog plovila;
+  jednokratna sinkronizacija postojećih oglasa. Testirano lokalno, dodano u 00.
+- App: vessel.ts vesselDisplay(), Gliser (assets/boats/speedboat.png, /tmp/sb); VesselForm Kategorija + Model + Ime; kartice flote model + „ime";
+  FleetTable stupci KATEGORIJA/MODEL/IME; PostJob chips vesselDisplay, ručni unos "Model i ime"; MyJobs (web) filtar KATEGORIJA + PLOVILO iz flote
+  (trenutni naziv) + "Ostala plovila (ručni unos)". Bez APK-a (nova PNG ikona ide preko OTA).

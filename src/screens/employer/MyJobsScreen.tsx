@@ -9,7 +9,8 @@ import ContactBox from '../../contact';
 import { openStored } from '../../files';
 import { C } from '../../theme';
 import { CATEGORIES, errorText, formatCountdown, formatPay, formatRange, one, parseTs, useNow } from '../../utils';
-import { vesselTypeLabel } from '../../vessel';
+import { VESSEL_TYPES, vesselDisplay, vesselTypeLabel } from '../../vessel';
+import { loadVessels, Vessel } from './FleetScreen';
 import { FilterSelect, Pill, SearchBox, Sort, sortBy, TableHead, TableRow, useWideWeb } from '../../webui';
 import type { RepostData } from './PostJobScreen';
 import ReportModal, { ReportTarget } from '../../report';
@@ -67,6 +68,7 @@ const APP_STATUS: Record<string, string> = {
 };
 
 const ALL = '__all';
+const MANUAL_V = '__manual';
 type JKey = 'title' | 'vessel' | 'place' | 'start' | 'filled' | 'pending';
 const monthKey = (iso: string) => { const d = new Date(parseTs(iso)); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 const MONTHS = ['siječanj', 'veljača', 'ožujak', 'travanj', 'svibanj', 'lipanj', 'srpanj', 'kolovoz', 'rujan', 'listopad', 'studeni', 'prosinac'];
@@ -87,6 +89,9 @@ export default function MyJobsScreen(props: {
   const wide = useWideWeb();
   const [q, setQ] = useState('');
   const [fVessel, setFVessel] = useState(ALL);
+  const [fType, setFType] = useState(ALL);
+  const [fleet, setFleet] = useState<Vessel[]>([]);
+  useEffect(() => { if (wide) loadVessels(props.companyId).then(setFleet); }, [wide, props.companyId, props.refreshKey]);
   const [fCat, setFCat] = useState(ALL);
   const [fPlace, setFPlace] = useState(ALL);
   const [fMonth, setFMonth] = useState(ALL);
@@ -220,23 +225,32 @@ export default function MyJobsScreen(props: {
 
   if (wide) {
     const distinct = (f: (j: Job) => string) => Array.from(new Set(jobs.map(f).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'hr'));
-    const vessels = distinct((j) => j.vessel ?? '');
+    // plovila iz flote (trenutni naziv); oglasi bez plovila iz flote -> "ručni unos"
+    const byId = new Map(fleet.map((v) => [v.id, v]));
+    const vesselKey = (j: Job) => (j.vessel_id && byId.has(j.vessel_id) ? j.vessel_id : MANUAL_V);
+    const vesselName = (j: Job) => { const v = j.vessel_id ? byId.get(j.vessel_id) : undefined; return v ? vesselDisplay(v) : (j.vessel ?? ''); };
+    const usedIds = new Set(jobs.map(vesselKey));
+    const vesselOpts = [
+      ...fleet.filter((v) => usedIds.has(v.id)).map((v) => ({ value: v.id, label: vesselDisplay(v) })),
+      ...(usedIds.has(MANUAL_V) ? [{ value: MANUAL_V, label: 'Ostala plovila (ručni unos)' }] : []),
+    ];
+    const types = VESSEL_TYPES.filter((vt) => jobs.some((j) => j.vessel_type === vt.value));
     const places = distinct((j) => j.location_name);
     const cats = CATEGORIES.filter((c) => jobs.some((j) => j.category === c.id));
     const months = Array.from(new Set(list.map((x) => monthKey(x.job.start_at)))).sort();
     const tq = q.trim().toLowerCase();
     const pendingOf = (j: Job) => (j.applications ?? []).filter((a) => a.status === 'pending').length;
     const filtered = list.filter(({ job }) =>
-      (fVessel === ALL || job.vessel === fVessel) && (fCat === ALL || job.category === fCat) &&
+      (fVessel === ALL || vesselKey(job) === fVessel) && (fType === ALL || job.vessel_type === fType) && (fCat === ALL || job.category === fCat) &&
       (fPlace === ALL || job.location_name === fPlace) && (fMonth === ALL || monthKey(job.start_at) === fMonth) &&
-      (!tq || [job.title, job.vessel, job.location_name].some((v) => (v ?? '').toLowerCase().includes(tq))));
+      (!tq || [job.title, vesselName(job), job.location_name].some((v) => (v ?? '').toLowerCase().includes(tq))));
     const get: Record<JKey, (x: { job: Job }) => string | number | null> = {
-      title: (x) => x.job.title, vessel: (x) => x.job.vessel || null, place: (x) => x.job.location_name,
+      title: (x) => x.job.title, vessel: (x) => vesselName(x.job) || null, place: (x) => x.job.location_name,
       start: (x) => parseTs(x.job.start_at), filled: (x) => x.job.filled / Math.max(1, x.job.spots), pending: (x) => pendingOf(x.job),
     };
     const rows = sortBy(filtered, get[sort.key], sort.asc);
-    const anyFilter = !!tq || fVessel !== ALL || fCat !== ALL || fPlace !== ALL || fMonth !== ALL;
-    const reset = () => { setQ(''); setFVessel(ALL); setFCat(ALL); setFPlace(ALL); setFMonth(ALL); };
+    const anyFilter = !!tq || fVessel !== ALL || fType !== ALL || fCat !== ALL || fPlace !== ALL || fMonth !== ALL;
+    const reset = () => { setQ(''); setFVessel(ALL); setFType(ALL); setFCat(ALL); setFPlace(ALL); setFMonth(ALL); };
     const sel = withPhase.find((x) => x.job.id === selId) ?? null;
     const COLS: { key: JKey | null; label: string; flex: number }[] = [
       { key: 'title', label: 'OGLAS', flex: 2.2 }, { key: 'vessel', label: 'PLOVILO', flex: 1.8 }, { key: 'place', label: 'MJESTO', flex: 1.3 },
@@ -252,8 +266,10 @@ export default function MyJobsScreen(props: {
             {segTabs}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 10, marginBottom: 10 }}>
               <SearchBox value={q} onChange={setQ} placeholder="Traži po nazivu, plovilu ili mjestu…" width={250} />
-              <FilterSelect label="PLOVILO" value={fVessel} onChange={setFVessel} width={150}
-                options={[{ value: ALL, label: 'Sva plovila' }, ...vessels.map((v) => ({ value: v, label: v }))]} />
+              <FilterSelect label="KATEGORIJA" value={fType} onChange={setFType} width={140}
+                options={[{ value: ALL, label: 'Sve kategorije' }, ...types.map((vt) => ({ value: vt.value as string, label: vt.label }))]} />
+              <FilterSelect label="PLOVILO" value={fVessel} onChange={setFVessel} width={160}
+                options={[{ value: ALL, label: 'Sva plovila' }, ...vesselOpts]} />
               <FilterSelect label="ZANIMANJE" value={fCat} onChange={setFCat} width={130}
                 options={[{ value: ALL, label: 'Sva zanimanja' }, ...cats.map((c) => ({ value: c.id, label: c.name }))]} />
               <FilterSelect label="MJESTO POLASKA" value={fPlace} onChange={setFPlace} width={140}
@@ -277,7 +293,7 @@ export default function MyJobsScreen(props: {
                     </View>
                     <View style={{ flex: 1.8, flexDirection: 'row', alignItems: 'center', paddingRight: 6 }}>
                       {job.vessel_type ? <Icon name={(vesselTypeLabel(job.vessel_type)?.icon ?? 'boat:other') as IconName} size={16} color={C.muted} style={{ marginRight: 6 }} /> : null}
-                      <Text style={{ color: C.text, fontSize: 13, flexShrink: 1 }} numberOfLines={1}>{job.vessel || '—'}</Text>
+                      <Text style={{ color: C.text, fontSize: 13, flexShrink: 1 }} numberOfLines={1}>{vesselName(job) || '—'}</Text>
                     </View>
                     <Text style={{ flex: 1.3, color: C.text, fontSize: 13, paddingRight: 6 }} numberOfLines={1}>{job.location_name}</Text>
                     <Text style={{ flex: 1, color: C.text, fontSize: 13 }}>{shortDate(job.start_at)}</Text>
@@ -313,7 +329,7 @@ export default function MyJobsScreen(props: {
                   <Pressable onPress={() => setSelId(null)} hitSlop={10}><Icon name="close" size={22} color={C.muted} /></Pressable>
                 </View>
                 <View style={{ marginTop: 8, gap: 3 }}>
-                  {job.vessel ? <IconText icon={(vesselTypeLabel(job.vessel_type)?.icon ?? 'boat:other') as IconName} size={12}>{job.vessel}</IconText> : null}
+                  {job.vessel ? <IconText icon={(vesselTypeLabel(job.vessel_type)?.icon ?? 'boat:other') as IconName} size={12}>{[vesselTypeLabel(job.vessel_type)?.label, job.vessel].filter(Boolean).join(' · ')}</IconText> : null}
                   <IconText icon="map-marker-outline" size={12}>{job.location_name}</IconText>
                   <IconText icon="calendar-month-outline" size={12}>{formatRange(job.start_at, job.end_at)}</IconText>
                   <IconText icon="cash" size={12}>{formatPay(job.pay_amount, job.pay_unit)} · angažirano {job.filled}/{job.spots}</IconText>

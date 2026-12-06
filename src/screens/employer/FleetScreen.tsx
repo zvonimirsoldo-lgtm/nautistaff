@@ -15,18 +15,18 @@ import { IconText } from '../../icons';
 import { useWideWeb } from '../../webui';
 import FleetTable from './FleetTable';
 import {
-  CREW_CABINS, CrewCabin, Food, FOODS, fleetLines, VESSEL_TYPES, vesselLine, vesselTypeLabel, VesselType,
+  CREW_CABINS, CrewCabin, Food, FOODS, fleetLines, VESSEL_TYPES, vesselDisplay, vesselLine, vesselTypeLabel, VesselType,
 } from '../../vessel';
 
 export type Vessel = {
-  id: string; company_id: string; name: string; vessel_type: VesselType; home_marina: string;
+  id: string; company_id: string; model: string; name: string; vessel_type: VesselType; home_marina: string;
   lat: number | null; lng: number | null; length_m: number | null; year_built: number | null;
   guests: number | null; cabins: number | null; crew_cabin: CrewCabin | null; food: Food | null;
   food_allowance: number | null; notes: string;
 };
 
 export async function loadVessels(companyId: string): Promise<Vessel[]> {
-  const { data } = await supabase.from('vessels').select('*').eq('company_id', companyId).order('name');
+  const { data } = await supabase.from('vessels').select('*').eq('company_id', companyId).order('model').order('name');
   return (data ?? []) as Vessel[];
 }
 
@@ -90,7 +90,8 @@ export default function FleetScreen(props: { companyId: string; legacyFleet?: st
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <View style={{ flex: 1 }}>
                   <IconText icon={t?.icon ?? 'boat:other'} iconColor={C.muted} size={11} bold>{t?.label.toUpperCase()}</IconText>
-                  <Text style={{ color: C.text, fontWeight: '800', fontSize: 16, marginTop: 2 }}>{v.name}</Text>
+                  <Text style={{ color: C.text, fontWeight: '800', fontSize: 16, marginTop: 2 }}>{v.model || v.name}</Text>
+                  {v.name && v.model ? <Text style={{ color: C.sky, fontSize: 13, fontWeight: '700' }}>„{v.name}"</Text> : null}
                 </View>
                 <IconText icon="pencil-outline" color={C.sky} size={12} bold>Uredi</IconText>
               </View>
@@ -124,6 +125,7 @@ function VesselForm(props: {
   visible: boolean; vessel: Vessel | null; companyId: string; onClose: () => void; onSaved: () => void;
 }) {
   const v = props.vessel;
+  const [model, setModel] = useState('');
   const [name, setName] = useState('');
   const [type, setType] = useState<VesselType>('catamaran');
   const [place, setPlace] = useState('Split');
@@ -145,6 +147,7 @@ function VesselForm(props: {
   useEffect(() => {
     if (!props.visible) return;
     const p = v?.lat != null ? PLACES.find((x) => Math.abs(x.lat - v.lat!) < 0.001 && Math.abs(x.lng - v.lng!) < 0.001) : null;
+    setModel(v?.model ?? '');
     setName(v?.name ?? '');
     setType(v?.vessel_type ?? 'catamaran');
     setPlace(p?.name ?? 'Split');
@@ -160,10 +163,11 @@ function VesselForm(props: {
   }, [props.visible, v]);
 
   async function save() {
-    if (name.trim().length < 1) return Alert.alert('Upišite naziv ili model plovila', 'npr. Lagoon 42 „Marija"');
+    if (model.trim().length < 1) return Alert.alert('Upišite model plovila', 'npr. Lagoon 42, Bavaria C45, Princess F45');
     const p = PLACES.find((x) => x.name === place);
     const row = {
       company_id: props.companyId,
+      model: model.trim(),
       name: name.trim(),
       vessel_type: type,
       home_marina: [marina.trim(), p?.name].filter(Boolean).join(', '),
@@ -190,7 +194,7 @@ function VesselForm(props: {
 
   function remove() {
     if (!v) return;
-    Alert.alert('Obrisati plovilo?', `${v.name} se briše iz flote. Postojeći oglasi ostaju, ali više nisu vezani uz plovilo.`, [
+    Alert.alert('Obrisati plovilo?', `${vesselDisplay(v)} se briše iz flote. Postojeći oglasi ostaju, ali više nisu vezani uz plovilo.`, [
       { text: 'Odustani', style: 'cancel' },
       {
         text: 'Obriši', style: 'destructive', onPress: async () => {
@@ -210,8 +214,14 @@ function VesselForm(props: {
           <Title>{v ? 'Uredi plovilo' : 'Novo plovilo'}</Title>
 
           <Text style={{ color: C.sky, fontSize: 12, fontWeight: '800', marginBottom: 8 }}>1. PLOVILO</Text>
-          <Chips label="Vrsta" options={VESSEL_TYPES.map((t) => ({ value: t.value, label: t.label, icon: t.icon }))} value={type} onChange={setType} />
-          <Field label="Naziv / model" value={name} onChangeText={setName} maxLength={60} placeholder='npr. Lagoon 42 „Marija"' />
+          <Chips label="Kategorija plovila" options={VESSEL_TYPES.map((t) => ({ value: t.value, label: t.label, icon: t.icon }))} value={type} onChange={setType} />
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ flex: 1 }}><Field label="Model (obavezno)" value={model} onChangeText={setModel} maxLength={60} placeholder="npr. Lagoon 42" /></View>
+            <View style={{ flex: 1 }}><Field label="Ime plovila (neobavezno)" value={name} onChangeText={setName} maxLength={60} placeholder="npr. Bella" /></View>
+          </View>
+          <Text style={{ color: C.dim, fontSize: 11, marginTop: -4, marginBottom: 10 }}>
+            Posada na oglasu vidi kategoriju, model i ime, npr. „Katamaran · Lagoon 42 · Bella”. Ime pomaže kad imate više plovila istog modela.
+          </Text>
           <PlaceField label="Matična luka" value={place} onPress={() => setPlaceOpen(true)} />
           <PlacePickerModal visible={placeOpen} value={place} onClose={() => setPlaceOpen(false)} onPick={(x) => { if (x !== 'gps') setPlace(x); }} />
           <Field label="Marina (neobavezno)" value={marina} onChangeText={setMarina} placeholder="npr. ACI Marina" />
