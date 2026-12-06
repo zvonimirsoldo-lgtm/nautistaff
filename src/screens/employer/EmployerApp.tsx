@@ -18,6 +18,7 @@ import FleetScreen, { loadVessels } from './FleetScreen';
 import { fleetLines } from '../../vessel';
 import { HelmVerified } from '../../components';
 import { useWideWeb } from '../../webui';
+import InviteButton from '../../invite';
 
 type Company = RegistryInfo & { id: string; owner_id: string; name: string; fleet: string; base: string; verified: boolean; package: string; rating: number | null };
 type Tab = 'jobs' | 'post' | 'fleet' | 'company';
@@ -246,6 +247,7 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
       )}
 
       {/* Sudski registar: klik na ime tvrtke gore desno */}
+      {!editing ? <InviteButton role="employer" /> : null}
 
       {/* na računalu su privatnost i odjava u profilu gore desno */}
       {!wide ? (

@@ -282,3 +282,19 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
 - EmployerApp CompanyScreen: sekcija "Sudski registar" maknuta (u uređivanju OIB ostaje).
 - contact.tsx: na širokom webu umjesto "Nazovi" veliki broj (095 388 7979) + "Kopiraj broj" + "WhatsApp Web" (web.whatsapp.com/send); mobitel isto kao prije.
 - MyJobs (web): uz otvorenu ploču skriveni stupci Mjesto (i Prijava u Popunjeni/Arhiva). Bez SQL-a, bez APK-a.
+- 06.12. 19:16: v2.22 i v2.23 rade, pushano. Korisnik oduševljen.
+
+## IDEJE ZA KASNIJE (eventualne mogućnosti – NE raditi dok korisnik ne kaže; uključiti u budući rezime)
+- SVIJETLA TEMA ("white edition"): izbor u profilu Automatski / Tamna / Svijetla; tamna ostaje glavni identitet.
+  Argument: čitljivost na suncu (posada na rivi). Trošak ~2-3 sesije (boje su često upisane izravno, treba pročešljati), bez APK-a.
+  Kada: nakon pilota, ako testeri spomenu čitljivost.
+- RUČNI "WEB MODE": u izborniku profila "Prikaz: Automatski / Uvijek računalo" (tablice s vodoravnim klizanjem na uskom prozoru),
+  zbog rada s više ekrana / suženih prozora. Sad je automatski prag 820 px (namjerno). ~pola sesije, bez APK-a. Kada: ako testeri prijave.
+- Ranije zapisano: iPhone/App Store, Google Play, karta (pin po marini), QR dijeljenje dokumenata, dodatni uvjeti posade
+  (prijevoz, smještaj prije/poslije, uniforma), oglašavanje razina 1 + 4, Supabase Pro.
+
+## v2.24 – POZOVI KOLEGU (06.12.2026 navečer, poslano, čeka test)
+- src/invite.tsx (NOVO): gumb "Pozovi kolegu" u profilu posade (iznad Privatnosti) i u kartici Tvrtka. Mobitel: Share (sustavni izbornik);
+  web: navigator.share ili kopiranje poruke. Tekst po ulozi + Android: https://nautistaff.com/android + Web: https://nautistaff.com.
+- config.ts: INVITE_ANDROID_URL, INVITE_WEB_URL. Kratki link /android = Cloudflare Redirect Rule (302) na trenutni APK
+  (kod novog APK-a mijenja se samo odredište u Cloudflareu). Preporuka: držati vlastitu kopiju APK-a (npr. Google Drive) – Expo možda ne čuva buildove zauvijek.

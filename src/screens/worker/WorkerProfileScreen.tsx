@@ -13,6 +13,7 @@ import { C } from '../../theme';
 import { versionLabel } from '../../updates';
 import { CATEGORIES, errorText } from '../../utils';
 import { IconText } from '../../icons';
+import InviteButton from '../../invite';
 
 export default function WorkerProfileScreen(props: { userId: string; refreshKey?: number; onLocationChanged?: () => void }) {
   const { profile, reloadProfile } = useAuth();
@@ -143,6 +144,8 @@ export default function WorkerProfileScreen(props: { userId: string; refreshKey?
       <Section icon="calendar-month-outline" title="Moj kalendar" subtitle="Zauzeti i slobodni termini">
         <CalendarSection userId={props.userId} refreshKey={props.refreshKey} />
       </Section>
+
+      <InviteButton role="worker" />
 
       <Section icon="shield-lock-outline" title="Privatnost i račun" subtitle="Uvjeti, lokacija, privole, moji podaci, brisanje računa">
         <PrivacySection userId={props.userId} role="worker" onLocationChanged={props.onLocationChanged} />
