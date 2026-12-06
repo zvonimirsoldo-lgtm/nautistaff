@@ -202,3 +202,20 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
 - 05.12. 15:19: v2.16 radi, korisnik oduševljen dizajnom.
 - 05.12. 15:30: prijedlog ikona u stilu C (/home/claude/iconset/mock.png, mock.py; vlastite ikone plovila boats.py -> PNG + tintColor). MDI: map-marker-outline, calendar-month-outline, account-group-outline, bed-outline, silverware-fork-knife, alert-outline, timer-sand, lock-outline, flag-outline, pencil-outline, chevron-down, phone-outline, star-outline, ruler, account-multiple-outline, door. Čekam potvrdu.
 - 05.12.: v2.17 poslano: src/icons.tsx (Icon, IconText, boat:* PNG + tintColor iz assets/boats), Btn/Badge/Chips/Toggle/Title/Section s icon propom, svi emojiji zamijenjeni MDI ikonama, toastovi bez emojija.
+- 05.12. 15:46: v2.17 radi, pushano. Korisnik vrlo zadovoljan.
+- 05.12. STRATEGIJA: pilot s poznanicima (charter firme + radnici), skupljanje iskustava; graditi community, BESPLATNO koliko god može; prioritet = baza korisnika. Web ideje čekaju dogovor s Leom.
+
+## 05.–06.12.2026
+- v2.16/v2.17 (tabovi C, skupine stil 2, ikone u cijeloj aplikaciji) pushane, rade. Web 'peglanje' čeka dogovor s Leom.
+- 05.12. navečer: prvi vanjski korisnik crawlerrobo@gmail.com (poslodavac, vjerojatno bot) -> povod za admin upravljanje korisnicima.
+- Strategija: pilot s poznanicima (charter firme), besplatno, rast baze. Oglašavanje kasnije: razina 1 (direktni sponzori) + 4 (anonimni izvještaji), bez APK-a; korisnik želi što manje novih APK-ova.
+
+## v2.18 – ADMIN: KORISNICI (06.12.2026, poslano, čeka test)
+- SQL 10_nadogradnja_admin_korisnici.sql: admin_audit (zapisnik), admin_list_users() (email, potvrda, blokada=banned_until,
+  tvrtka, aktivnost), admin_log() za verify/unverify. Testirano lokalno; dodano u 00 (+ drop vessels/company_contacts/admin_audit).
+- Edge Function admin-korisnici (block/unblock/delete; samo admin; delete briše datoteke iz bucketa cv i certificates pa auth user;
+  block = ban 876000h + zatvara aktivne oglase + povlači pending prijave + briše push tokene). JWT verification isključiti.
+- App: screens/admin/UsersScreen.tsx (web: tablica + bočna ploča; mobitel: kartice + detalji preko ekrana; filtri, pretraga,
+  brojke, prozor za blokiranje/brisanje s upisom emaila i razloga). AdminApp: tab Korisnici (na webu zadani). App.tsx MainFrame:
+  admin na webu maxWidth 1400. OTA + web, bez APK-a.
+- Lokalni pregled UI-ja: /tmp/rnprev (esbuild + vlastiti react-native shim), screenshotovi wide/drawer/del/mob.

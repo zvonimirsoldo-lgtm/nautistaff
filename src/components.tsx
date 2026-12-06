@@ -248,10 +248,13 @@ export function TabBar<T extends string>(props: {
         }
         return (
           <Pressable key={t.id} onPress={() => props.onChange(t.id)} style={s.tab}>
-            {t.icon ? <MaterialCommunityIcons name={t.icon} size={24} color={active ? C.sky : C.muted} /> : null}
+            {/* broj (npr. dokumenti na provjeri) uvijek uz samu ikonu, i na širokom ekranu */}
+            <View>
+              {t.icon ? <MaterialCommunityIcons name={t.icon} size={24} color={active ? C.sky : C.muted} /> : null}
+              {t.badge ? <View style={[s.tabBadge, { top: -6, right: -12 }]}><Text style={s.tabBadgeText}>{t.badge}</Text></View> : null}
+            </View>
             <Text style={[s.tabText, active && { color: C.sky }, t.icon ? { marginTop: 2 } : null]}>{t.label}</Text>
             <View style={[s.tabLine, active && { backgroundColor: C.sky }]} />
-            {t.badge ? <View style={s.tabBadge}><Text style={s.tabBadgeText}>{t.badge}</Text></View> : null}
           </Pressable>
         );
       })}

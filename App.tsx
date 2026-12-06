@@ -18,6 +18,7 @@ import AuthScreen from './src/screens/AuthScreen';
 import WorkerApp from './src/screens/worker/WorkerApp';
 import EmployerApp from './src/screens/employer/EmployerApp';
 import AdminApp from './src/screens/admin/AdminApp';
+import { Icon } from './src/icons';
 
 export default function App() {
   // font Inter se učita prije prvog prikaza (najviše 2,5 s; ako ne uspije, ostaje sistemski font)
@@ -43,9 +44,9 @@ export default function App() {
             <StatusBar style="light" />
             <Header />
             {/* na širokom ekranu (PC) sadržaj je u sredini, ne razvučen preko cijelog monitora */}
-            <View style={{ flex: 1, width: '100%', maxWidth: Platform.OS === 'web' ? 980 : undefined, alignSelf: 'center' }}>
+            <MainFrame>
               <Root />
-            </View>
+            </MainFrame>
             <UpdateOverlay />
             <WebDialogHost />
           </SafeAreaView>
@@ -53,6 +54,13 @@ export default function App() {
       </AuthProvider>
     </SafeAreaProvider>
   );
+}
+
+// na širokom ekranu (PC) sadržaj je u sredini; admin dobiva širi prostor za tablicu korisnika
+function MainFrame(props: { children: React.ReactNode }) {
+  const { profile } = useAuth();
+  const max = Platform.OS === 'web' ? (profile?.role === 'admin' ? 1400 : 980) : undefined;
+  return <View style={{ flex: 1, width: '100%', maxWidth: max, alignSelf: 'center' }}>{props.children}</View>;
 }
 
 // Dok se preuzima nova verzija, preko cijelog ekrana kratko piše da se aplikacija ažurira
@@ -87,7 +95,7 @@ function Header() {
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         {canStats ? (
           <Pressable onPress={() => setStatsOpen(true)} style={{ paddingHorizontal: 10, paddingVertical: 4, marginRight: 8, borderRadius: 10, borderWidth: 1, borderColor: C.border }}>
-            <Text style={{ fontSize: 14 }}>📊</Text>
+            <Icon name="chart-bar" size={18} color={C.sky} />
           </Pressable>
         ) : null}
         <Text style={{ color: isWorker ? C.sky : C.amberLight, fontSize: 11, fontWeight: '800' }}>
@@ -152,7 +160,7 @@ function WorkerWebNotice() {
   return (
     <View style={{ flex: 1, padding: 24, justifyContent: 'center', alignItems: 'center' }}>
       <View style={{ maxWidth: 460, width: '100%' }}>
-        <Text style={{ fontSize: 40, textAlign: 'center', marginBottom: 10 }}>📱</Text>
+        <View style={{ alignItems: 'center', marginBottom: 10 }}><Icon name="cellphone" size={48} color={C.sky} /></View>
         <Text style={{ color: C.text, fontSize: 18, fontWeight: '800', textAlign: 'center', marginBottom: 8 }}>Za posadu je mobilna aplikacija</Text>
         <Text style={{ color: C.muted, textAlign: 'center', lineHeight: 20, marginBottom: 18 }}>
           Web stranica je namijenjena poslodavcima. Ponude, odbrojavanje i obavijesti o novim poslovima dobivate u aplikaciji

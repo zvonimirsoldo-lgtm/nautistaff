@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Text } from '../../ui';
 import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
@@ -13,8 +13,9 @@ import { RegistryBox, RegistryInfo } from '../../registry';
 import { useAuth } from '../../auth';
 import { errorText } from '../../utils';
 import { IconText } from '../../icons';
+import UsersScreen from './UsersScreen';
 
-type Tab = 'certs' | 'companies' | 'reports';
+type Tab = 'certs' | 'companies' | 'reports' | 'users';
 
 type PendingCert = {
   id: string; type: string; file_path: string; expires_on: string | null; doc_number: string | null; created_at: string;
@@ -30,7 +31,7 @@ type OpenReport = {
 
 // Administratorski dio: provjera licenci (plava značka) i verifikacija tvrtki
 export default function AdminApp() {
-  const [tab, setTab] = useState<Tab>('certs');
+  const [tab, setTab] = useState<Tab>(Platform.OS === 'web' ? 'users' : 'certs');
   const [certs, setCerts] = useState<PendingCert[]>([]);
   const [companies, setCompanies] = useState<PendingCompany[]>([]);
   const [reports, setReports] = useState<OpenReport[]>([]);
@@ -82,14 +83,18 @@ export default function AdminApp() {
   }
 
   async function verifyCompany(id: string) {
-    const { error } = await supabase.from('companies').update({ verified: true }).eq('id', id);
+    const { data, error } = await supabase.from('companies').update({ verified: true }).eq('id', id).select('owner_id').maybeSingle();
     if (error) Alert.alert('Greška', errorText(error));
-    else toast('Tvrtka verificirana');
+    else {
+      toast('Tvrtka verificirana');
+      if (data?.owner_id) supabase.rpc('admin_log', { p_action: 'verify_company', p_target: data.owner_id, p_reason: '' });
+    }
     load();
   }
 
   return (
     <View style={{ flex: 1 }}>
+      {tab === 'users' ? <UsersScreen /> : (
       <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }}>
         {tab === 'reports' ? (
           <>
@@ -153,11 +158,13 @@ export default function AdminApp() {
         <Btn title="Odjava" variant="ghost" onPress={logout} style={{ marginTop: 24 }} />
         <Text style={{ color: C.dim, fontSize: 10, textAlign: 'center', marginTop: 12 }}>Verzija aplikacije: {versionLabel()}</Text>
       </Screen>
+      )}
       <TabBar
         tabs={[
           { id: 'certs', label: 'Dokumenti', icon: 'certificate-outline', badge: certs.length },
           { id: 'companies', label: 'Tvrtke', icon: 'ship-wheel', badge: companies.length },
           { id: 'reports', label: 'Prijave', icon: 'flag-outline', badge: reports.length },
+          { id: 'users', label: 'Korisnici', icon: 'account-group-outline' },
         ]}
         active={tab}
         onChange={setTab}
