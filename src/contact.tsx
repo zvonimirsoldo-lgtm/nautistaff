@@ -3,7 +3,8 @@ import { Linking, View } from 'react-native';
 import { Text } from './ui';
 import { Alert } from './alert';
 import { supabase } from './supabase';
-import { Btn } from './components';
+import { Btn, useToast } from './components';
+import { useWideWeb } from './webui';
 import { C } from './theme';
 import { errorText } from './utils';
 import { IconText } from './icons';
@@ -20,6 +21,14 @@ function toWhatsApp(phone: string): string {
   return d;
 }
 
+// 0953887979 -> 095 388 7979 (lakše čitanje i prepisivanje s ekrana računala)
+function prettyPhone(phone: string): string {
+  const d = phone.replace(/\s/g, '');
+  if (/^0\d{9}$/.test(d)) return `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}`;
+  if (/^0\d{8}$/.test(d)) return `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}`;
+  return phone;
+}
+
 async function open(url: string) {
   try {
     await Linking.openURL(url);
@@ -34,6 +43,31 @@ export default function ContactBox(props: { applicationId: string; label: string
   const [err, setErr] = useState<string | null>(null);
   // brojevi tvrtke (samo kad posada gleda poslodavca): kontakt oglasa + glavni broj
   const [phones, setPhones] = useState<Phone[]>([]);
+  // na računalu "Nazovi" nema smisla: veliki broj + Kopiraj broj, WhatsApp otvara WhatsApp Web
+  const wide = useWideWeb();
+  const toast = useToast();
+  async function copy(phone: string) {
+    try {
+      await (globalThis as any).navigator.clipboard.writeText(phone.replace(/\s/g, ''));
+      toast('Broj kopiran');
+    } catch {
+      Alert.alert('Broj', phone);
+    }
+  }
+  const callButtons = (phone: string) => wide ? (
+    <>
+      <Btn title="Kopiraj broj" icon="content-copy" small variant="ghost" onPress={() => copy(phone)} />
+      <Btn title="WhatsApp Web" icon="whatsapp" small variant="green" onPress={() => open(`https://web.whatsapp.com/send?phone=${toWhatsApp(phone)}`)} />
+    </>
+  ) : (
+    <>
+      <Btn title="Nazovi" icon="phone" small variant="green" onPress={() => open(`tel:${phone.replace(/\s/g, '')}`)} />
+      <Btn title="WhatsApp" icon="whatsapp" small variant="green" onPress={() => open(`https://wa.me/${toWhatsApp(phone)}`)} />
+    </>
+  );
+  const bigNumber = (phone: string) => (
+    <IconText icon="phone" iconColor={C.green} color={C.text} size={20} bold style={{ marginTop: 4 }}>{prettyPhone(phone)}</IconText>
+  );
 
   useEffect(() => {
     supabase.rpc('get_contact', { p_application_id: props.applicationId }).then(({ data, error }) => {
@@ -54,19 +88,22 @@ export default function ContactBox(props: { applicationId: string; label: string
       <Text style={{ color: C.text, fontWeight: '800' }}>{c.name || c.company}</Text>
       {phones.length ? phones.map((p) => (
         <View key={p.phone + p.label} style={{ marginTop: 8 }}>
-          <IconText icon="phone-outline" size={12}>
-            {p.label || 'Kontakt'}{p.for_job ? ' (za ovaj posao)' : p.is_main ? ' (glavni broj)' : ''}: <Text style={{ color: C.text, fontWeight: '700' }}>{p.phone}</Text>
-          </IconText>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
-            <Btn title="Nazovi" icon="phone" small variant="green" onPress={() => open(`tel:${p.phone.replace(/\s/g, '')}`)} />
-            <Btn title="WhatsApp" icon="whatsapp" small variant="green" onPress={() => open(`https://wa.me/${toWhatsApp(p.phone)}`)} />
-          </View>
+          {wide ? (
+            <>
+              <Text style={{ color: C.muted, fontSize: 12 }}>{p.label || 'Kontakt'}{p.for_job ? ' (za ovaj posao)' : p.is_main ? ' (glavni broj)' : ''}</Text>
+              {bigNumber(p.phone)}
+            </>
+          ) : (
+            <IconText icon="phone-outline" size={12}>
+              {p.label || 'Kontakt'}{p.for_job ? ' (za ovaj posao)' : p.is_main ? ' (glavni broj)' : ''}: <Text style={{ color: C.text, fontWeight: '700' }}>{p.phone}</Text>
+            </IconText>
+          )}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>{callButtons(p.phone)}</View>
         </View>
-      )) : c.phone ? <IconText icon="phone-outline" size={12}>{c.phone}</IconText> : <Text style={{ color: C.dim, fontSize: 12 }}>Broj mobitela nije upisan</Text>}
+      )) : c.phone ? (wide ? bigNumber(c.phone) : <IconText icon="phone-outline" size={12}>{c.phone}</IconText>) : <Text style={{ color: C.dim, fontSize: 12 }}>Broj mobitela nije upisan</Text>}
       <IconText icon="email-outline" size={12} style={{ marginTop: phones.length ? 8 : 2 }}>{c.email}</IconText>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-        {!phones.length && c.phone ? <Btn title="Nazovi" icon="phone" small variant="green" onPress={() => open(`tel:${c.phone.replace(/\s/g, '')}`)} /> : null}
-        {!phones.length && c.phone ? <Btn title="WhatsApp" icon="whatsapp" small variant="green" onPress={() => open(`https://wa.me/${toWhatsApp(c.phone)}`)} /> : null}
+        {!phones.length && c.phone ? callButtons(c.phone) : null}
         <Btn title="E-mail" icon="email-outline" small variant="ghost" onPress={() => open(`mailto:${c.email}`)} />
       </View>
     </View>

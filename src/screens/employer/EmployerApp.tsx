@@ -183,7 +183,7 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
           {c.verified ? <HelmVerified label="Verificiran poslodavac" /> : (
             <Text style={{ color: c.registry_ok ? C.green : C.dim, fontSize: 12 }}>
               {c.registry_ok ? 'Potvrđeno u Sudskom registru · čeka provjeru administratora'
-                : 'Čeka verifikaciju – provjerite OIB u Sudskom registru (ispod)'}
+                : 'Čeka verifikaciju – provjerite OIB u Sudskom registru (klik na ime tvrtke gore desno)'}
             </Text>
           )}
         </View>
@@ -245,12 +245,7 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
         </Card>
       )}
 
-      {!editing ? (
-        <>
-          <Title icon="bank-outline">Sudski registar</Title>
-          <RegistryCheck info={c} onChecked={props.onSaved} editable={false} />
-        </>
-      ) : null}
+      {/* Sudski registar: klik na ime tvrtke gore desno */}
 
       {/* na računalu su privatnost i odjava u profilu gore desno */}
       {!wide ? (

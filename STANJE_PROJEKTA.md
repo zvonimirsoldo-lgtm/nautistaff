@@ -274,3 +274,11 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
   napomena. utils: contractLabel(), jobPeriodText(), formatPay 'hour' -> "/ sat".
 - Korisnik odabrao: plaća mjesečno + po satu; određeno = početak + broj mjeseci; smještaj potpuno izbačen.
 - v2.22: polje u objavi 'Bruto plaća (€)' samo za poslove u bazi; na moru 'Plaća (€)'.
+- 06.12. 19:00: v2.22 instalirana (vidi se Tehničar). Prijedlog (mock3.py -> profil_tvrtke_prijedlog.png): oznaka tvrtke + OIB gore desno (web padajući prozor, mobitel donji prozor) sa sudskim registrom (seli iz kartice Tvrtka); na PC-u kontakt kandidata bez 'Nazovi' -> veliki broj + Kopiraj broj + WhatsApp Web + E-mail; tablica oglasa uz otvorenu ploču skriva Mjesto/Prijava. ČEKA odobrenje.
+
+## v2.23 – OZNAKA TVRTKE GORE DESNO + KONTAKT NA PC-u (06.12.2026, poslano, čeka test)
+- src/companyBadge.tsx (NOVO): poslodavac u zaglavlju vidi ime tvrtke + OIB (kormilo ako verificirana); klik -> web padajući prozor,
+  mobitel donji prozor: RegistryCheck (podaci Sudskog registra + "Provjeri ponovno") + status verifikacije. Zamjenjuje natpis POSLODAVAC.
+- EmployerApp CompanyScreen: sekcija "Sudski registar" maknuta (u uređivanju OIB ostaje).
+- contact.tsx: na širokom webu umjesto "Nazovi" veliki broj (095 388 7979) + "Kopiraj broj" + "WhatsApp Web" (web.whatsapp.com/send); mobitel isto kao prije.
+- MyJobs (web): uz otvorenu ploču skriveni stupci Mjesto (i Prijava u Popunjeni/Arhiva). Bez SQL-a, bez APK-a.

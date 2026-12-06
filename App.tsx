@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/auth';
 import { ProfileMenu, useWideWeb } from './src/webui';
+import CompanyBadge from './src/companyBadge';
 import { Btn, ToastProvider } from './src/components';
 import { WebDialogHost } from './src/alert';
 import { APK_URL } from './src/config';
@@ -95,14 +96,17 @@ function Header() {
         <Text style={{ color: C.text, fontWeight: '800', fontSize: 17 }}>NautiStaff <Text style={{ color: C.sky }}>Live</Text></Text>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        {/* poslodavac: ime tvrtke + OIB, klik = podaci iz Sudskog registra */}
+        {profile.role === 'employer' && wide ? <View style={{ marginRight: 10 }}><CompanyBadge ownerId={profile.id} /></View> : null}
         {canStats ? (
           <Pressable onPress={() => setStatsOpen(true)} style={{ paddingHorizontal: 10, paddingVertical: 4, marginRight: 8, borderRadius: 10, borderWidth: 1, borderColor: C.border }}>
             <Icon name="chart-bar" size={18} color={C.sky} />
           </Pressable>
         ) : null}
-        {wide && !isWorker ? <ProfileMenu /> : (
+        {profile.role === 'employer' && !wide ? <CompanyBadge ownerId={profile.id} /> : null}
+        {wide && !isWorker ? <ProfileMenu /> : profile.role === 'employer' ? null : (
           <Text style={{ color: isWorker ? C.sky : C.amberLight, fontSize: 11, fontWeight: '800' }}>
-            {isWorker ? 'POSADA' : profile.role === 'admin' ? 'ADMIN' : 'POSLODAVAC'}
+            {isWorker ? 'POSADA' : 'ADMIN'}
           </Text>
         )}
       </View>

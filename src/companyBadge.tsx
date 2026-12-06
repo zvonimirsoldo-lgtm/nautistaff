@@ -1,0 +1,102 @@
+// OZNAKA TVRTKE GORE DESNO (poslodavac): ime tvrtke + OIB, kormilo ako je verificirana.
+// Klik / dodir otvara podatke iz Sudskog registra:
+//   računalo (web) -> padajući prozor ispod oznake
+//   mobitel        -> donji prozor
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Image, Modal, Pressable, ScrollView, View } from 'react-native';
+import { Text } from './ui';
+import { supabase } from './supabase';
+import { C } from './theme';
+import { Icon } from './icons';
+import { HelmVerified } from './components';
+import { RegistryCheck, RegistryInfo } from './registry';
+import { useWideWeb } from './webui';
+
+type Company = RegistryInfo & { id: string; name: string; verified: boolean };
+
+export default function CompanyBadge(props: { ownerId: string }) {
+  const wide = useWideWeb();
+  const [c, setC] = useState<Company | null>(null);
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ right: number; top: number } | null>(null);
+  const ref = useRef<View>(null);
+
+  const load = useCallback(async () => {
+    const { data } = await supabase.from('companies')
+      .select('id, name, verified, oib, registry_ok, registry_name, registry_short_name, registry_mbs, registry_status, registry_address, registry_legal_form, registry_checked_at')
+      .eq('owner_id', props.ownerId).maybeSingle();
+    setC((data as Company) ?? null);
+  }, [props.ownerId]);
+  useEffect(() => { load(); }, [load]);
+
+  // tvrtka još nije upisana (prvi koraci) -> samo natpis uloge
+  if (!c) return <Text style={{ color: C.amberLight, fontSize: 11, fontWeight: '800' }}>POSLODAVAC</Text>;
+
+  function show() {
+    load();   // svježi podaci (npr. nakon "Uredi profil")
+    if (wide) {
+      ref.current?.measureInWindow((x, y, w, h) => {
+        const winW = (globalThis as any).innerWidth ?? x + w;
+        setPos({ right: Math.max(8, winW - (x + w)), top: y + h + 6 });
+        setOpen(true);
+      });
+    } else setOpen(true);
+  }
+
+  const content = (
+    <View>
+      <RegistryCheck info={c} onChecked={load} editable={false} />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.cardAlt }}>
+        <Text style={{ color: C.muted, fontSize: 13 }}>NautiStaff</Text>
+        {c.verified ? <HelmVerified label="Verificiran poslodavac" /> : (
+          <Text style={{ color: c.registry_ok ? C.green : C.dim, fontSize: 12 }}>
+            {c.registry_ok ? 'čeka provjeru administratora' : 'nije verificiran'}
+          </Text>
+        )}
+      </View>
+    </View>
+  );
+
+  return (
+    <>
+      <Pressable ref={ref} onPress={show} accessibilityLabel="Podaci o tvrtki"
+        style={{
+          flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5,
+          borderColor: open ? C.amberLight : 'rgba(251,191,36,0.45)', backgroundColor: 'rgba(251,191,36,0.06)', maxWidth: wide ? 300 : 170,
+        }}>
+        {c.verified ? <Image source={require('../assets/helm.png')} style={{ width: 16, height: 16, marginRight: 7 }} /> : null}
+        <View style={{ flexShrink: 1 }}>
+          <Text style={{ color: C.text, fontWeight: '700', fontSize: wide ? 14 : 12 }} numberOfLines={1}>{c.name}</Text>
+          {c.oib ? <Text style={{ color: C.muted, fontSize: 10 }} numberOfLines={1}>OIB {c.oib}</Text> : null}
+        </View>
+        {wide ? <Icon name={open ? 'chevron-up' : 'chevron-down'} size={16} color={C.muted} style={{ marginLeft: 6 }} /> : null}
+      </Pressable>
+
+      {wide ? (
+        <Modal visible={open && !!pos} transparent animationType="none" onRequestClose={() => setOpen(false)}>
+          <Pressable onPress={() => setOpen(false)} style={{ flex: 1 }}>
+            {pos ? (
+              <Pressable onPress={() => {}} style={{ position: 'absolute', right: pos.right, top: pos.top, width: 440, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 14, padding: 16, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 20 }}>
+                {content}
+              </Pressable>
+            ) : null}
+          </Pressable>
+        </Modal>
+      ) : (
+        <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+          <Pressable onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: 'rgba(2,6,23,0.55)' }} />
+          <View style={{ backgroundColor: C.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, borderTopWidth: 1, borderColor: C.border, maxHeight: '85%' }}>
+            <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
+              <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: '#334155', alignSelf: 'center', marginBottom: 12 }} />
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <Text style={{ color: C.text, fontWeight: '800', fontSize: 16 }}>{c.name}</Text>
+                <Pressable onPress={() => setOpen(false)} hitSlop={10}><Icon name="close" size={22} color={C.muted} /></Pressable>
+              </View>
+              {content}
+            </ScrollView>
+          </View>
+        </Modal>
+      )}
+    </>
+  );
+}

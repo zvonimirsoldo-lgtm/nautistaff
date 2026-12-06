@@ -254,11 +254,15 @@ export default function MyJobsScreen(props: {
     const anyFilter = !!tq || fVessel !== ALL || fType !== ALL || fCat !== ALL || fPlace !== ALL || fMonth !== ALL;
     const reset = () => { setQ(''); setFVessel(ALL); setFType(ALL); setFCat(ALL); setFPlace(ALL); setFMonth(ALL); };
     const sel = withPhase.find((x) => x.job.id === selId) ?? null;
-    const COLS: { key: JKey | null; label: string; flex: number }[] = [
+    // uz otvorenu ploču s kandidatima tablica je uža: skrivamo Mjesto (i Prijava u Popunjenima / Arhivi)
+    const narrow = !!sel;
+    const showPending = !narrow || view === 'active';
+    const COLS_ALL: { key: JKey | null; label: string; flex: number }[] = [
       { key: 'title', label: 'OGLAS', flex: 2.2 }, { key: 'vessel', label: 'PLOVILO', flex: 1.8 }, { key: 'place', label: 'MJESTO', flex: 1.3 },
       { key: 'start', label: 'POČETAK', flex: 1 }, { key: 'filled', label: 'POPUNJENO', flex: 0.9 },
       { key: 'pending', label: view === 'active' ? 'NA ČEKANJU' : 'PRIJAVA', flex: 0.9 }, { key: null, label: view === 'active' ? 'ISTJEČE' : 'STATUS', flex: 1.2 },
     ];
+    const COLS = COLS_ALL.filter((c) => !(narrow && c.key === 'place') && !(c.key === 'pending' && !showPending));
 
     return (
       <View style={{ flex: 1, flexDirection: 'row' }}>
@@ -297,14 +301,14 @@ export default function MyJobsScreen(props: {
                       {job.contract ? <Icon name="office-building-marker-outline" size={16} color={C.muted} style={{ marginRight: 6 }} /> : typeOf(job) ? <Icon name={(vesselTypeLabel(typeOf(job))?.icon ?? 'boat:other') as IconName} size={16} color={C.muted} style={{ marginRight: 6 }} /> : null}
                       <Text style={{ color: job.contract ? C.muted : C.text, fontSize: 13, flexShrink: 1 }} numberOfLines={1}>{job.contract ? 'Rad u bazi' : vesselName(job) || '—'}</Text>
                     </View>
-                    <Text style={{ flex: 1.3, color: C.text, fontSize: 13, paddingRight: 6 }} numberOfLines={1}>{job.location_name}</Text>
+                    {!narrow ? <Text style={{ flex: 1.3, color: C.text, fontSize: 13, paddingRight: 6 }} numberOfLines={1}>{job.location_name}</Text> : null}
                     <Text style={{ flex: 1, color: C.text, fontSize: 13 }}>{shortDate(job.start_at)}</Text>
                     <Text style={{ flex: 0.9, color: job.filled >= job.spots ? C.green : C.text, fontSize: 13, fontWeight: '700' }}>{job.filled}/{job.spots}</Text>
-                    <View style={{ flex: 0.9 }}>
+                    {showPending ? <View style={{ flex: 0.9 }}>
                       {view === 'active'
                         ? (pend ? <View style={{ alignSelf: 'flex-start', backgroundColor: C.amber, borderRadius: 9, minWidth: 20, paddingHorizontal: 6, alignItems: 'center' }}><Text style={{ color: '#02142b', fontSize: 11, fontWeight: '800' }}>{pend}</Text></View> : <Text style={{ color: C.dim }}>0</Text>)
                         : <Text style={{ color: C.muted, fontSize: 13 }}>{total}</Text>}
-                    </View>
+                    </View> : null}
                     <View style={{ flex: 1.2 }}>
                       {phase === 'active'
                         ? <IconText icon="timer-sand" size={12} color={C.muted} iconColor={C.dim}>{formatCountdown(parseTs(job.expires_at) - now)}</IconText>
