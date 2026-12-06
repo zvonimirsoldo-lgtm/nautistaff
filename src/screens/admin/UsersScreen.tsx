@@ -356,7 +356,7 @@ function Detail(props: { u: AdminUser; wide: boolean; onClose: () => void; onVer
   );
   const act = u.role !== 'admin';
   return (
-    <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 40 }}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 40 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <View style={{ flex: 1 }}>
           <Text style={{ color: C.text, fontSize: 18, fontWeight: '700' }}>{u.full_name || '(bez imena)'}</Text>

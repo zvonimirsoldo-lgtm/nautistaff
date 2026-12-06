@@ -17,6 +17,7 @@ import PostJobScreen, { RepostData } from './PostJobScreen';
 import FleetScreen, { loadVessels } from './FleetScreen';
 import { fleetLines } from '../../vessel';
 import { HelmVerified } from '../../components';
+import { useWideWeb } from '../../webui';
 
 type Company = RegistryInfo & { id: string; owner_id: string; name: string; fleet: string; base: string; verified: boolean; package: string; rating: number | null };
 type Tab = 'jobs' | 'post' | 'fleet' | 'company';
@@ -28,6 +29,7 @@ export default function EmployerApp(props: { userId: string }) {
   const [refreshKey, setRefreshKey] = useState(0);
   const [news, setNews] = useState(0);
   const [repost, setRepost] = useState<{ data: RepostData; n: number } | null>(null);
+  const [preVessel, setPreVessel] = useState<{ id: string; n: number } | null>(null);   // "+ Oglas" iz tablice flote (web)
   const toast = useToast();
 
   const loadCompany = useCallback(async () => {
@@ -69,18 +71,25 @@ export default function EmployerApp(props: { userId: string }) {
             companyId={company.id}
             companyName={company.name}
             refreshKey={refreshKey}
-            onRepost={(data) => { setRepost((r) => ({ data, n: (r?.n ?? 0) + 1 })); setTab('post'); }}
+            onRepost={(data) => { setPreVessel(null); setRepost((r) => ({ data, n: (r?.n ?? 0) + 1 })); setTab('post'); }}
           />
         )}
         {tab === 'post' && (
           <PostJobScreen
-            key={repost ? `repost-${repost.n}` : 'new'}
+            key={repost ? `repost-${repost.n}` : preVessel ? `vessel-${preVessel.n}` : 'new'}
             companyId={company.id}
             prefill={repost?.data ?? null}
-            onPosted={() => { toast('Ponuda objavljena. Posada je vidi odmah.'); setRepost(null); setTab('jobs'); setRefreshKey((k) => k + 1); }}
+            vesselId={preVessel?.id ?? null}
+            onPosted={() => { toast('Ponuda objavljena. Posada je vidi odmah.'); setRepost(null); setPreVessel(null); setTab('jobs'); setRefreshKey((k) => k + 1); }}
           />
         )}
-        {tab === 'fleet' && <FleetScreen companyId={company.id} legacyFleet={company.fleet} />}
+        {tab === 'fleet' && (
+          <FleetScreen
+            companyId={company.id}
+            legacyFleet={company.fleet}
+            onPostFor={(id) => { setRepost(null); setPreVessel((p) => ({ id, n: (p?.n ?? 0) + 1 })); setTab('post'); }}
+          />
+        )}
         {tab === 'company' && <CompanyScreen company={company} onSaved={loadCompany} onOpenFleet={() => setTab('fleet')} />}
       </View>
       <TabBar
@@ -91,7 +100,7 @@ export default function EmployerApp(props: { userId: string }) {
           { id: 'company', label: 'Tvrtka', icon: 'ship-wheel' },
         ]}
         active={tab}
-        onChange={(t) => { setTab(t); if (t === 'jobs') setNews(0); if (t === 'post') setRepost(null); }}
+        onChange={(t) => { setTab(t); if (t === 'jobs') setNews(0); if (t === 'post') { setRepost(null); setPreVessel(null); } }}
       />
     </View>
   );
@@ -110,6 +119,7 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
   const [fleetCount, setFleetCount] = useState(0);
   const [saving, setSaving] = useState(false);
   const toast = useToast();
+  const wide = useWideWeb();
 
   const loadContacts = useCallback(async () => {
     const { data } = await supabase.from('company_contacts').select('id, label, phone, is_main')
@@ -242,11 +252,16 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
         </>
       ) : null}
 
-      <Title>Privatnost i račun</Title>
-      <PrivacySection userId={c.owner_id} role="employer" />
+      {/* na računalu su privatnost i odjava u profilu gore desno */}
+      {!wide ? (
+        <>
+          <Title>Privatnost i račun</Title>
+          <PrivacySection userId={c.owner_id} role="employer" />
 
-      <Btn title="Odjava" variant="ghost" onPress={logout} style={{ marginTop: 24 }} />
-      <Text style={{ color: C.dim, fontSize: 10, textAlign: 'center', marginTop: 12 }}>Verzija aplikacije: {versionLabel()}</Text>
+          <Btn title="Odjava" variant="ghost" onPress={logout} style={{ marginTop: 24 }} />
+          <Text style={{ color: C.dim, fontSize: 10, textAlign: 'center', marginTop: 12 }}>Verzija aplikacije: {versionLabel()}</Text>
+        </>
+      ) : null}
     </Screen>
   );
 }

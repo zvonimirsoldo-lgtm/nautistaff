@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
-import { IconName, IconText } from '../../icons';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Icon, IconName, IconText } from '../../icons';
 import { Text } from '../../ui';
 import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
@@ -8,7 +8,9 @@ import { Badge, Btn, Card, Empty, Screen, Title, VerifiedBadge, SegmentTabs } fr
 import ContactBox from '../../contact';
 import { openStored } from '../../files';
 import { C } from '../../theme';
-import { errorText, formatCountdown, formatPay, formatRange, one, parseTs, useNow } from '../../utils';
+import { CATEGORIES, errorText, formatCountdown, formatPay, formatRange, one, parseTs, useNow } from '../../utils';
+import { vesselTypeLabel } from '../../vessel';
+import { FilterSelect, Pill, SearchBox, Sort, sortBy, TableHead, TableRow, useWideWeb } from '../../webui';
 import type { RepostData } from './PostJobScreen';
 import ReportModal, { ReportTarget } from '../../report';
 
@@ -64,6 +66,13 @@ const APP_STATUS: Record<string, string> = {
   quit: 'Odustao nakon prihvaćanja',
 };
 
+const ALL = '__all';
+type JKey = 'title' | 'vessel' | 'place' | 'start' | 'filled' | 'pending';
+const monthKey = (iso: string) => { const d = new Date(parseTs(iso)); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+const MONTHS = ['siječanj', 'veljača', 'ožujak', 'travanj', 'svibanj', 'lipanj', 'srpanj', 'kolovoz', 'rujan', 'listopad', 'studeni', 'prosinac'];
+const monthLabel = (k: string) => { const [y, m] = k.split('-'); return `${MONTHS[Number(m) - 1]} ${y}.`; };
+const shortDate = (iso: string) => { const d = new Date(parseTs(iso)); return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.`; };
+
 export default function MyJobsScreen(props: {
   companyId: string; companyName: string; refreshKey: number; onRepost: (job: RepostData) => void;
 }) {
@@ -74,6 +83,15 @@ export default function MyJobsScreen(props: {
   const [view, setView] = useState<Group>('active');
   const [report, setReport] = useState<ReportTarget>(null);
   const now = useNow(1000);
+  // RAČUNALO (web): tablica s filtrima + kandidati u bočnoj ploči
+  const wide = useWideWeb();
+  const [q, setQ] = useState('');
+  const [fVessel, setFVessel] = useState(ALL);
+  const [fCat, setFCat] = useState(ALL);
+  const [fPlace, setFPlace] = useState(ALL);
+  const [fMonth, setFMonth] = useState(ALL);
+  const [sort, setSort] = useState<Sort<JKey>>({ key: 'start', asc: true });
+  const [selId, setSelId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
@@ -117,6 +135,57 @@ export default function MyJobsScreen(props: {
     );
   }
 
+  // jedna kartica kandidata (isto na mobitelu i u bočnoj ploči na računalu)
+  function renderApplicant(a: Applicant, open: boolean) {
+    const wp = one(a.profiles?.worker_profiles);
+    const dim = a.status === 'rejected' || a.status === 'cancelled' || a.status === 'closed' || a.status === 'quit';
+    return (
+      <View key={a.id} style={{
+        backgroundColor: C.bg, borderColor: C.border, borderWidth: 1, borderRadius: 12,
+        padding: 10, marginBottom: 6, opacity: dim ? 0.5 : 1,
+      }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+          <Text style={{ color: C.text, fontWeight: '800' }}>{a.profiles?.full_name || 'Kandidat'}</Text>
+          {wp?.verified ? <VerifiedBadge small /> : null}
+        </View>
+        <Text style={{ color: C.muted, fontSize: 12 }}>
+          {wp?.title || 'Profil nije ispunjen'}
+          {wp?.experience_years != null ? ` · ${wp.experience_years} god. iskustva` : ''}
+          {wp?.rating ? ` · ★ ${wp.rating}` : ''}
+        </Text>
+        {wp?.languages ? <IconText icon="translate" iconColor={C.dim} color={C.dim} size={12}>{wp.languages}</IconText> : null}
+        {wp?.quit_count ? (
+          <IconText icon="alert-outline" iconColor={C.amberLight} color={C.amberLight} size={12} bold>
+            Odustao od prihvaćenog posla: {wp.quit_count}×
+          </IconText>
+        ) : null}
+        {wp?.cv_path && !dim ? (
+          <Btn
+            title="Otvori CV" icon="file-document-outline" small variant="ghost" style={{ alignSelf: 'flex-start', marginTop: 6 }}
+            onPress={() => openStored('cv', wp.cv_path as string).catch((e) => Alert.alert('CV nije dostupan', errorText(e)))}
+          />
+        ) : null}
+        {a.status === 'pending' && open ? (
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 8, gap: 8 }}>
+            <Btn title="Odbij" small variant="ghost" onPress={() => decide(a.id, false)} disabled={busy === a.id} />
+            <Btn title="Prihvati" icon="check" small variant="green" onPress={() => decide(a.id, true)} loading={busy === a.id} />
+          </View>
+        ) : (
+          <Text style={{ marginTop: 4, fontSize: 12, fontWeight: '800', color: a.status === 'accepted' ? C.green : C.dim }}>
+            {APP_STATUS[a.status] ?? a.status}
+          </Text>
+        )}
+        {a.status === 'accepted' ? <ContactBox applicationId={a.id} label="KONTAKT KANDIDATA" /> : null}
+        <Pressable
+          onPress={() => setReport({ userId: a.worker_id, label: `Kandidat: ${a.profiles?.full_name ?? ''}` })}
+          hitSlop={8} style={{ marginTop: 6, alignSelf: 'flex-end' }}
+        >
+          <IconText icon="flag-outline" iconColor={C.dim} color={C.dim} size={11}>Prijavi korisnika</IconText>
+        </Pressable>
+      </View>
+    );
+  }
+
   // Tri skupine:
   //  Aktivni  = još se bira posada (i djelomično popunjeni)
   //  Popunjeni = sva mjesta popunjena, posao još nije završio (ako netko odustane, vraća se u Aktivne)
@@ -131,18 +200,151 @@ export default function MyJobsScreen(props: {
   const archive = withPhase.filter((x) => groupOf(x) === 'archive').reverse(); // najnoviji prvi
   const list = view === 'active' ? active : view === 'filled' ? filledJobs : archive;
 
+  // kandidati koje prikazujemo uz oglas
+  const appsOf = (job: Job) => (job.applications ?? [])
+    .filter((a) => a.status !== 'withdrawn')
+    .filter((a) => view === 'active' || a.status === 'accepted' || a.status === 'quit')
+    .sort((a, b) => parseTs(a.created_at) - parseTs(b.created_at));
+
+  const segTabs = (
+    <SegmentTabs
+      options={[
+        { value: 'active', label: 'Aktivni', icon: 'access-point', count: active.length },
+        { value: 'filled', label: 'Popunjeni', icon: 'anchor', count: filledJobs.length },
+        { value: 'archive', label: 'Arhiva', icon: 'treasure-chest-outline', count: archive.length },
+      ]}
+      value={view}
+      onChange={(v) => { setView(v); setSelId(null); setSort({ key: 'start', asc: v !== 'archive' }); }}
+    />
+  );
+
+  if (wide) {
+    const distinct = (f: (j: Job) => string) => Array.from(new Set(jobs.map(f).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'hr'));
+    const vessels = distinct((j) => j.vessel ?? '');
+    const places = distinct((j) => j.location_name);
+    const cats = CATEGORIES.filter((c) => jobs.some((j) => j.category === c.id));
+    const months = Array.from(new Set(list.map((x) => monthKey(x.job.start_at)))).sort();
+    const tq = q.trim().toLowerCase();
+    const pendingOf = (j: Job) => (j.applications ?? []).filter((a) => a.status === 'pending').length;
+    const filtered = list.filter(({ job }) =>
+      (fVessel === ALL || job.vessel === fVessel) && (fCat === ALL || job.category === fCat) &&
+      (fPlace === ALL || job.location_name === fPlace) && (fMonth === ALL || monthKey(job.start_at) === fMonth) &&
+      (!tq || [job.title, job.vessel, job.location_name].some((v) => (v ?? '').toLowerCase().includes(tq))));
+    const get: Record<JKey, (x: { job: Job }) => string | number | null> = {
+      title: (x) => x.job.title, vessel: (x) => x.job.vessel || null, place: (x) => x.job.location_name,
+      start: (x) => parseTs(x.job.start_at), filled: (x) => x.job.filled / Math.max(1, x.job.spots), pending: (x) => pendingOf(x.job),
+    };
+    const rows = sortBy(filtered, get[sort.key], sort.asc);
+    const anyFilter = !!tq || fVessel !== ALL || fCat !== ALL || fPlace !== ALL || fMonth !== ALL;
+    const reset = () => { setQ(''); setFVessel(ALL); setFCat(ALL); setFPlace(ALL); setFMonth(ALL); };
+    const sel = withPhase.find((x) => x.job.id === selId) ?? null;
+    const COLS: { key: JKey | null; label: string; flex: number }[] = [
+      { key: 'title', label: 'OGLAS', flex: 2.2 }, { key: 'vessel', label: 'PLOVILO', flex: 1.8 }, { key: 'place', label: 'MJESTO', flex: 1.3 },
+      { key: 'start', label: 'POLAZAK', flex: 1 }, { key: 'filled', label: 'POPUNJENO', flex: 0.9 },
+      { key: 'pending', label: view === 'active' ? 'NA ČEKANJU' : 'PRIJAVA', flex: 0.9 }, { key: null, label: view === 'active' ? 'ISTJEČE' : 'STATUS', flex: 1.2 },
+    ];
+
+    return (
+      <View style={{ flex: 1, flexDirection: 'row' }}>
+        <View style={{ flex: 1 }}>
+          <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }}>
+            <Title icon="radar">Moji oglasi · {props.companyName}</Title>
+            {segTabs}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 10, marginBottom: 10 }}>
+              <SearchBox value={q} onChange={setQ} placeholder="Traži po nazivu, plovilu ili mjestu…" width={250} />
+              <FilterSelect label="PLOVILO" value={fVessel} onChange={setFVessel} width={150}
+                options={[{ value: ALL, label: 'Sva plovila' }, ...vessels.map((v) => ({ value: v, label: v }))]} />
+              <FilterSelect label="ZANIMANJE" value={fCat} onChange={setFCat} width={130}
+                options={[{ value: ALL, label: 'Sva zanimanja' }, ...cats.map((c) => ({ value: c.id, label: c.name }))]} />
+              <FilterSelect label="MJESTO POLASKA" value={fPlace} onChange={setFPlace} width={140}
+                options={[{ value: ALL, label: 'Sva mjesta' }, ...places.map((v) => ({ value: v, label: v }))]} />
+              <FilterSelect label="MJESEC POLASKA" value={fMonth} onChange={setFMonth} width={140}
+                options={[{ value: ALL, label: 'Svi mjeseci' }, ...months.map((m) => ({ value: m, label: monthLabel(m) }))]} />
+              {anyFilter ? <Btn title="Poništi filtre" icon="filter-off-outline" small variant="ghost" onPress={reset} /> : null}
+            </View>
+            <TableHead cols={COLS} sort={sort} onSort={setSort} />
+            {loading ? <Empty text="Učitavanje…" />
+              : rows.length === 0 ? <Empty text={list.length ? 'Nijedan oglas ne odgovara filtrima.' : view === 'active' ? 'Nemate aktivnih oglasa. Objavite ponudu na kartici „Objava".' : 'Nema oglasa u ovoj skupini.'} />
+              : rows.map(({ job, phase }) => {
+                const ph = PHASE[phase];
+                const pend = pendingOf(job);
+                const total = (job.applications ?? []).filter((a) => a.status !== 'withdrawn').length;
+                return (
+                  <TableRow key={job.id} selected={job.id === selId} onPress={() => setSelId(job.id === selId ? null : job.id)}>
+                    <View style={{ flex: 2.2, paddingRight: 6 }}>
+                      <Text style={{ color: C.text, fontWeight: '700', fontSize: 13 }} numberOfLines={1}>{job.title}</Text>
+                      <Text style={{ color: C.muted, fontSize: 12 }}>{formatPay(job.pay_amount, job.pay_unit)}</Text>
+                    </View>
+                    <View style={{ flex: 1.8, flexDirection: 'row', alignItems: 'center', paddingRight: 6 }}>
+                      {job.vessel_type ? <Icon name={(vesselTypeLabel(job.vessel_type)?.icon ?? 'boat:other') as IconName} size={16} color={C.muted} style={{ marginRight: 6 }} /> : null}
+                      <Text style={{ color: C.text, fontSize: 13, flexShrink: 1 }} numberOfLines={1}>{job.vessel || '—'}</Text>
+                    </View>
+                    <Text style={{ flex: 1.3, color: C.text, fontSize: 13, paddingRight: 6 }} numberOfLines={1}>{job.location_name}</Text>
+                    <Text style={{ flex: 1, color: C.text, fontSize: 13 }}>{shortDate(job.start_at)}</Text>
+                    <Text style={{ flex: 0.9, color: job.filled >= job.spots ? C.green : C.text, fontSize: 13, fontWeight: '700' }}>{job.filled}/{job.spots}</Text>
+                    <View style={{ flex: 0.9 }}>
+                      {view === 'active'
+                        ? (pend ? <View style={{ alignSelf: 'flex-start', backgroundColor: C.amber, borderRadius: 9, minWidth: 20, paddingHorizontal: 6, alignItems: 'center' }}><Text style={{ color: '#02142b', fontSize: 11, fontWeight: '800' }}>{pend}</Text></View> : <Text style={{ color: C.dim }}>0</Text>)
+                        : <Text style={{ color: C.muted, fontSize: 13 }}>{total}</Text>}
+                    </View>
+                    <View style={{ flex: 1.2 }}>
+                      {phase === 'active'
+                        ? <IconText icon="timer-sand" size={12} color={C.muted} iconColor={C.dim}>{formatCountdown(parseTs(job.expires_at) - now)}</IconText>
+                        : <Pill text={ph.text} color={ph.color} icon={ph.icon} />}
+                    </View>
+                  </TableRow>
+                );
+              })}
+            <Text style={{ color: C.dim, fontSize: 12, marginTop: 10 }}>
+              Prikazano {rows.length} od {list.length} · klik na naslov stupca = sortiranje · klik na oglas = kandidati
+            </Text>
+          </Screen>
+        </View>
+
+        {sel ? (() => {
+          const { job, phase } = sel;
+          const open = phase === 'active' || phase === 'deciding';
+          const apps = appsOf(job);
+          return (
+            <View style={{ width: 420, borderLeftWidth: 1, borderLeftColor: C.border, backgroundColor: C.card }}>
+              <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 40 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <Text style={{ color: C.text, fontSize: 17, fontWeight: '700', flex: 1, marginRight: 8 }}>{job.title}</Text>
+                  <Pressable onPress={() => setSelId(null)} hitSlop={10}><Icon name="close" size={22} color={C.muted} /></Pressable>
+                </View>
+                <View style={{ marginTop: 8, gap: 3 }}>
+                  {job.vessel ? <IconText icon={(vesselTypeLabel(job.vessel_type)?.icon ?? 'boat:other') as IconName} size={12}>{job.vessel}</IconText> : null}
+                  <IconText icon="map-marker-outline" size={12}>{job.location_name}</IconText>
+                  <IconText icon="calendar-month-outline" size={12}>{formatRange(job.start_at, job.end_at)}</IconText>
+                  <IconText icon="cash" size={12}>{formatPay(job.pay_amount, job.pay_unit)} · angažirano {job.filled}/{job.spots}</IconText>
+                </View>
+                <View style={{ marginTop: 8 }}><Pill text={PHASE[phase].text} color={PHASE[phase].color} icon={PHASE[phase].icon} /></View>
+                {phase === 'deciding' ? (
+                  <Text style={{ color: C.amberLight, fontSize: 12, marginTop: 6 }}>Rok za prijave je istekao. Kandidata možete prihvatiti sve do polaska.</Text>
+                ) : null}
+                <Text style={{ color: C.dim, fontSize: 11, fontWeight: '700', letterSpacing: 0.5, marginTop: 16, marginBottom: 8 }}>
+                  {view === 'active' ? `KANDIDATI (${apps.length})` : 'ANGAŽIRANA POSADA'}
+                </Text>
+                {apps.length === 0
+                  ? <Text style={{ color: C.dim, fontSize: 12 }}>{open ? 'Čekamo prve kandidate… stižu automatski.' : 'Nije bilo prijava.'}</Text>
+                  : apps.map((a) => renderApplicant(a, open))}
+                <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
+                  {open ? <Btn title="Završi oglas" icon="flag-checkered" small variant="ghost" onPress={() => finish(job)} /> : null}
+                  {!open ? <Btn title="Objavi ponovno" icon="repeat" small variant={view === 'filled' ? 'ghost' : 'primary'} onPress={() => props.onRepost(job)} /> : null}
+                </View>
+              </ScrollView>
+            </View>
+          );
+        })() : null}
+        <ReportModal target={report} onClose={() => setReport(null)} />
+      </View>
+    );
+  }
+
   return (
     <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }}>
       <Title>Moji oglasi · {props.companyName}</Title>
-      <SegmentTabs
-        options={[
-          { value: 'active', label: 'Aktivni', icon: 'access-point', count: active.length },
-          { value: 'filled', label: 'Popunjeni', icon: 'anchor', count: filledJobs.length },
-          { value: 'archive', label: 'Arhiva', icon: 'treasure-chest-outline', count: archive.length },
-        ]}
-        value={view}
-        onChange={setView}
-      />
+      {segTabs}
 
       {loading ? <Empty text="Učitavanje…" />
         : list.length === 0 ? (
@@ -197,55 +399,7 @@ export default function MyJobsScreen(props: {
                     </Text>
                     {apps.length === 0
                       ? <Text style={{ color: C.dim, fontSize: 12 }}>{open ? 'Čekamo prve kandidate… stižu automatski.' : 'Nije bilo prijava.'}</Text>
-                      : apps.map((a) => {
-                          const wp = one(a.profiles?.worker_profiles);
-                          const dim = a.status === 'rejected' || a.status === 'cancelled' || a.status === 'closed' || a.status === 'quit';
-                          return (
-                            <View key={a.id} style={{
-                              backgroundColor: C.bg, borderColor: C.border, borderWidth: 1, borderRadius: 12,
-                              padding: 10, marginBottom: 6, opacity: dim ? 0.5 : 1,
-                            }}>
-                              <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-                                <Text style={{ color: C.text, fontWeight: '800' }}>{a.profiles?.full_name || 'Kandidat'}</Text>
-                                {wp?.verified ? <VerifiedBadge small /> : null}
-                              </View>
-                              <Text style={{ color: C.muted, fontSize: 12 }}>
-                                {wp?.title || 'Profil nije ispunjen'}
-                                {wp?.experience_years != null ? ` · ${wp.experience_years} god. iskustva` : ''}
-                                {wp?.rating ? ` · ★ ${wp.rating}` : ''}
-                              </Text>
-                              {wp?.languages ? <IconText icon="translate" iconColor={C.dim} color={C.dim} size={12}>{wp.languages}</IconText> : null}
-                              {wp?.quit_count ? (
-                                <IconText icon="alert-outline" iconColor={C.amberLight} color={C.amberLight} size={12} bold>
-                                  Odustao od prihvaćenog posla: {wp.quit_count}×
-                                </IconText>
-                              ) : null}
-                              {wp?.cv_path && !dim ? (
-                                <Btn
-                                  title="Otvori CV" icon="file-document-outline" small variant="ghost" style={{ alignSelf: 'flex-start', marginTop: 6 }}
-                                  onPress={() => openStored('cv', wp.cv_path as string).catch((e) => Alert.alert('CV nije dostupan', errorText(e)))}
-                                />
-                              ) : null}
-                              {a.status === 'pending' && open ? (
-                                <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 8, gap: 8 }}>
-                                  <Btn title="Odbij" small variant="ghost" onPress={() => decide(a.id, false)} disabled={busy === a.id} />
-                                  <Btn title="Prihvati" icon="check" small variant="green" onPress={() => decide(a.id, true)} loading={busy === a.id} />
-                                </View>
-                              ) : (
-                                <Text style={{ marginTop: 4, fontSize: 12, fontWeight: '800', color: a.status === 'accepted' ? C.green : C.dim }}>
-                                  {APP_STATUS[a.status] ?? a.status}
-                                </Text>
-                              )}
-                              {a.status === 'accepted' ? <ContactBox applicationId={a.id} label="KONTAKT KANDIDATA" /> : null}
-                              <Pressable
-                                onPress={() => setReport({ userId: a.worker_id, label: `Kandidat: ${a.profiles?.full_name ?? ''}` })}
-                                hitSlop={8} style={{ marginTop: 6, alignSelf: 'flex-end' }}
-                              >
-                                <IconText icon="flag-outline" iconColor={C.dim} color={C.dim} size={11}>Prijavi korisnika</IconText>
-                              </Pressable>
-                            </View>
-                          );
-                        })}
+                      : apps.map((a) => renderApplicant(a, open))}
                   </View>
                 ) : null}
 

@@ -4,6 +4,7 @@ import { loadFonts, Text } from './src/ui';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/auth';
+import { ProfileMenu, useWideWeb } from './src/webui';
 import { Btn, ToastProvider } from './src/components';
 import { WebDialogHost } from './src/alert';
 import { APK_URL } from './src/config';
@@ -79,6 +80,7 @@ function UpdateOverlay() {
 function Header() {
   const { profile } = useAuth();
   const [statsOpen, setStatsOpen] = useState(false);
+  const wide = useWideWeb();   // web na računalu: profil (odjava, privatnost) gore desno
   if (!profile) return null;
   const isWorker = profile.role === 'worker';
   const canStats = profile.role === 'admin' || profile.can_view_stats;
@@ -98,9 +100,11 @@ function Header() {
             <Icon name="chart-bar" size={18} color={C.sky} />
           </Pressable>
         ) : null}
-        <Text style={{ color: isWorker ? C.sky : C.amberLight, fontSize: 11, fontWeight: '800' }}>
-          {isWorker ? 'POSADA' : profile.role === 'admin' ? 'ADMIN' : 'POSLODAVAC'}
-        </Text>
+        {wide && !isWorker ? <ProfileMenu /> : (
+          <Text style={{ color: isWorker ? C.sky : C.amberLight, fontSize: 11, fontWeight: '800' }}>
+            {isWorker ? 'POSADA' : profile.role === 'admin' ? 'ADMIN' : 'POSLODAVAC'}
+          </Text>
+        )}
       </View>
       {canStats ? <StatsModal visible={statsOpen} onClose={() => setStatsOpen(false)} /> : null}
     </View>

@@ -65,7 +65,7 @@ function placeFrom(r: RepostData): { place: string; gps: { lat: number; lng: num
   return { place: 'Split', gps: null, detail: r.location_name };
 }
 
-export default function PostJobScreen(props: { companyId: string; onPosted: () => void; prefill?: RepostData | null }) {
+export default function PostJobScreen(props: { companyId: string; onPosted: () => void; prefill?: RepostData | null; vesselId?: string | null }) {
   const pre = props.prefill ?? null;
   const prePlace = pre ? placeFrom(pre) : null;
   const preStart = pre ? new Date(parseTs(pre.start_at)) : null;
@@ -119,7 +119,9 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
     loadVessels(props.companyId).then((list) => {
       setFleet(list);
       const keep = pre?.vessel_id && list.some((v) => v.id === pre.vessel_id);
-      if (!pre && list.length) pickVessel(list[0]);           // novi oglas: prvo plovilo iz flote
+      const chosen = props.vesselId ? list.find((v) => v.id === props.vesselId) : undefined;
+      if (!pre && chosen) pickVessel(chosen);                  // "+ Oglas" za određeno plovilo (tablica flote na webu)
+      else if (!pre && list.length) pickVessel(list[0]);      // novi oglas: prvo plovilo iz flote
       else if (pre && !keep) setVesselId(MANUAL);              // plovilo u međuvremenu obrisano
     });
     supabase.from('company_contacts').select('id, label, phone, is_main').eq('company_id', props.companyId)

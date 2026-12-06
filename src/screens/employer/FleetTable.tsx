@@ -1,0 +1,141 @@
+// FLOTA KAO TABLICA (samo web na računalu): pretraga, filtri, sortiranje.
+// Za tvrtke s puno plovila (40+). Na mobitelu ostaje popis kartica (FleetScreen).
+import React, { useEffect, useMemo, useState } from 'react';
+import { Pressable, View } from 'react-native';
+import { Text } from '../../ui';
+import { Btn } from '../../components';
+import { supabase } from '../../supabase';
+import { C } from '../../theme';
+import { Icon, IconName } from '../../icons';
+import { cabinLabel, foodLabel, VESSEL_TYPES, vesselTypeLabel } from '../../vessel';
+import { FilterSelect, inRange, Pill, RangeInput, SearchBox, Sort, sortBy, StatTile, TableHead, TableRow } from '../../webui';
+import type { Vessel } from './FleetScreen';
+
+type Key = 'name' | 'type' | 'marina' | 'length' | 'guests' | 'jobs';
+const ALL = '__all';
+
+export default function FleetTable(props: {
+  companyId: string; vessels: Vessel[]; onEdit: (v: Vessel) => void; onNew: () => void; onPostFor?: (vesselId: string) => void;
+}) {
+  const [q, setQ] = useState('');
+  const [type, setType] = useState<string>(ALL);
+  const [marina, setMarina] = useState<string>(ALL);
+  const [gFrom, setGFrom] = useState(''); const [gTo, setGTo] = useState('');
+  const [lFrom, setLFrom] = useState(''); const [lTo, setLTo] = useState('');
+  const [sort, setSort] = useState<Sort<Key>>({ key: 'name', asc: true });
+  const [activeJobs, setActiveJobs] = useState<Record<string, number>>({});
+
+  // broj aktivnih oglasa po plovilu
+  useEffect(() => {
+    supabase.from('jobs').select('vessel_id').eq('company_id', props.companyId).eq('status', 'active')
+      .then(({ data }) => {
+        const m: Record<string, number> = {};
+        ((data ?? []) as { vessel_id: string | null }[]).forEach((j) => { if (j.vessel_id) m[j.vessel_id] = (m[j.vessel_id] ?? 0) + 1; });
+        setActiveJobs(m);
+      });
+  }, [props.companyId, props.vessels]);
+
+  const v = props.vessels;
+  const typeCounts = useMemo(() => {
+    const m = new Map<string, number>();
+    v.forEach((x) => m.set(x.vessel_type, (m.get(x.vessel_type) ?? 0) + 1));
+    return m;
+  }, [v]);
+  const marinas = useMemo(() => Array.from(new Set(v.map((x) => x.home_marina.trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'hr')), [v]);
+
+  const list = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    const f = v.filter((x) =>
+      (type === ALL || x.vessel_type === type) &&
+      (marina === ALL || x.home_marina.trim() === marina) &&
+      inRange(x.guests, gFrom, gTo) && inRange(x.length_m == null ? null : Number(x.length_m), lFrom, lTo) &&
+      (!t || x.name.toLowerCase().includes(t) || x.home_marina.toLowerCase().includes(t)));
+    const get: Record<Key, (x: Vessel) => string | number | null> = {
+      name: (x) => x.name, type: (x) => vesselTypeLabel(x.vessel_type)?.label ?? '', marina: (x) => x.home_marina || null,
+      length: (x) => (x.length_m == null ? null : Number(x.length_m)), guests: (x) => x.guests, jobs: (x) => activeJobs[x.id] ?? 0,
+    };
+    return sortBy(f, get[sort.key], sort.asc);
+  }, [v, q, type, marina, gFrom, gTo, lFrom, lTo, sort, activeJobs]);
+
+  const filtered = list.length !== v.length;
+  const reset = () => { setQ(''); setType(ALL); setMarina(ALL); setGFrom(''); setGTo(''); setLFrom(''); setLTo(''); };
+  const top = Array.from(typeCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 2);
+
+  const COLS: { key: Key | null; label: string; flex: number }[] = [
+    { key: 'name', label: 'PLOVILO', flex: 2.2 }, { key: 'type', label: 'VRSTA', flex: 1.1 }, { key: 'marina', label: 'MATIČNA MARINA', flex: 1.6 },
+    { key: 'length', label: 'DULJINA', flex: 0.8 }, { key: 'guests', label: 'GOSTI / KABINE', flex: 1 }, { key: null, label: 'UVJETI ZA POSADU', flex: 2.2 },
+    { key: 'jobs', label: 'OGLASI', flex: 0.9 }, { key: null, label: 'RADNJE', flex: 1.2 },
+  ];
+
+  return (
+    <View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Icon name="sail-boat" size={22} color={C.sky} style={{ marginRight: 8 }} />
+          <Text style={{ color: C.text, fontWeight: '900', fontSize: 16 }}>Moja flota</Text>
+        </View>
+        <Btn title="Dodaj plovilo" icon="plus" small onPress={props.onNew} />
+      </View>
+
+      <View style={{ flexDirection: 'row', gap: 10, marginBottom: 14 }}>
+        <StatTile icon="sail-boat" label="Ukupno plovila" value={v.length} />
+        {top.map(([t, n]) => {
+          const vt = vesselTypeLabel(t);
+          return <StatTile key={t} icon={(vt?.icon ?? 'boat:other') as IconName} label={vt?.label ?? 'Ostalo'} value={n} />;
+        })}
+        <StatTile icon="map-marker-outline" label="Marine" value={marinas.length} />
+      </View>
+
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 10, marginBottom: 10 }}>
+        <SearchBox value={q} onChange={setQ} placeholder="Traži po nazivu, modelu ili marini…" />
+        <FilterSelect label="VRSTA" value={type} onChange={setType} width={160}
+          options={[{ value: ALL, label: 'Sve vrste' }, ...VESSEL_TYPES.filter((t) => typeCounts.has(t.value)).map((t) => ({ value: t.value as string, label: `${t.label} (${typeCounts.get(t.value)})` }))]} />
+        <FilterSelect label="MATIČNA MARINA" value={marina} onChange={setMarina} width={170}
+          options={[{ value: ALL, label: 'Sve marine' }, ...marinas.map((m) => ({ value: m, label: m }))]} />
+        <RangeInput label="GOSTI" from={gFrom} to={gTo} onFrom={setGFrom} onTo={setGTo} />
+        <RangeInput label="DULJINA (m)" from={lFrom} to={lTo} onFrom={setLFrom} onTo={setLTo} />
+        {filtered ? <Btn title="Poništi filtre" icon="filter-off-outline" small variant="ghost" onPress={reset} /> : null}
+      </View>
+
+      <TableHead cols={COLS} sort={sort} onSort={setSort} />
+      {list.length === 0 ? (
+        <Text style={{ color: C.dim, textAlign: 'center', marginTop: 30 }}>{v.length ? 'Nijedno plovilo ne odgovara filtrima.' : 'Još nema plovila. Kliknite „Dodaj plovilo".'}</Text>
+      ) : list.map((x) => {
+        const vt = vesselTypeLabel(x.vessel_type);
+        const n = activeJobs[x.id] ?? 0;
+        const cond = [cabinLabel(x.crew_cabin), foodLabel(x.food, x.food_allowance)].filter(Boolean).join(' · ');
+        return (
+          <TableRow key={x.id} onPress={() => props.onEdit(x)}>
+            <View style={{ flex: 2.2, flexDirection: 'row', alignItems: 'center', paddingRight: 6 }}>
+              <Icon name={(vt?.icon ?? 'boat:other') as IconName} size={18} color={C.sky} style={{ marginRight: 8 }} />
+              <Text style={{ color: C.text, fontWeight: '700', fontSize: 13, flexShrink: 1 }} numberOfLines={1}>{x.name}</Text>
+            </View>
+            <Text style={{ flex: 1.1, color: C.muted, fontSize: 12 }}>{vt?.label ?? '—'}</Text>
+            <Text style={{ flex: 1.6, color: C.text, fontSize: 13, paddingRight: 6 }} numberOfLines={1}>{x.home_marina || '—'}</Text>
+            <Text style={{ flex: 0.8, color: C.text, fontSize: 13 }}>{x.length_m ? `${String(Number(x.length_m)).replace('.', ',')} m` : '—'}</Text>
+            <Text style={{ flex: 1, color: C.text, fontSize: 13 }}>{x.guests ?? '—'} / {x.cabins ?? '—'}</Text>
+            <Text style={{ flex: 2.2, color: C.muted, fontSize: 12, paddingRight: 6 }} numberOfLines={2}>{cond || '—'}</Text>
+            <View style={{ flex: 0.9 }}>{n ? <Pill text={`${n} ${n === 1 ? 'aktivan' : 'aktivna'}`} color={C.sky} /> : <Text style={{ color: C.dim }}>—</Text>}</View>
+            <View style={{ flex: 1.2, flexDirection: 'row', alignItems: 'center' }}>
+              <Pressable onPress={() => props.onEdit(x)} hitSlop={4}
+                style={({ pressed }) => ({ width: 32, height: 32, borderRadius: 8, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+                <Icon name="pencil-outline" size={16} color={C.muted} />
+              </Pressable>
+              {props.onPostFor ? (
+                <Pressable onPress={() => props.onPostFor!(x.id)} hitSlop={4}
+                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', height: 32, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(245,158,11,0.5)', paddingHorizontal: 9, marginLeft: 6, opacity: pressed ? 0.6 : 1 })}>
+                  <Icon name="plus" size={14} color={C.amberLight} style={{ marginRight: 3 }} />
+                  <Text style={{ color: C.amberLight, fontSize: 12, fontWeight: '700' }}>Oglas</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          </TableRow>
+        );
+      })}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 }}>
+        <Text style={{ color: C.dim, fontSize: 12 }}>Prikazano {list.length} od {v.length} {v.length === 1 ? 'plovila' : 'plovila'}</Text>
+        <Text style={{ color: C.dim, fontSize: 12 }}>Klik na naslov stupca = sortiranje · klik na red = uređivanje</Text>
+      </View>
+    </View>
+  );
+}

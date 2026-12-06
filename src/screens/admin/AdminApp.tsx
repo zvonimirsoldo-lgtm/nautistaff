@@ -14,6 +14,7 @@ import { useAuth } from '../../auth';
 import { errorText } from '../../utils';
 import { IconText } from '../../icons';
 import UsersScreen from './UsersScreen';
+import { useWideWeb } from '../../webui';
 
 type Tab = 'certs' | 'companies' | 'reports' | 'users';
 
@@ -38,6 +39,7 @@ export default function AdminApp() {
   const { profile } = useAuth();
   const [refreshing, setRefreshing] = useState(false);
   const toast = useToast();
+  const wide = useWideWeb();
 
   const load = useCallback(async () => {
     const [c, co, rp] = await Promise.all([
@@ -149,14 +151,19 @@ export default function AdminApp() {
             ))}
           </>
         )}
-        {profile ? (
+        {/* na računalu su privatnost i odjava u profilu gore desno */}
+        {!wide ? (
           <>
-            <Title>Privatnost i račun</Title>
-            <PrivacySection userId={profile.id} role="admin" />
+            {profile ? (
+              <>
+                <Title>Privatnost i račun</Title>
+                <PrivacySection userId={profile.id} role="admin" />
+              </>
+            ) : null}
+            <Btn title="Odjava" variant="ghost" onPress={logout} style={{ marginTop: 24 }} />
+            <Text style={{ color: C.dim, fontSize: 10, textAlign: 'center', marginTop: 12 }}>Verzija aplikacije: {versionLabel()}</Text>
           </>
         ) : null}
-        <Btn title="Odjava" variant="ghost" onPress={logout} style={{ marginTop: 24 }} />
-        <Text style={{ color: C.dim, fontSize: 10, textAlign: 'center', marginTop: 12 }}>Verzija aplikacije: {versionLabel()}</Text>
       </Screen>
       )}
       <TabBar

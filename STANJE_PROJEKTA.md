@@ -219,3 +219,22 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
   brojke, prozor za blokiranje/brisanje s upisom emaila i razloga). AdminApp: tab Korisnici (na webu zadani). App.tsx MainFrame:
   admin na webu maxWidth 1400. OTA + web, bez APK-a.
 - Lokalni pregled UI-ja: /tmp/rnprev (esbuild + vlastiti react-native shim), screenshotovi wide/drawer/del/mob.
+- v2.18b: TabBar značka broja uz ikonu (na webu je 'lebdjela' daleko desno od ikone).
+- 06.12.: iPhone posada preko weba – korisnik NE želi rješavati sada (riješit će App Store). Prijedlog: profil gore desno na webu (široki ekran) s izbornikom Privatnost i račun + Odjava, maknuti s dna tabova na PC-u (admin + poslodavac). Čeka odluku: mock ili odmah izrada.
+- 06.12. 13:44: profil gore desno ide ZAJEDNO s peglanjem weba – korisnik prvo sastavlja prijedloge. Ne raditi do tada.
+- 06.12. 13:52 PEGLANJE WEBA – popis (korisnik još skuplja, NE raditi dok ne kaže):
+  (a) profil gore desno (Privatnost i račun + Odjava) za ADMINA i POSLODAVCA na webu; maknuti s dna tabova na PC-u.
+  (b) POSLODAVAC na webu: filtriranje i pregled OGLASA i PLOVILA (scenarij 40+ plovila) – tablice, pretraga, filtri.
+  (c) Mobilna aplikacija se NE mijenja (sve samo za široki web ekran).
+- 06.12. 14:00: vizualni prijedlog web poslodavca poslan (/home/claude/adminwork/mock2.py -> web_poslodavac_prijedlog.png): profil izbornik, Flota tablica (brojke, pretraga, vrste s brojem, marina, gosti, duljina, sortiranje, +Oglas po plovilu), Oglasi tablica (Aktivni/Popunjeni/Arhiva, filtri plovilo/zanimanje/mjesto/razdoblje, kandidati u bočnoj ploči). Korisnik: filtre možemo kasnije izbaciti. Čeka ostatak popisa za peglanje.
+
+## v2.19 – WEB ZA POSLODAVCA + PROFIL GORE DESNO (06.12.2026, poslano, čeka test)
+- src/webui.tsx (NOVO): useWideWeb() (web && širina >= 820), ProfileMenu (inicijali -> izbornik: Privatnost i račun u prozoru, Odjava, verzija),
+  FilterSelect (padajući izbornik, measureInWindow), RangeInput, SearchBox, TableHead (sortiranje), TableRow, Pill, StatTile, sortBy, inRange.
+- App.tsx Header: na širokom webu (admin/poslodavac) ProfileMenu umjesto natpisa uloge. AdminApp + CompanyScreen: privatnost/odjava/verzija
+  na dnu samo kad NIJE široki web.
+- FleetTable.tsx (NOVO): tablica flote (brojke, pretraga, vrsta s brojem, marina, gosti od-do, duljina od-do, sortiranje, aktivni oglasi po plovilu,
+  Uredi, "+ Oglas" -> PostJobScreen prop vesselId preselektira plovilo).
+- MyJobsScreen: renderApplicant() izdvojen (isti na mobitelu i webu); na širokom webu tablica (filtri plovilo/zanimanje/mjesto/mjesec polaska,
+  sortiranje, arhiva po defaultu silazno) + bočna ploča s kandidatima (Prihvati/Odbij/CV/kontakt/prijava, Završi oglas / Objavi ponovno).
+- Mobilna aplikacija nepromijenjena. Bez APK-a, bez SQL-a. Pregled: /tmp/rnprev (build2.mjs, entry2.jsx, sb2.js mock).

@@ -12,6 +12,8 @@ import { PlaceField, PlacePickerModal } from '../../placePicker';
 import { C } from '../../theme';
 import { errorText } from '../../utils';
 import { IconText } from '../../icons';
+import { useWideWeb } from '../../webui';
+import FleetTable from './FleetTable';
 import {
   CREW_CABINS, CrewCabin, Food, FOODS, fleetLines, VESSEL_TYPES, vesselLine, vesselTypeLabel, VesselType,
 } from '../../vessel';
@@ -28,12 +30,29 @@ export async function loadVessels(companyId: string): Promise<Vessel[]> {
   return (data ?? []) as Vessel[];
 }
 
-export default function FleetScreen(props: { companyId: string; legacyFleet?: string }) {
+export default function FleetScreen(props: { companyId: string; legacyFleet?: string; onPostFor?: (vesselId: string) => void }) {
   const [vessels, setVessels] = useState<Vessel[]>([]);
   const [editing, setEditing] = useState<Vessel | 'new' | null>(null);
 
   const load = useCallback(async () => setVessels(await loadVessels(props.companyId)), [props.companyId]);
   useEffect(() => { load(); }, [load]);
+  const wide = useWideWeb();
+
+  // RAČUNALO (web): tablica s pretragom, filtrima i sortiranjem
+  if (wide) {
+    return (
+      <Screen>
+        <FleetTable companyId={props.companyId} vessels={vessels} onEdit={(v) => setEditing(v)} onNew={() => setEditing('new')} onPostFor={props.onPostFor} />
+        <VesselForm
+          visible={editing !== null}
+          vessel={editing === 'new' ? null : editing}
+          companyId={props.companyId}
+          onClose={() => setEditing(null)}
+          onSaved={() => { setEditing(null); load(); }}
+        />
+      </Screen>
+    );
+  }
 
   return (
     <Screen>
