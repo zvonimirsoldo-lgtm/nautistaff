@@ -11,6 +11,8 @@ import { useAuth } from './auth';
 import { logout } from './push';
 import { PrivacySection } from './privacy';
 import { versionLabel } from './updates';
+import { FeedbackModal } from './feedback';
+import { COPYRIGHT } from './legal';
 
 // web na računalu (široki prozor)
 export function useWideWeb(): boolean {
@@ -23,6 +25,7 @@ export function ProfileMenu() {
   const { profile, session } = useAuth();
   const [open, setOpen] = useState(false);
   const [privacy, setPrivacy] = useState(false);
+  const [feedback, setFeedback] = useState(false);
   if (!profile) return null;
   const name = profile.full_name || session?.user?.email || '';
   const initials = (profile.full_name || session?.user?.email || '?')
@@ -61,14 +64,16 @@ export function ProfileMenu() {
               </View>
             </View>
             <Item icon="shield-account-outline" text="Privatnost i račun" onPress={() => { setOpen(false); setPrivacy(true); }} />
+            {profile.role !== 'admin' ? <Item icon="message-alert-outline" text="Pošalji dojam / prijavi grešku" onPress={() => { setOpen(false); setFeedback(true); }} /> : null}
             <Item icon="logout" text="Odjava" onPress={() => { setOpen(false); logout(); }} />
             <Text style={{ color: C.dim, fontSize: 11, paddingHorizontal: 16, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.cardAlt }}>
-              Verzija aplikacije: {versionLabel()}
+              Verzija aplikacije: {versionLabel()}{'\n'}{COPYRIGHT}
             </Text>
           </Pressable>
         </Pressable>
       </Modal>
 
+      <FeedbackModal visible={feedback} onClose={() => setFeedback(false)} />
       <Modal visible={privacy} transparent animationType="fade" onRequestClose={() => setPrivacy(false)}>
         <View style={{ flex: 1, backgroundColor: 'rgba(2,6,23,0.75)', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
           <View style={{ width: '100%', maxWidth: 620, maxHeight: '90%', backgroundColor: C.bg, borderWidth: 1, borderColor: C.border, borderRadius: 16, overflow: 'hidden' }}>

@@ -104,11 +104,10 @@ function Header() {
           </Pressable>
         ) : null}
         {profile.role === 'employer' && !wide ? <CompanyBadge ownerId={profile.id} /> : null}
-        {wide && !isWorker ? <ProfileMenu /> : profile.role === 'employer' ? null : (
-          <Text style={{ color: isWorker ? C.sky : C.amberLight, fontSize: 11, fontWeight: '800' }}>
-            {isWorker ? 'POSADA' : 'ADMIN'}
-          </Text>
-        )}
+        {/* profil (privatnost, odjava): admin uvijek, poslodavac na računalu */}
+        {profile.role === 'admin' || (wide && !isWorker) ? <ProfileMenu /> : isWorker ? (
+          <Text style={{ color: C.sky, fontSize: 11, fontWeight: '800' }}>POSADA</Text>
+        ) : null}
       </View>
       {canStats ? <StatsModal visible={statsOpen} onClose={() => setStatsOpen(false)} /> : null}
     </View>

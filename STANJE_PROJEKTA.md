@@ -298,3 +298,38 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
   web: navigator.share ili kopiranje poruke. Tekst po ulozi + Android: https://nautistaff.com/android + Web: https://nautistaff.com.
 - config.ts: INVITE_ANDROID_URL, INVITE_WEB_URL. Kratki link /android = Cloudflare Redirect Rule (302) na trenutni APK
   (kod novog APK-a mijenja se samo odredište u Cloudflareu). Preporuka: držati vlastitu kopiju APK-a (npr. Google Drive) – Expo možda ne čuva buildove zauvijek.
+- 06.12. 20:11: v2.24 (Pozovi kolegu + Cloudflare /android redirect) radi, pushano.
+
+## 07.12.2026 – SKUPLJANJE PRIJEDLOGA (NE programirati dok korisnik ne kaže)
+- (1) ADMIN NA MOBITELU: "Privatnost i račun" + "Odjava" + verzija ponavljaju se na dnu sva 3 taba (Dokumenti, Tvrtke, Prijave)
+      -> premjestiti gore desno (kao ProfileMenu na webu; na mobitelu umjesto natpisa ADMIN). Korisnik još skuplja prijedloge.
+- Opaženo na screenshotu: novi korisnici (Goran Gelic / Tech unit verificiran, Lea lea@nautistaff.com / Charter Split čeka, OIB nije upisan · Hvar).
+- (2) Korisnik želi ići prema GOOGLE PLAY. Pitao: alat za crasheve (Sentry: free 5k događaja/mj, @sentry/react-native = NOVI APK -> spojiti s Play buildom;
+      Play Console ima i svoje izvješće o rušenjima) i mogućnost da korisnici prijave greške/prijedloge (NE postoji; prijedlog: "Pošalji dojam / prijavi grešku"
+      -> tablica feedback + admin tab, auto verzija/uređaj/uloga, OTA bez APK-a, ~1 sesija).
+      VAŽNO za Play: osobni račun (nakon 13.11.2023.) -> zatvoreno testiranje min. 12 testera 14 dana zaredom prije produkcije; organizacijski račun izuzet (treba tvrtka + D-U-N-S).
+      Pilot može poslužiti kao to zatvoreno testiranje (preporuka 15-20 testera).
+- (3) PRAVNI TEKSTOVI: Lea poslala prijedloge (Uvjeti, Politika, Ostalo). Poslao revidirane PRIJEDLOG txt (/home/claude/legal): čl. 9 autorska prava
+      (9.1-9.5, scraping, licencija korisničkog sadržaja), verifikacija poslodavca, prigovori 15 dana (čl. 12), ograničenje odgovornosti (namjera/krajnja nepažnja),
+      Politika: maknut sanitarni datum (aplikacija ga NE obrađuje), dodani flota/kontakti/admin zapisnik/podsjetnici; tipfeleri. [ROK] za admin zapisnik.
+      OTVORENO: brisanje neaktivnih računa nakon 24 mj. + e-mail 30 dana prije NIJE implementirano (treba pg_cron + e-mail) prije objave tog obećanja.
+      Savjet: žig (DZIV/EUIPO) za naziv/logo; ugovor Lea-Zvonimir o pravima na kod; AI-generirani kod -> zaštita samo uz ljudski kreativni doprinos.
+      Kad Lea/odvjetnik potvrde: prepisati u app/src/legal.ts + TERMS_VERSION (traži ponovno prihvaćanje).
+
+## v2.25 – DOJMOVI, BRISANJE NEAKTIVNIH, PRAVNI TEKSTOVI, ADMIN PROFIL (07.12.2026, poslano, čeka test)
+- Vlasnici (nositelji prava): Lea Gelić i Zvonimir Soldo (potvrdio korisnik). Lea ostaje pružateljica usluge / voditeljica obrade.
+- legal.ts: TERMS_VERSION 2026-12-07 (svi ponovno prihvaćaju), novi Uvjeti (čl. 9 autorska prava, 12 prigovori...), Politika (feedback, admin zapisnik 3 god.,
+  neaktivni 24 mj., Sentry + Google Play kao primatelji). RIGHTS_HOLDERS, COPYRIGHT '© 2026 NautiStaff Live. Sva prava pridržana.' (u profilu ispod verzije i u ProfileMenu).
+- public/: uvjeti.html, privatnost.html, brisanje-racuna.html, impressum.html (generirano iz legal.ts skriptom /tmp/legalgen/gen.mjs) -> nautistaff.com/privatnost itd. (za Google Play).
+- SQL 13: feedback (+RLS, max 10/dan), profiles.inactive_warned_at (+protect, touch_last_seen ga briše), inactive_accounts_due(), mark_inactive_warned(),
+  purge_old_admin_audit(), admin_audit action + 'auto_delete_inactive', pg_cron 'nautistaff-ciscenje-racuna' 03:15 UTC -> Edge ciscenje-racuna (x-cron-key iz Vaulta 'nautistaff_cron_key').
+- Edge ciscenje-racuna: CRON_KEY + BREVO_API_KEY tajne; upozorenje e-mailom (Brevo API) nakon 23 mj., brisanje 30 dana kasnije (datoteke + auth user + audit), dry_run.
+- feedback.tsx: FeedbackModal + FeedbackButton (profil posade, Tvrtka, ProfileMenu za ne-admine); admin: sekcija "Dojmovi i greške" u tabu Prijave (+badge).
+- Admin: ProfileMenu i na mobitelu (umjesto natpisa ADMIN); privatnost/odjava maknuti s dna tabova.
+
+## v1.1.0 – GOOGLE PLAY BUILD + SENTRY (07.12.2026, paket poslan; raditi NAKON v2.25)
+- app.config.js: version '1.1.0' (runtime 1.1.0 -> stari APK 1.0.0 više ne dobiva OTA), plugin '@sentry/react-native/expo'.
+- eas.json production: app-bundle (.aab), channel production, env SENTRY_DISABLE_AUTO_UPLOAD=true (bez upload source mapa).
+- src/sentry.ts (web no-op) + src/sentry.native.ts (init bez PII, tracesSampleRate 0, tag role); config.ts SENTRY_DSN (prazno = isključeno). Sentry regija EU.
+- Korisnik: npx expo install @sentry/react-native; eas build -p android --profile production; OTA za Play: eas update --channel production --environment production.
+- Play: osobni račun (Lea), zatvoreno testiranje 12+ testera 14 dana; tekstovi/Data safety u PLAY_TEKSTOVI_I_OBRASCI.txt; ikona 512 + feature graphic (/home/claude/play).

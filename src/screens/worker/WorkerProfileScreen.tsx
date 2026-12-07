@@ -14,6 +14,8 @@ import { versionLabel } from '../../updates';
 import { CATEGORIES, errorText } from '../../utils';
 import { IconText } from '../../icons';
 import InviteButton from '../../invite';
+import FeedbackButton from '../../feedback';
+import { COPYRIGHT } from '../../legal';
 
 export default function WorkerProfileScreen(props: { userId: string; refreshKey?: number; onLocationChanged?: () => void }) {
   const { profile, reloadProfile } = useAuth();
@@ -146,13 +148,14 @@ export default function WorkerProfileScreen(props: { userId: string; refreshKey?
       </Section>
 
       <InviteButton role="worker" />
+      <FeedbackButton />
 
       <Section icon="shield-lock-outline" title="Privatnost i račun" subtitle="Uvjeti, lokacija, privole, moji podaci, brisanje računa">
         <PrivacySection userId={props.userId} role="worker" onLocationChanged={props.onLocationChanged} />
       </Section>
 
       <Btn title="Odjava" variant="ghost" onPress={logout} style={{ marginTop: 24 }} />
-      <Text style={{ color: C.dim, fontSize: 10, textAlign: 'center', marginTop: 12 }}>Verzija aplikacije: {versionLabel()}</Text>
+      <Text style={{ color: C.dim, fontSize: 10, textAlign: 'center', marginTop: 12 }}>Verzija aplikacije: {versionLabel()}{'\n'}{COPYRIGHT}</Text>
     </Screen>
   );
 }

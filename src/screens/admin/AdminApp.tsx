@@ -5,18 +5,22 @@ import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
 import { Badge, Btn, Card, Empty, Screen, TabBar, Title, useToast } from '../../components';
 import { openStored } from '../../files';
-import { logout } from '../../push';
 import { C } from '../../theme';
-import { versionLabel } from '../../updates';
-import { PrivacySection } from '../../privacy';
 import { RegistryBox, RegistryInfo } from '../../registry';
-import { useAuth } from '../../auth';
 import { errorText } from '../../utils';
-import { IconText } from '../../icons';
+import { IconName, IconText } from '../../icons';
 import UsersScreen from './UsersScreen';
-import { useWideWeb } from '../../webui';
 
 type Tab = 'certs' | 'companies' | 'reports' | 'users';
+type Feedback = {
+  id: string; kind: 'bug' | 'idea' | 'other'; message: string; role: string; app_version: string; platform: string;
+  status: 'new' | 'done'; created_at: string; profiles: { full_name: string } | null;
+};
+const FB_KIND: Record<string, { label: string; color: string; icon: IconName }> = {
+  bug: { label: 'Greška', color: C.red, icon: 'bug-outline' },
+  idea: { label: 'Prijedlog', color: C.amberLight, icon: 'lightbulb-on-outline' },
+  other: { label: 'Ostalo', color: C.sky, icon: 'chat-outline' },
+};
 
 type PendingCert = {
   id: string; type: string; file_path: string; expires_on: string | null; doc_number: string | null; created_at: string;
@@ -36,32 +40,53 @@ export default function AdminApp() {
   const [certs, setCerts] = useState<PendingCert[]>([]);
   const [companies, setCompanies] = useState<PendingCompany[]>([]);
   const [reports, setReports] = useState<OpenReport[]>([]);
-  const { profile } = useAuth();
+  const [feedback, setFeedback] = useState<Feedback[]>([]);
+  const [showDone, setShowDone] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const toast = useToast();
-  const wide = useWideWeb();
 
   const load = useCallback(async () => {
-    const [c, co, rp] = await Promise.all([
+    const [c, co, rp, fb] = await Promise.all([
       supabase.from('certificates').select('id, type, file_path, expires_on, doc_number, created_at, profiles(full_name)')
         .eq('status', 'pending').order('created_at'),
       supabase.from('companies').select('id, name, oib, base, fleet, registry_ok, registry_name, registry_short_name, registry_mbs, registry_status, registry_address, registry_legal_form, registry_checked_at').eq('verified', false).order('created_at'),
       supabase.from('reports')
         .select('id, reason, details, created_at, job_id, reported_user_id, jobs(title, status), reporter:profiles!reports_reporter_id_fkey(full_name), reported:profiles!reports_reported_user_id_fkey(full_name)')
         .eq('status', 'open').order('created_at'),
+      supabase.from('feedback').select('id, kind, message, role, app_version, platform, status, created_at, profiles(full_name)')
+        .order('created_at', { ascending: false }).limit(200),
     ]);
+    setFeedback((fb.data ?? []) as unknown as Feedback[]);
     setReports((rp.data ?? []) as unknown as OpenReport[]);
     setCerts((c.data ?? []) as unknown as PendingCert[]);
     setCompanies((co.data ?? []) as PendingCompany[]);
   }, []);
 
   useEffect(() => { load(); }, [load]);
+  const newFeedback = feedback.filter((f) => f.status === 'new').length;
 
   async function decideCert(id: string, status: 'approved' | 'rejected') {
     const { error } = await supabase.from('certificates').update({ status }).eq('id', id);
     if (error) Alert.alert('Greška', errorText(error));
     else toast(status === 'approved' ? 'Odobreno – osoba dobiva oznaku Verificiran' : 'Odbijeno');
     load();
+  }
+
+  async function setFeedbackStatus(id: string, status: 'new' | 'done') {
+    const { error } = await supabase.from('feedback').update({ status }).eq('id', id);
+    if (error) Alert.alert('Greška', errorText(error));
+    load();
+  }
+
+  function deleteFeedback(id: string) {
+    Alert.alert('Obrisati poruku?', 'Poruka se trajno briše.', [
+      { text: 'Odustani', style: 'cancel' },
+      { text: 'Obriši', style: 'destructive', onPress: async () => {
+        const { error } = await supabase.from('feedback').delete().eq('id', id);
+        if (error) Alert.alert('Greška', errorText(error));
+        load();
+      } },
+    ]);
   }
 
   async function resolveReport(id: string) {
@@ -117,6 +142,35 @@ export default function AdminApp() {
                 </View>
               </Card>
             ))}
+
+            {/* DOJMOVI I GREŠKE od korisnika */}
+            <Title icon="message-alert-outline">Dojmovi i greške ({newFeedback} {newFeedback === 1 ? 'nova' : 'novih'})</Title>
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: -6, marginBottom: 6 }}>
+              <Btn title={showDone ? 'Sakrij riješene' : 'Prikaži i riješene'} small variant="ghost" onPress={() => setShowDone((v) => !v)} />
+            </View>
+            {feedback.filter((f) => showDone || f.status === 'new').length === 0 ? <Empty text="Nema novih poruka." /> : feedback
+              .filter((f) => showDone || f.status === 'new')
+              .map((f) => {
+                const k = FB_KIND[f.kind] ?? FB_KIND.other;
+                return (
+                  <Card key={f.id} style={[{ borderColor: f.status === 'new' ? 'rgba(56,189,248,0.45)' : C.border }, f.status === 'done' && { opacity: 0.6 }]}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <Badge text={k.label} color={k.color} icon={k.icon} />
+                      <Text style={{ color: C.dim, fontSize: 11 }}>{new Date(f.created_at).toLocaleString('hr-HR')}</Text>
+                    </View>
+                    <Text style={{ color: C.text, marginTop: 8, lineHeight: 20 }} selectable>{f.message}</Text>
+                    <Text style={{ color: C.dim, fontSize: 11, marginTop: 6 }}>
+                      {f.profiles?.full_name ?? '(obrisan račun)'} · {f.role === 'employer' ? 'poslodavac' : f.role === 'worker' ? 'posada' : f.role || '-'} · {f.platform} · {f.app_version}
+                    </Text>
+                    <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 10 }}>
+                      <Btn title="Obriši" small variant="ghost" onPress={() => deleteFeedback(f.id)} />
+                      {f.status === 'new'
+                        ? <Btn title="Riješeno" icon="check" small variant="green" onPress={() => setFeedbackStatus(f.id, 'done')} />
+                        : <Btn title="Vrati u nove" small variant="ghost" onPress={() => setFeedbackStatus(f.id, 'new')} />}
+                    </View>
+                  </Card>
+                );
+              })}
           </>
         ) : tab === 'certs' ? (
           <>
@@ -151,26 +205,14 @@ export default function AdminApp() {
             ))}
           </>
         )}
-        {/* na računalu su privatnost i odjava u profilu gore desno */}
-        {!wide ? (
-          <>
-            {profile ? (
-              <>
-                <Title>Privatnost i račun</Title>
-                <PrivacySection userId={profile.id} role="admin" />
-              </>
-            ) : null}
-            <Btn title="Odjava" variant="ghost" onPress={logout} style={{ marginTop: 24 }} />
-            <Text style={{ color: C.dim, fontSize: 10, textAlign: 'center', marginTop: 12 }}>Verzija aplikacije: {versionLabel()}</Text>
-          </>
-        ) : null}
+        {/* privatnost, odjava i verzija: profil gore desno (i na mobitelu) */}
       </Screen>
       )}
       <TabBar
         tabs={[
           { id: 'certs', label: 'Dokumenti', icon: 'certificate-outline', badge: certs.length },
           { id: 'companies', label: 'Tvrtke', icon: 'ship-wheel', badge: companies.length },
-          { id: 'reports', label: 'Prijave', icon: 'flag-outline', badge: reports.length },
+          { id: 'reports', label: 'Prijave', icon: 'flag-outline', badge: reports.length + newFeedback },
           { id: 'users', label: 'Korisnici', icon: 'account-group-outline' },
         ]}
         active={tab}

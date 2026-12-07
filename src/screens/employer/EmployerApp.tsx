@@ -19,6 +19,8 @@ import { fleetLines } from '../../vessel';
 import { HelmVerified } from '../../components';
 import { useWideWeb } from '../../webui';
 import InviteButton from '../../invite';
+import FeedbackButton from '../../feedback';
+import { COPYRIGHT } from '../../legal';
 
 type Company = RegistryInfo & { id: string; owner_id: string; name: string; fleet: string; base: string; verified: boolean; package: string; rating: number | null };
 type Tab = 'jobs' | 'post' | 'fleet' | 'company';
@@ -248,6 +250,7 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
 
       {/* Sudski registar: klik na ime tvrtke gore desno */}
       {!editing ? <InviteButton role="employer" /> : null}
+      {!editing ? <FeedbackButton /> : null}
 
       {/* na računalu su privatnost i odjava u profilu gore desno */}
       {!wide ? (
@@ -256,7 +259,7 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
           <PrivacySection userId={c.owner_id} role="employer" />
 
           <Btn title="Odjava" variant="ghost" onPress={logout} style={{ marginTop: 24 }} />
-          <Text style={{ color: C.dim, fontSize: 10, textAlign: 'center', marginTop: 12 }}>Verzija aplikacije: {versionLabel()}</Text>
+          <Text style={{ color: C.dim, fontSize: 10, textAlign: 'center', marginTop: 12 }}>Verzija aplikacije: {versionLabel()}{'\n'}{COPYRIGHT}</Text>
         </>
       ) : null}
     </Screen>
