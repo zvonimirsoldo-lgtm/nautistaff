@@ -6,6 +6,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/auth';
 import { ProfileMenu, useWideWeb } from './src/webui';
 import CompanyBadge from './src/companyBadge';
+import { initSentry, sentryRole } from './src/sentry';
 import { Btn, ToastProvider } from './src/components';
 import { WebDialogHost } from './src/alert';
 import { APK_URL } from './src/config';
@@ -21,6 +22,9 @@ import WorkerApp from './src/screens/worker/WorkerApp';
 import EmployerApp from './src/screens/employer/EmployerApp';
 import AdminApp from './src/screens/admin/AdminApp';
 import { Icon } from './src/icons';
+
+// hvatanje rušenja (samo aplikacija na mobitelu, verzija 1.1.0+)
+initSentry();
 
 export default function App() {
   // font Inter se učita prije prvog prikaza (najviše 2,5 s; ako ne uspije, ostaje sistemski font)
@@ -121,6 +125,7 @@ function Root() {
   useEffect(() => {
     if (profile?.id) registerForPush();
   }, [profile?.id]);
+  useEffect(() => { sentryRole(profile?.role); }, [profile?.role]);
 
   // STATISTIKA: bilježimo zadnje korištenje i verziju (pri otvaranju i povratku, najviše svakih 30 min)
   const lastTouch = useRef(0);

@@ -12,3 +12,7 @@ export const APK_URL = 'https://expo.dev/accounts/zvonimir11/projects/nautistaff
 // pa se kod novog APK-a mijenja samo odredište u Cloudflareu, ne aplikacija.
 export const INVITE_ANDROID_URL = 'https://nautistaff.com/android';
 export const INVITE_WEB_URL = 'https://nautistaff.com';
+
+// SENTRY (hvatanje rušenja, od verzije 1.1.0): DSN iz Sentry projekta (Settings -> Client Keys).
+// DSN je javni podatak (smije biti u aplikaciji). Prazno = isključeno.
+export const SENTRY_DSN = 'https://2fb4027610d07c014ea106b8cae9f736@o4512561813979136.ingest.de.sentry.io/4512561930698832';

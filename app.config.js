@@ -8,6 +8,9 @@ module.exports = ({ config }) => {
   return {
     ...config,
     name: 'NautiStaff Live',
+    // VERZIJA 1.1.0 = prva verzija za Google Play (dodan Sentry -> novi build).
+    // OTA nadogradnje stižu samo aplikacijama iste verzije.
+    version: '1.1.0',
     // IKONA (v2.11): sidro + natpis NautiStaff. Promjena ikone traži novi APK.
     icon: './assets/nautistaff-icon.png',
     android: {
@@ -41,6 +44,7 @@ module.exports = ({ config }) => {
     plugins: [
       ...(config.plugins || []),
       'expo-notifications',
+      '@sentry/react-native/expo',
       ['expo-location', { locationWhenInUsePermission: 'NautiStaff koristi lokaciju da vam pokaže ponude u blizini.' }],
     ],
   };
