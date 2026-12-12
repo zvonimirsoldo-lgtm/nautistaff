@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Image, Modal, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { KeyboardPad } from '../../keyboard';
 import { Text, TextInput } from '../../ui';
 import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
@@ -440,7 +441,7 @@ function ActionModal(props: {
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={props.onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+      <KeyboardPad style={{ flex: 1 }}>
         <View style={{ flex: 1, backgroundColor: 'rgba(2,6,23,0.75)', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
           <View style={{ width: '100%', maxWidth: 480, backgroundColor: C.card, borderWidth: 1, borderColor: del ? 'rgba(248,113,113,0.5)' : 'rgba(251,146,60,0.5)', borderRadius: 16, padding: 20 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -483,7 +484,7 @@ function ActionModal(props: {
             </View>
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardPad>
     </Modal>
   );
 }

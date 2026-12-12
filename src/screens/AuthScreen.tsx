@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, View, Image } from 'react-native';
+import { Platform, View, Image } from 'react-native';
 import { Text } from '../ui';
 import { Alert } from '../alert';
 import { supabase } from '../supabase';
@@ -51,15 +51,12 @@ export default function AuthScreen() {
 
   if (resetting) {
     return (
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ResetPasswordScreen initialEmail={email.trim()} onBack={() => setResetting(false)} />
-      </KeyboardAvoidingView>
+      <ResetPasswordScreen initialEmail={email.trim()} onBack={() => setResetting(false)} />
     );
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen>
+    <Screen>
         <View style={{ alignItems: 'center', marginTop: 30, marginBottom: 28 }}>
           <View style={{ width: 76, height: 76, borderRadius: 20, backgroundColor: '#0b1a33', borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' }}>
             <Image source={require('../../assets/header-logo.png')} style={{ width: 42, height: 52 }} resizeMode="contain" />
@@ -103,7 +100,6 @@ export default function AuthScreen() {
           </Text>
         ) : null}
       </Screen>
-    </KeyboardAvoidingView>
   );
 }
 

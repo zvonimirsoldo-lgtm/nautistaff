@@ -7,6 +7,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Icon, IconName } from './icons';
 import { conditionChips } from './vessel';
 import { Alert } from './alert';
+import { KeyboardScroll } from './keyboard';
 
 // objašnjenja oznaka (prikazuju se na dodir ⓘ)
 const CREW_VERIFIED_NOTICE =
@@ -198,10 +199,9 @@ export function Title(props: { children: React.ReactNode; icon?: IconName }) {
 // ---------- Ekran s povlačenjem za osvježavanje ----------
 export function Screen(props: { children: React.ReactNode; refreshing?: boolean; onRefresh?: () => void }) {
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: C.bg }}
+    <KeyboardScroll
+      outerStyle={{ backgroundColor: C.bg }}
       contentContainerStyle={{ padding: 14, paddingBottom: 40 }}
-      keyboardShouldPersistTaps="handled"
       refreshControl={props.onRefresh
         ? <RefreshControl refreshing={!!props.refreshing} onRefresh={props.onRefresh} tintColor={C.sky} />
         : undefined}
@@ -216,7 +216,7 @@ export function Screen(props: { children: React.ReactNode; refreshing?: boolean;
         </Pressable>
       ) : null}
       {props.children}
-    </ScrollView>
+    </KeyboardScroll>
   );
 }
 

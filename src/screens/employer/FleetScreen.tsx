@@ -2,7 +2,8 @@
 // Pri objavi oglasa odabere se plovilo, a njegovi podaci i uvjeti prepišu se u oglas
 // (u oglasu se mogu promijeniti samo za taj posao).
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardScroll } from '../../keyboard';
 import { Text } from '../../ui';
 import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
@@ -209,8 +210,7 @@ function VesselForm(props: {
   return (
     <Modal visible={props.visible} animationType="slide" onRequestClose={props.onClose}>
       {/* tipkovnica ne smije prekriti polje u koje se piše (npr. Napomena pri dnu) */}
-      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <ScrollView ref={scrollRef} contentContainerStyle={{ padding: 16, paddingBottom: 120, width: '100%', maxWidth: 720, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+      <KeyboardScroll scrollRef={scrollRef} outerStyle={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 120, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
           <Title>{v ? 'Uredi plovilo' : 'Novo plovilo'}</Title>
 
           <Text style={{ color: C.sky, fontSize: 12, fontWeight: '800', marginBottom: 8 }}>1. PLOVILO</Text>
@@ -257,8 +257,7 @@ function VesselForm(props: {
               <Btn title="Spremi u flotu" icon="content-save-outline" small onPress={save} loading={busy} />
             </View>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardScroll>
     </Modal>
   );
 }

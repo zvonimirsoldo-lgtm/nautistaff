@@ -333,3 +333,23 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
 - src/sentry.ts (web no-op) + src/sentry.native.ts (init bez PII, tracesSampleRate 0, tag role); config.ts SENTRY_DSN (prazno = isključeno). Sentry regija EU.
 - Korisnik: npx expo install @sentry/react-native; eas build -p android --profile production; OTA za Play: eas update --channel production --environment production.
 - Play: osobni račun (Lea), zatvoreno testiranje 12+ testera 14 dana; tekstovi/Data safety u PLAY_TEKSTOVI_I_OBRASCI.txt; ikona 512 + feature graphic (/home/claude/play).
+- 07.12. 18:57: v2.25 postavljena i pushana (ciscenje-racuna: korisnik testirao dry_run; ključ riješen). Sljedeće: v1.1.0 Google Play (Sentry, .aab, Play Console, zatvoreno testiranje).
+- 07.12. 18:58: ciscenje-racuna dry_run OK (ok True, prazni popisi, brevo_kljuc True).
+
+## GOOGLE PLAY – STATUS (09.–12.12.2026)
+- Play developer račun: OSOBNI, na zvonimir.soldo@gmail.com (identitet potvrđen 08.12.). Javni kontakt: lea@nautistaff.com.
+- Aplikacija kreirana: NautiStaff Live, hr.nautistaff.app, Free, zadani jezik hrvatski (engleski prijevod maknut).
+- Svi obrasci ispunjeni (privacy, sign-in details s 2 demo računa, ads NE, content rating, 18+, data safety, gov/fin/health NE, advertising ID NE, kategorija Business).
+  - Demo računi: zvonimir.soldo+playposada@gmail.com (Demo Posada, skiper) i zvonimir.soldo+playposlodavac@gmail.com (NautiStaff Demo Charter, verificiran; plovilo Lagoon 42 „Bella”; oglas „DEMO ne prijavljivati se!”). Lozinka je kod korisnika.
+  - Data safety: sve „Collected”, ništa „Shared”; delete account URL nautistaff.com/brisanje-racuna; djelomično brisanje = No.
+  - Store listing: tekstovi iz PLAY_TEKSTOVI_I_OBRASCI.txt; screenshotovi 1080x1920 (/home/claude/shots, „SAIL CROATIA” -> „DEMO SAIL”, naslov demo oglasa -> „Skiper za tjedni čarter”); AI oznaka: korisnik odlučuje (preporučeno označiti ikonu, feature grafiku i screenshotove 01/02/06).
+- Closed testing (Alpha): lista „Testeri” (15+ adresa), feedback lea@nautistaff.com, release 5 (1.1.0) poslan 09.12., ODOBREN 10.12.
+- Testerski link: https://play.google.com/apps/testing/hr.nautistaff.app (prvo „Become a tester”, stari APK deinstalirati).
+- Sljedeće: 12+ testera opt-in 14 dana zaredom -> Apply for production. Nakon toga Cloudflare /android -> Play stranica.
+- OTA za Play korisnike: eas update --channel production --environment production. Stari APK 1.0.0 više ne prima OTA.
+
+## v2.26 – TIPKOVNICA NE PREKRIVA POLJA (12.12.2026, poslano, čeka test)
+- Problem (Android 15+/edge-to-edge): tipkovnica prekriva lozinku na prijavi, polja plovila itd.
+- Novo src/keyboard.tsx: KeyboardScroll (ScrollView + donji razmak = koliko tipkovnica prekriva okvir, mjereno measureInWindow; nakon otvaranja odskrola do polja u fokusu) i KeyboardPad (za dijaloge).
+- Screen (components.tsx) koristi KeyboardScroll -> svi ekrani s obrascima. AuthScreen: maknut vanjski KeyboardAvoidingView. FleetScreen modal plovila: KeyboardScroll. feedback/report/privacy/UsersScreen: KeyboardAvoidingView -> KeyboardPad.
+- Samo OTA (production kanal), bez novog builda.

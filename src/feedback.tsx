@@ -1,7 +1,8 @@
 // "POŠALJI DOJAM / PRIJAVI GREŠKU": korisnik bira Greška / Prijedlog / Ostalo i napiše poruku.
 // Aplikacija sama doda verziju i vrstu uređaja; poruka stiže administratoru (kartica Prijave).
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardPad } from './keyboard';
 import { Text } from './ui';
 import { Alert } from './alert';
 import { supabase } from './supabase';
@@ -49,7 +50,7 @@ export function FeedbackModal(props: { visible: boolean; onClose: () => void }) 
 
   return (
     <Modal visible={props.visible} transparent animationType="fade" onRequestClose={props.onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+      <KeyboardPad style={{ flex: 1 }}>
         <View style={{ flex: 1, backgroundColor: 'rgba(2,6,23,0.75)', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
           <View style={{ width: '100%', maxWidth: 520, maxHeight: '92%', backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 16 }}>
             <ScrollView contentContainerStyle={{ padding: 18 }} keyboardShouldPersistTaps="handled">
@@ -82,7 +83,7 @@ export function FeedbackModal(props: { visible: boolean; onClose: () => void }) 
             </ScrollView>
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardPad>
     </Modal>
   );
 }
