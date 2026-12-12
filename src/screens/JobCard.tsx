@@ -48,6 +48,7 @@ export type FeedJob = {
 
 export default function JobCard(props: {
   job: FeedJob; now: number; applying: boolean; onApply: () => void; onReport?: () => void;
+  preview?: boolean; // admin pregled: bez gumba za prijavu
 }) {
   const j = props.job;
   const left = parseTs(j.expires_at) - props.now;
@@ -128,7 +129,12 @@ export default function JobCard(props: {
             Istječe za {shortCountdown(left)}
           </IconText>
         ) : <View />}
-        {st === 'pending' ? <IconText icon="send-check-outline" color={C.sky} bold>Prijava poslana</IconText>
+        {props.preview ? (
+            <Text style={{ color: j.job_status === 'active' ? C.green : C.dim, fontWeight: '700' }}>
+              {j.job_status === 'active' ? 'Aktivan' : j.job_status === 'filled' ? 'Popunjen' : 'Zatvoren'}
+            </Text>
+          )
+          : st === 'pending' ? <IconText icon="send-check-outline" color={C.sky} bold>Prijava poslana</IconText>
           : st === 'accepted' ? <IconText icon="check-circle-outline" iconColor={C.green} color={C.green} bold>Prihvaćeni ste!</IconText>
           : st === 'rejected' ? <Text style={{ color: C.dim, fontWeight: '600' }}>Nije odabrano</Text>
           : st === 'quit' ? <Text style={{ color: C.dim, fontWeight: '600' }}>Odustali ste</Text>

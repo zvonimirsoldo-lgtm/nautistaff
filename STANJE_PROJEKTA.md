@@ -359,3 +359,11 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
 - UsersScreen: stupac "ZADNJE AKTIVAN" (when(): "prije X min" / "danas HH:MM" / "jučer HH:MM" / "dd.mm. HH:MM"); lastActive = last_seen_at ?? last_sign_in_at; detalji: Zadnje aktivan, Verzija aplikacije, Zadnja prijava (lozinkom). Zaglavlje tablice paddingRight 8 (nije se preklapalo).
 - last_seen_at se bilježi pri otvaranju/povratku u aplikaciju, najviše svakih 30 min (App.tsx touch_last_seen) – ista mjera kao "Aktivni danas".
 - Ideja za kasnije (ne raditi bez dogovora): sortiranje/filtar "aktivni danas" u Korisnicima.
+
+## v2.28 – ADMIN: POGLEDAJ PRIJAVLJENI OGLAS (12.12.2026, poslano, čeka test)
+- AdminApp: na prijavi oglasa gumb "Pogledaj oglas" -> modal: razlog/komentar/prijavitelj, JobCard (preview), objavio (profil vlasnika tvrtke + tvrtka), vrijeme objave, popunjenost, rok; Ukloni oglas / Riješeno / Zatvori.
+  - podaci: jobs select('*, companies(name, verified, rating, registry_ok, profiles(full_name))') -> mapirano u FeedJob.
+- JobCard: novi prop preview (umjesto gumba "Prijavi se" prikazuje status Aktivan/Popunjen/Zatvoren).
+- Bez SQL-a, samo OTA (production) + web.
+- Primljeni dojam (Mirko Silić, 11.12.): kod uvećanih slova na mobitelu (postavke vida) prikaz je neuredan. Mogući popravak: maxFontSizeMultiplier u src/ui.tsx (Text/TextInput) – NE raditi bez dogovora.
+- Napomena: korisnik pita za „SAIL CROATIA” (njegova testna tvrtka s oznakom Verificiran) – savjetovano preimenovati ako nije stvarna tvrtka uz dopuštenje.
