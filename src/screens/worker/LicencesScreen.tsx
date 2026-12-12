@@ -7,7 +7,7 @@ import { Pressable, View } from 'react-native';
 import { Text } from '../../ui';
 import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
-import { Badge, Btn, Card, Chips, Empty, Field, Screen, Title, useToast, VerifiedBadge } from '../../components';
+import { Badge, Btn, Card, Chips, Empty, Field, Screen, Title, useToast, VerifiedBadge, BtnRow } from '../../components';
 import DatePickerModal from '../../datePicker';
 import { openStored, pickFile, uploadFile } from '../../files';
 import { C } from '../../theme';
@@ -172,10 +172,10 @@ export default function LicencesScreen(props: { userId: string }) {
           <Text style={{ color: C.dim, fontSize: 11, marginBottom: 10 }}>
             Zdravstvene dokumente (sanitarna iskaznica, liječnički pregled) aplikacija ne pohranjuje.
           </Text>
-          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
+          <BtnRow>
             <Btn title="Odustani" small variant="ghost" onPress={resetForm} disabled={busy} />
             <Btn title="Odaberi datoteku i pošalji" icon="paperclip" small onPress={upload} loading={busy} />
-          </View>
+          </BtnRow>
           <DatePickerModal
             visible={pickerOpen}
             value={expires}

@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, TextInputProps, View, ViewStyle } from 'react-native';
+import { ActivityIndicator, Image, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, TextInputProps, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { Text, TextInput } from './ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from './theme';
@@ -192,6 +192,25 @@ export function Title(props: { children: React.ReactNode; icon?: IconName }) {
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
       <Icon name={props.icon} size={22} color={C.sky} style={{ marginRight: 8, marginTop: 4 }} />
       <Text style={[s.title, { flexShrink: 1 }]}>{props.children}</Text>
+    </View>
+  );
+}
+
+// ---------- Uvećana slova (postavke vida) ----------
+// true samo kad je na mobitelu uključen veći font; kod normalne veličine sve ostaje kao prije
+export function useBigFont(): boolean {
+  const { fontScale } = useWindowDimensions();
+  return Platform.OS !== 'web' && fontScale > 1.15;
+}
+
+// Red gumba (npr. Odustani + Spremi). Normalno jedan do drugoga, desno;
+// kod uvećanih slova jedan ispod drugoga (glavni gumb gore) da ne izlaze iz okvira.
+export function BtnRow(props: { children: React.ReactNode; style?: ViewStyle }) {
+  const big = useBigFont();
+  return (
+    <View style={[{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }, props.style,
+      big ? { flexDirection: 'column-reverse', justifyContent: 'flex-start', alignItems: 'stretch' } : null]}>
+      {props.children}
     </View>
   );
 }

@@ -5,7 +5,7 @@ import { Text } from './ui';
 import { Alert } from './alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from './supabase';
-import { Btn, Field, Toggle, useToast } from './components';
+import { Btn, Field, Toggle, useToast, BtnRow } from './components';
 import { useAuth } from './auth';
 import { logout } from './push';
 import { C } from './theme';
@@ -143,10 +143,10 @@ function ChangePasswordModal(props: { visible: boolean; onClose: () => void }) {
           <IconText icon="key-outline" color={C.text} size={16} bold style={{ marginBottom: 12 }}>Promijeni lozinku</IconText>
           <Field label="Nova lozinka" value={p1} onChangeText={setP1} secureTextEntry placeholder="najmanje 6 znakova" />
           <Field label="Ponovite novu lozinku" value={p2} onChangeText={setP2} secureTextEntry />
-          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
+          <BtnRow>
             <Btn title="Odustani" small variant="ghost" onPress={props.onClose} />
             <Btn title="Spremi" small onPress={save} loading={busy} />
-          </View>
+          </BtnRow>
         </View>
       </KeyboardPad>
     </Modal>
@@ -154,6 +154,9 @@ function ChangePasswordModal(props: { visible: boolean; onClose: () => void }) {
 }
 
 // ---------- Okvir "Privatnost i račun" (u profilu posade, tvrtke i admina) ----------
+// promjena dozvole za lokaciju javlja se i ekranu s ponudama (izbornik gore desno nema izravnu vezu s njim)
+export const locationListeners = new Set<() => void>();
+
 export function PrivacySection(props: { userId: string; role: 'worker' | 'employer' | 'admin'; onLocationChanged?: () => void }) {
   const toast = useToast();
   const [doc, setDoc] = useState<'terms' | 'privacy' | null>(null);
@@ -180,6 +183,7 @@ export function PrivacySection(props: { userId: string; role: 'worker' | 'employ
     if (error) return Alert.alert('Greška', errorText(error));
     toast(v ? 'Lokacija uključena' : 'Lokacija isključena i spremljena lokacija obrisana');
     props.onLocationChanged?.();
+    locationListeners.forEach((f) => f());
   }
 
   function withdrawHealth() {

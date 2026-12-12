@@ -4,7 +4,7 @@ import { KeyboardPad } from './keyboard';
 import { Text } from './ui';
 import { Alert } from './alert';
 import { supabase } from './supabase';
-import { Btn, Chips, Field, useToast } from './components';
+import { Btn, Chips, Field, useToast, BtnRow } from './components';
 import { useAuth } from './auth';
 import { C } from './theme';
 import { errorText } from './utils';
@@ -54,10 +54,10 @@ export default function ReportModal(props: { target: ReportTarget; onClose: () =
           <Chips label="Razlog" options={REASONS.map((r) => ({ value: r, label: r }))} value={reason} onChange={setReason} />
           <Field label="Opis (neobavezno)" value={details} onChangeText={setDetails} multiline maxLength={1000}
                  style={{ minHeight: 70, textAlignVertical: 'top' }} placeholder="Što se dogodilo?" />
-          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
+          <BtnRow>
             <Btn title="Odustani" small variant="ghost" onPress={props.onClose} />
             <Btn title="Pošalji prijavu" small variant="danger" onPress={send} loading={busy} />
-          </View>
+          </BtnRow>
         </View>
       </KeyboardPad>
     </Modal>

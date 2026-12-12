@@ -4,12 +4,9 @@ import { IconName, IconText } from '../../icons';
 import { Text } from '../../ui';
 import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
-import { Btn, Card, Field, Screen, TabBar, Title, useToast } from '../../components';
+import { Btn, Card, Field, Screen, TabBar, Title, useToast, BtnRow } from '../../components';
 import { C } from '../../theme';
-import { versionLabel } from '../../updates';
 import { errorText } from '../../utils';
-import { logout } from '../../push';
-import { PrivacySection } from '../../privacy';
 import { RegistryCheck, RegistryInfo } from '../../registry';
 import CompanySetupScreen from './CompanySetupScreen';
 import MyJobsScreen from './MyJobsScreen';
@@ -17,10 +14,8 @@ import PostJobScreen, { RepostData } from './PostJobScreen';
 import FleetScreen, { loadVessels } from './FleetScreen';
 import { fleetLines } from '../../vessel';
 import { HelmVerified } from '../../components';
-import { useWideWeb } from '../../webui';
 import InviteButton from '../../invite';
 import FeedbackButton from '../../feedback';
-import { COPYRIGHT } from '../../legal';
 
 type Company = RegistryInfo & { id: string; owner_id: string; name: string; fleet: string; base: string; verified: boolean; package: string; rating: number | null };
 type Tab = 'jobs' | 'post' | 'fleet' | 'company';
@@ -122,7 +117,6 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
   const [fleetCount, setFleetCount] = useState(0);
   const [saving, setSaving] = useState(false);
   const toast = useToast();
-  const wide = useWideWeb();
 
   const loadContacts = useCallback(async () => {
     const { data } = await supabase.from('company_contacts').select('id, label, phone, is_main')
@@ -231,10 +225,10 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
 
           <IconText icon="bank-outline" size={11} bold style={{ marginTop: 6, marginBottom: 6 }}>OIB I SUDSKI REGISTAR</IconText>
           <RegistryCheck info={c} onChecked={props.onSaved} editable />
-          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
+          <BtnRow style={{ marginTop: 14 }}>
             <Btn title="Odustani" small variant="ghost" onPress={() => setEditing(false)} disabled={saving} />
             <Btn title="Spremi" icon="content-save-outline" small variant="green" onPress={save} loading={saving} />
-          </View>
+          </BtnRow>
         </Card>
       ) : (
         <Card>
@@ -252,16 +246,7 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
       {!editing ? <InviteButton role="employer" /> : null}
       {!editing ? <FeedbackButton /> : null}
 
-      {/* na računalu su privatnost i odjava u profilu gore desno */}
-      {!wide ? (
-        <>
-          <Title>Privatnost i račun</Title>
-          <PrivacySection userId={c.owner_id} role="employer" />
-
-          <Btn title="Odjava" variant="ghost" onPress={logout} style={{ marginTop: 24 }} />
-          <Text style={{ color: C.dim, fontSize: 10, textAlign: 'center', marginTop: 12 }}>Verzija aplikacije: {versionLabel()}{'\n'}{COPYRIGHT}</Text>
-        </>
-      ) : null}
+      {/* Privatnost i račun, Odjava i verzija: profil gore desno (krug s inicijalima) */}
     </Screen>
   );
 }

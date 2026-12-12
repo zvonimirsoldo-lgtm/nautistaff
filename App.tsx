@@ -87,17 +87,16 @@ function Header() {
   const [statsOpen, setStatsOpen] = useState(false);
   const wide = useWideWeb();   // web na računalu: profil (odjava, privatnost) gore desno
   if (!profile) return null;
-  const isWorker = profile.role === 'worker';
   const canStats = profile.role === 'admin' || profile.can_view_stats;
   return (
     <View style={{
       flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
       paddingHorizontal: 14, paddingVertical: 10, backgroundColor: '#0b1a33', borderBottomWidth: 1, borderBottomColor: C.border,
     }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1, marginRight: 8 }}>
         {/* znak: sidro sa signalom (isti kao ikona aplikacije) */}
         <Image source={require('./assets/header-logo.png')} style={{ width: 26, height: 32, marginRight: 8 }} resizeMode="contain" />
-        <Text style={{ color: C.text, fontWeight: '800', fontSize: 17 }}>NautiStaff <Text style={{ color: C.sky }}>Live</Text></Text>
+        <Text numberOfLines={1} style={{ color: C.text, fontWeight: '800', fontSize: 17, flexShrink: 1 }}>NautiStaff <Text style={{ color: C.sky }}>Live</Text></Text>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         {/* poslodavac: ime tvrtke + OIB, klik = podaci iz Sudskog registra */}
@@ -107,11 +106,9 @@ function Header() {
             <Icon name="chart-bar" size={18} color={C.sky} />
           </Pressable>
         ) : null}
-        {profile.role === 'employer' && !wide ? <CompanyBadge ownerId={profile.id} /> : null}
-        {/* profil (privatnost, odjava): admin uvijek, poslodavac na računalu */}
-        {profile.role === 'admin' || (wide && !isWorker) ? <ProfileMenu /> : isWorker ? (
-          <Text style={{ color: C.sky, fontSize: 11, fontWeight: '800' }}>POSADA</Text>
-        ) : null}
+        {profile.role === 'employer' && !wide ? <View style={{ marginRight: 8, flexShrink: 1 }}><CompanyBadge ownerId={profile.id} /></View> : null}
+        {/* profil gore desno za sve uloge: Privatnost i račun, dojmovi, Odjava, verzija */}
+        <ProfileMenu />
       </View>
       {canStats ? <StatsModal visible={statsOpen} onClose={() => setStatsOpen(false)} /> : null}
     </View>

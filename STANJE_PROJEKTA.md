@@ -374,3 +374,11 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
 - JobCard: gornji red flexWrap + rowGap, plaća flexGrow/textAlign right (prelazi u novi red umjesto preklapanja).
 - components.tsx: TabBar natpis numberOfLines 1 + adjustsFontSizeToFit (min 0.75); Badge tekst numberOfLines 1.
 - Kod normalne veličine slova izgled nepromijenjen (provjereno u pregledu).
+
+## v2.30 – PROFIL GORE DESNO ZA SVE + GUMBI KOD UVEĆANIH SLOVA (12.12.2026, poslano, čeka test)
+- Odobren prijedlog (adminwork/profil_gore_desno_prijedlog.png). App.tsx Header: ProfileMenu uvijek (sve uloge, i mobitel); natpis POSADA maknut; lijevi naslov flexShrink + numberOfLines 1.
+- companyBadge: na mobitelu bez OIB-a, maxWidth = max(80, min(125, width-270)). webui ProfileMenu: strelica samo na webu.
+- EmployerApp (Tvrtka) i WorkerProfileScreen: maknuti Privatnost i račun, Odjava, verzija (sve u izborniku gore desno).
+- privacy.tsx: locationListeners (Set) – PrivacySection ih pozove pri promjeni lokacije; WorkerApp se pretplati -> updateLocation.
+- components.tsx: useBigFont() (native && fontScale > 1.15) i BtnRow (normalno red desno; kod velikog fonta column-reverse, stretch). Primijenjeno: LicencesScreen, privacy (lozinka), report, EmployerApp (uredi tvrtku), FleetScreen (Spremi/Odustani/Obriši).
+- Korisnik traži: kod NORMALNE veličine fonta sve mora ostati kao prije.

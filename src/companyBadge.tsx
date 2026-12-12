@@ -3,7 +3,7 @@
 //   računalo (web) -> padajući prozor ispod oznake
 //   mobitel        -> donji prozor
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Modal, Pressable, ScrollView, View } from 'react-native';
+import { Image, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Text } from './ui';
 import { supabase } from './supabase';
 import { C } from './theme';
@@ -16,6 +16,9 @@ type Company = RegistryInfo & { id: string; name: string; verified: boolean };
 
 export default function CompanyBadge(props: { ownerId: string }) {
   const wide = useWideWeb();
+  const { width } = useWindowDimensions();
+  // na mobitelu oznaka ne smije potisnuti naziv aplikacije (uži ekrani -> uža oznaka)
+  const mobMax = Math.max(80, Math.min(125, width - 270));
   const [c, setC] = useState<Company | null>(null);
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ right: number; top: number } | null>(null);
@@ -62,12 +65,12 @@ export default function CompanyBadge(props: { ownerId: string }) {
       <Pressable ref={ref} onPress={show} accessibilityLabel="Podaci o tvrtki"
         style={{
           flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5,
-          borderColor: open ? C.amberLight : 'rgba(251,191,36,0.45)', backgroundColor: 'rgba(251,191,36,0.06)', maxWidth: wide ? 300 : 170,
+          borderColor: open ? C.amberLight : 'rgba(251,191,36,0.45)', backgroundColor: 'rgba(251,191,36,0.06)', maxWidth: wide ? 300 : mobMax,
         }}>
         {c.verified ? <Image source={require('../assets/helm.png')} style={{ width: 16, height: 16, marginRight: 7 }} /> : null}
         <View style={{ flexShrink: 1 }}>
           <Text style={{ color: C.text, fontWeight: '700', fontSize: wide ? 14 : 12 }} numberOfLines={1}>{c.name}</Text>
-          {c.oib ? <Text style={{ color: C.muted, fontSize: 10 }} numberOfLines={1}>OIB {c.oib}</Text> : null}
+          {c.oib && wide ? <Text style={{ color: C.muted, fontSize: 10 }} numberOfLines={1}>OIB {c.oib}</Text> : null}
         </View>
         {wide ? <Icon name={open ? 'chevron-up' : 'chevron-down'} size={16} color={C.muted} style={{ marginLeft: 6 }} /> : null}
       </Pressable>

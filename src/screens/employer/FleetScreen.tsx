@@ -7,7 +7,7 @@ import { KeyboardScroll } from '../../keyboard';
 import { Text } from '../../ui';
 import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
-import { Btn, Card, Chips, CondRow, Empty, Field, Screen, Title, useToast } from '../../components';
+import { Btn, Card, Chips, CondRow, Empty, Field, Screen, Title, useToast, BtnRow, useBigFont } from '../../components';
 import { PLACES } from '../../places';
 import { PlaceField, PlacePickerModal } from '../../placePicker';
 import { C } from '../../theme';
@@ -143,6 +143,7 @@ function VesselForm(props: {
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const scrollRef = useRef<ScrollView>(null);
+  const big = useBigFont();
 
   // napuni obrazac kad se otvori
   useEffect(() => {
@@ -250,12 +251,14 @@ function VesselForm(props: {
             Uvjeti se automatski prepišu u svaki oglas za ovo plovilo, a u oglasu ih možete promijeniti samo za taj posao.
           </Text>
 
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            {v ? <Btn title="Obriši" small variant="danger" onPress={remove} /> : <View />}
-            <View style={{ flexDirection: 'row', gap: 8 }}>
+          {/* kod uvećanih slova gumbi jedan ispod drugoga (Spremi gore, Obriši dolje) */}
+          <View style={big ? { gap: 8 } : { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            {!big ? (v ? <Btn title="Obriši" small variant="danger" onPress={remove} /> : <View />) : null}
+            <BtnRow>
               <Btn title="Odustani" small variant="ghost" onPress={props.onClose} disabled={busy} />
               <Btn title="Spremi u flotu" icon="content-save-outline" small onPress={save} loading={busy} />
-            </View>
+            </BtnRow>
+            {big && v ? <Btn title="Obriši" small variant="danger" onPress={remove} /> : null}
           </View>
       </KeyboardScroll>
     </Modal>

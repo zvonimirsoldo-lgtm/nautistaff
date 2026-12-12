@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { supabase } from '../../supabase';
 import { TabBar, useToast } from '../../components';
 import { getMyLocation, LatLng } from '../../location';
+import { locationListeners } from '../../privacy';
 import FeedScreen from './FeedScreen';
 import ApplicationsScreen from './ApplicationsScreen';
 import LicencesScreen from './LicencesScreen';
@@ -36,6 +37,11 @@ export default function WorkerApp(props: { userId: string }) {
   }, [props.userId]);
 
   useEffect(() => { updateLocation(); }, [updateLocation]);
+  // lokacija uključena/isključena u izborniku gore desno -> osvježi ponude
+  useEffect(() => {
+    locationListeners.add(updateLocation);
+    return () => { locationListeners.delete(updateLocation); };
+  }, [updateLocation]);
 
   // REAL-TIME: kad poslodavac odgovori na moju prijavu, javi odmah (na bilo kojem ekranu)
   useEffect(() => {

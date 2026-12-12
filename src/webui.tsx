@@ -49,7 +49,7 @@ export function ProfileMenu() {
     <>
       <Pressable onPress={() => setOpen(true)} style={{ flexDirection: 'row', alignItems: 'center' }} accessibilityLabel="Profil">
         <Avatar size={34} />
-        <Icon name="chevron-down" size={18} color={C.muted} style={{ marginLeft: 4 }} />
+        {Platform.OS === 'web' ? <Icon name="chevron-down" size={18} color={C.muted} style={{ marginLeft: 4 }} /> : null}
       </Pressable>
 
       <Modal visible={open} transparent animationType="none" onRequestClose={() => setOpen(false)}>
