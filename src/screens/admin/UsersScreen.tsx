@@ -19,6 +19,7 @@ export type AdminUser = {
   company_verified: boolean; registry_ok: boolean; worker_verified: boolean; quit_count: number;
   vessels: number; jobs_active: number; jobs_total: number; applications: number;
   certificates: number; certs_pending: number; reports_against: number;
+  last_seen_at?: string | null; app_version?: string | null;
 };
 
 type Filter = 'all' | 'worker' | 'employer' | 'pending' | 'nocompany' | 'unconfirmed' | 'blocked';
@@ -56,6 +57,22 @@ function day(iso: string | null): string {
   if (diff === 0) return 'danas';
   if (diff === 1) return 'jučer';
   return d.toLocaleDateString('hr-HR', { day: '2-digit', month: '2-digit', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' });
+}
+
+// zadnje korištenje aplikacije (bilježi se pri otvaranju, najviše svakih 30 min);
+// ako ga nema (stari računi), uzima se zadnja prijava
+const lastActive = (u: AdminUser) => u.last_seen_at ?? u.last_sign_in_at;
+
+// "prije 12 min", "danas 14:32", "jučer 09:10", "10.12. 18:05"
+function when(iso: string | null | undefined): string {
+  if (!iso) return 'nikad';
+  const d = new Date(iso);
+  const mins = Math.floor((Date.now() - d.getTime()) / 60000);
+  if (mins < 1) return 'upravo sada';
+  if (mins < 60) return `prije ${mins} min`;
+  const hm = d.toLocaleTimeString('hr-HR', { hour: '2-digit', minute: '2-digit' });
+  const dd = day(iso);
+  return `${dd} ${hm}`;
 }
 
 // ---------- male oznake ----------
@@ -221,11 +238,11 @@ export default function UsersScreen() {
   );
 
   // ---------- redovi ----------
-  const COLS = { user: 2.3, role: 1.1, company: 2, status: 1.5, reg: 0.9, last: 0.9, act: 1.1 };
+  const COLS = { user: 2.2, role: 1.1, company: 1.9, status: 1.5, reg: 0.9, last: 1.2, act: 1.1 };
   const tableHead = (
     <View style={{ flexDirection: 'row', paddingHorizontal: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.border }}>
-      {[['KORISNIK', COLS.user], ['ULOGA', COLS.role], ['TVRTKA / VERIFIKACIJA', COLS.company], ['STATUS', COLS.status], ['REGISTRIRAN', COLS.reg], ['ZADNJA PRIJAVA', COLS.last], ['RADNJE', COLS.act]].map(([t, f]) => (
-        <Text key={t as string} style={{ flex: f as number, color: C.dim, fontSize: 11, fontWeight: '600', letterSpacing: 0.4 }}>{t as string}</Text>
+      {[['KORISNIK', COLS.user], ['ULOGA', COLS.role], ['TVRTKA / VERIFIKACIJA', COLS.company], ['STATUS', COLS.status], ['REGISTRIRAN', COLS.reg], ['ZADNJE AKTIVAN', COLS.last], ['RADNJE', COLS.act]].map(([t, f]) => (
+        <Text key={t as string} style={{ flex: f as number, color: C.dim, fontSize: 11, fontWeight: '600', letterSpacing: 0.4, paddingRight: 8 }}>{t as string}</Text>
       ))}
     </View>
   );
@@ -254,7 +271,7 @@ export default function UsersScreen() {
         <View style={{ flex: COLS.company, paddingRight: 8 }}><CompanyCell u={u} /></View>
         <View style={{ flex: COLS.status }}><StatusPill u={u} /></View>
         <Text style={{ flex: COLS.reg, color: C.muted, fontSize: 12 }}>{day(u.created_at)}</Text>
-        <Text style={{ flex: COLS.last, color: C.muted, fontSize: 12 }}>{day(u.last_sign_in_at)}</Text>
+        <Text style={{ flex: COLS.last, color: C.muted, fontSize: 12 }}>{when(lastActive(u))}</Text>
         <View style={{ flex: COLS.act }}>{actions(u)}</View>
       </Pressable>
     );
@@ -274,7 +291,7 @@ export default function UsersScreen() {
         <StatusPill u={u} />
         {u.role === 'employer' || u.worker_verified ? <CompanyCell u={u} /> : null}
       </View>
-      <Text style={{ color: C.dim, fontSize: 11, marginTop: 6 }}>Registriran {day(u.created_at)} · zadnja prijava {day(u.last_sign_in_at)}</Text>
+      <Text style={{ color: C.dim, fontSize: 11, marginTop: 6 }}>Registriran {day(u.created_at)} · zadnje aktivan {when(lastActive(u))}</Text>
     </Pressable>
   );
 
@@ -395,7 +412,9 @@ function Detail(props: { u: AdminUser; wide: boolean; onClose: () => void; onVer
       <Row k="Prijave protiv korisnika" v={u.reports_against} color={u.reports_against ? C.red : undefined} />
       <Row k="Email potvrđen" v={u.email_confirmed ? 'da' : 'ne'} color={u.email_confirmed ? undefined : C.orange} />
       <Row k="Registriran" v={new Date(u.created_at).toLocaleString('hr-HR')} />
-      <Row k="Zadnja prijava" v={u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleString('hr-HR') : 'nikad'} />
+      <Row k="Zadnje aktivan" v={lastActive(u) ? `${when(lastActive(u))} (${new Date(lastActive(u)!).toLocaleString('hr-HR')})` : 'nikad'} />
+      {u.app_version ? <Row k="Verzija aplikacije" v={u.app_version} /> : null}
+      <Row k="Zadnja prijava (lozinkom)" v={u.last_sign_in_at ? new Date(u.last_sign_in_at).toLocaleString('hr-HR') : 'nikad'} />
 
       {act ? (
         <View style={{ gap: 9, marginTop: 22 }}>

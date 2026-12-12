@@ -353,3 +353,9 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
 - Novo src/keyboard.tsx: KeyboardScroll (ScrollView + donji razmak = koliko tipkovnica prekriva okvir, mjereno measureInWindow; nakon otvaranja odskrola do polja u fokusu) i KeyboardPad (za dijaloge).
 - Screen (components.tsx) koristi KeyboardScroll -> svi ekrani s obrascima. AuthScreen: maknut vanjski KeyboardAvoidingView. FleetScreen modal plovila: KeyboardScroll. feedback/report/privacy/UsersScreen: KeyboardAvoidingView -> KeyboardPad.
 - Samo OTA (production kanal), bez novog builda.
+
+## v2.27 – ZADNJE AKTIVAN S VREMENOM U ADMINU (12.12.2026, poslano, čeka test)
+- SQL 14_nadogradnja_zadnja_aktivnost.sql: admin_list_users() vraća i last_seen_at + app_version (drop + create; dodano i u 00).
+- UsersScreen: stupac "ZADNJE AKTIVAN" (when(): "prije X min" / "danas HH:MM" / "jučer HH:MM" / "dd.mm. HH:MM"); lastActive = last_seen_at ?? last_sign_in_at; detalji: Zadnje aktivan, Verzija aplikacije, Zadnja prijava (lozinkom). Zaglavlje tablice paddingRight 8 (nije se preklapalo).
+- last_seen_at se bilježi pri otvaranju/povratku u aplikaciju, najviše svakih 30 min (App.tsx touch_last_seen) – ista mjera kao "Aktivni danas".
+- Ideja za kasnije (ne raditi bez dogovora): sortiranje/filtar "aktivni danas" u Korisnicima.
