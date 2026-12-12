@@ -367,3 +367,10 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
 - Bez SQL-a, samo OTA (production) + web.
 - Primljeni dojam (Mirko Silić, 11.12.): kod uvećanih slova na mobitelu (postavke vida) prikaz je neuredan. Mogući popravak: maxFontSizeMultiplier u src/ui.tsx (Text/TextInput) – NE raditi bez dogovora.
 - Napomena: korisnik pita za „SAIL CROATIA” (njegova testna tvrtka s oznakom Verificiran) – savjetovano preimenovati ako nije stvarna tvrtka uz dopuštenje.
+
+## v2.29 – UVEĆANA SLOVA (12.12.2026, poslano, čeka test)
+- Dojam Mirko Silić: kod uvećanih slova (postavke vida) oznake i tekst se preklapaju (LIVE·HITNO preko plaće, "Dokume-nti" u izborniku).
+- ui.tsx: Text i TextInput imaju zadani maxFontSizeMultiplier = MAX_FONT_SCALE (1.3); može se pregaziti propom.
+- JobCard: gornji red flexWrap + rowGap, plaća flexGrow/textAlign right (prelazi u novi red umjesto preklapanja).
+- components.tsx: TabBar natpis numberOfLines 1 + adjustsFontSizeToFit (min 0.75); Badge tekst numberOfLines 1.
+- Kod normalne veličine slova izgled nepromijenjen (provjereno u pregledu).

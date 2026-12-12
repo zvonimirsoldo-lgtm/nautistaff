@@ -177,7 +177,7 @@ export function Badge(props: { text: string; color: string; bg?: string; icon?: 
   return (
     <View style={[s.badge, { borderColor: props.color, backgroundColor: props.bg ?? 'transparent', flexDirection: 'row', alignItems: 'center' }]}>
       {props.icon ? <Icon name={props.icon} size={13} color={props.color} style={{ marginRight: 4 }} /> : null}
-      <Text style={[s.badgeText, { color: props.color }]}>{props.text}</Text>
+      <Text numberOfLines={1} style={[s.badgeText, { color: props.color }]}>{props.text}</Text>
     </View>
   );
 }
@@ -241,7 +241,7 @@ export function TabBar<T extends string>(props: {
               <View style={[s.fab, gold ? s.fabGold : s.fabSky, active && { borderColor: gold ? C.amberLight : '#e0f2fe' }]}>
                 <MaterialCommunityIcons name={t.icon} size={28} color="#02142b" />
               </View>
-              <Text style={[s.tabText, { color: active ? C.text : C.muted, marginTop: 2 }]}>{t.label}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.tabText, { color: active ? C.text : C.muted, marginTop: 2 }]}>{t.label}</Text>
               {t.badge ? <View style={[s.tabBadge, { top: -26 }]}><Text style={s.tabBadgeText}>{t.badge}</Text></View> : null}
             </Pressable>
           );
@@ -253,7 +253,7 @@ export function TabBar<T extends string>(props: {
               {t.icon ? <MaterialCommunityIcons name={t.icon} size={24} color={active ? C.sky : C.muted} /> : null}
               {t.badge ? <View style={[s.tabBadge, { top: -6, right: -12 }]}><Text style={s.tabBadgeText}>{t.badge}</Text></View> : null}
             </View>
-            <Text style={[s.tabText, active && { color: C.sky }, t.icon ? { marginTop: 2 } : null]}>{t.label}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.tabText, active && { color: C.sky }, t.icon ? { marginTop: 2 } : null]}>{t.label}</Text>
             <View style={[s.tabLine, active && { backgroundColor: C.sky }]} />
           </Pressable>
         );

@@ -66,16 +66,16 @@ export default function JobCard(props: {
   return (
     <Card style={frame}>
       {/* 1. oznaka oglasa + CIJENA odmah na vrhu */}
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <View style={{ flexShrink: 1, marginRight: 8 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', rowGap: 6 }}>
+        <View style={{ marginRight: 8 }}>
           {isFilled
             ? <Badge text="Popunjeno" icon="anchor" color={C.sky} />
             : j.is_vip
             ? <Badge text="VIP partner" icon="crown-outline" color={C.bg} bg={C.amber} />
             : j.is_live ? <Badge text="LIVE · HITNO" icon="lightning-bolt" color={C.red} /> : <Badge text="Oglas" color={C.muted} />}
         </View>
-        <View style={{ alignItems: 'flex-end' }}>
-          <Text style={{ color: C.green, fontWeight: '800', fontSize: 18 }}>{formatPay(j.pay_amount, j.pay_unit)}</Text>
+        <View style={{ alignItems: 'flex-end', flexGrow: 1 }}>
+          <Text style={{ color: C.green, fontWeight: '800', fontSize: 18, textAlign: 'right' }}>{formatPay(j.pay_amount, j.pay_unit)}</Text>
           {j.tips ? <Text style={{ color: C.dim, fontSize: 11 }}>+ napojnice</Text> : null}
         </View>
       </View>

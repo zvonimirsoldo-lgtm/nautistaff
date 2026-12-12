@@ -52,12 +52,18 @@ function weightKey(w: any): string | null {
   return String(Math.round(n / 100) * 100);
 }
 
+// UVEĆANA SLOVA (postavke vida na mobitelu): tekst raste najviše do 1,3x.
+// Kod uobičajene veličine slova ništa se ne mijenja; kod jako uvećanih slova
+// tekst je i dalje veći, ali se oznake i gumbi više ne preklapaju.
+export const MAX_FONT_SCALE = 1.3;
+
 // ugniježđeni tekst nasljeđuje debljinu od roditelja
 const WeightCtx = createContext<string>('400');
 
 export const Text = forwardRef<RNText, TextProps>(function Text(props, ref) {
   const parent = useContext(WeightCtx);
-  if (!ready) return <RNText ref={ref} {...props} />;
+  const maxScale = props.maxFontSizeMultiplier ?? MAX_FONT_SCALE;
+  if (!ready) return <RNText ref={ref} {...props} maxFontSizeMultiplier={maxScale} />;
   const flat: any = StyleSheet.flatten(props.style) || {};
   const w = weightKey(flat.fontWeight) ?? parent;
   return (
@@ -65,6 +71,7 @@ export const Text = forwardRef<RNText, TextProps>(function Text(props, ref) {
       <RNText
         ref={ref}
         {...props}
+        maxFontSizeMultiplier={maxScale}
         style={[props.style, flat.fontFamily ? null : { fontFamily: FAMILY[w] ?? FAMILY['400'], fontWeight: 'normal' }]}
       />
     </WeightCtx.Provider>
@@ -72,13 +79,15 @@ export const Text = forwardRef<RNText, TextProps>(function Text(props, ref) {
 });
 
 export const TextInput = forwardRef<RNTextInput, TextInputProps>(function TextInput(props, ref) {
-  if (!ready) return <RNTextInput ref={ref} {...props} />;
+  const maxScale = props.maxFontSizeMultiplier ?? MAX_FONT_SCALE;
+  if (!ready) return <RNTextInput ref={ref} {...props} maxFontSizeMultiplier={maxScale} />;
   const flat: any = StyleSheet.flatten(props.style) || {};
   const w = weightKey(flat.fontWeight) ?? '400';
   return (
     <RNTextInput
       ref={ref}
       {...props}
+      maxFontSizeMultiplier={maxScale}
       style={[props.style, flat.fontFamily ? null : { fontFamily: FAMILY[w] ?? FAMILY['400'], fontWeight: 'normal' }]}
     />
   );
