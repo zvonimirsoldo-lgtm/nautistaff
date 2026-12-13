@@ -17,6 +17,7 @@ import ReportModal, { ReportTarget } from '../../report';
 import { Avatar } from '../../avatar';
 import { PendingRatings, RatingLine } from '../../ratings';
 import { WorkerBrief, WorkerProfileModal } from '../../profileView';
+import { EMPLOYER_NOTICE } from '../../legal';
 
 type Applicant = {
   id: string;
@@ -92,6 +93,7 @@ export default function MyJobsScreen(props: {
   const [profileOf, setProfileOf] = useState<WorkerBrief | null>(null);
   // zatvorene prijave (odbijeni, oglas zatvoren, odustali...) skrivene su dok se ne otvore
   const [oldOpen, setOldOpen] = useState<Record<string, boolean>>({});
+  const [noticeOpen, setNoticeOpen] = useState<string | null>(null);   // pravna napomena (vaga)
   const now = useNow(1000);
   // RAČUNALO (web): tablica s filtrima + kandidati u bočnoj ploči
   const wide = useWideWeb();
@@ -155,22 +157,15 @@ export default function MyJobsScreen(props: {
   // popis kandidata uz oglas: aktualni odmah, zatvorene prijave iza gumba (samo u "Aktivni")
   function renderApps(job: Job, apps: Applicant[], open: boolean) {
     const head = { color: C.muted, fontSize: 11, fontWeight: '800' as const, marginBottom: 6 };
-    if (view !== 'active') {
-      return (
-        <>
-          <Text style={head}>ANGAŽIRANA POSADA</Text>
-          {apps.length === 0 ? <Text style={{ color: C.dim, fontSize: 12 }}>Nije bilo prijava.</Text> : apps.map((a) => renderApplicant(a, open))}
-        </>
-      );
-    }
     const cur = apps.filter((a) => !isOld(a));
     const old = apps.filter(isOld);
     const shown = !!oldOpen[job.id];
+    const active = view === 'active';
     return (
       <>
-        <Text style={head}>KANDIDATI ({cur.length})</Text>
+        <Text style={head}>{active ? `KANDIDATI (${cur.length})` : 'ANGAŽIRANA POSADA'}</Text>
         {cur.length === 0
-          ? <Text style={{ color: C.dim, fontSize: 12, marginBottom: 4 }}>{open ? 'Čekamo nove kandidate… stižu automatski.' : 'Nema aktualnih prijava.'}</Text>
+          ? <Text style={{ color: C.dim, fontSize: 12, marginBottom: 4 }}>{active && open ? 'Čekamo nove kandidate… stižu automatski.' : active ? 'Nema aktualnih prijava.' : 'Nema angažirane posade.'}</Text>
           : cur.map((a) => renderApplicant(a, open))}
         {old.length ? (
           <Pressable onPress={() => setOldOpen((m) => ({ ...m, [job.id]: !shown }))} hitSlop={6}
@@ -244,12 +239,20 @@ export default function MyJobsScreen(props: {
           </Text>
         )}
         {a.status === 'accepted' ? <ContactBox applicationId={a.id} label="KONTAKT KANDIDATA" /> : null}
-        <Pressable
-          onPress={() => setReport({ userId: a.worker_id, label: `Kandidat: ${a.profiles?.full_name ?? ''}` })}
-          hitSlop={8} style={{ marginTop: 6, alignSelf: 'flex-end' }}
-        >
-          <IconText icon="flag-outline" iconColor={C.dim} color={C.dim} size={11}>Prijavi korisnika</IconText>
-        </Pressable>
+        {a.status === 'accepted' && noticeOpen === a.id ? (
+          <IconText icon="scale-balance" iconColor={C.dim} color={C.dim} size={11} style={{ marginTop: 6 }}>{EMPLOYER_NOTICE}</IconText>
+        ) : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: a.status === 'accepted' ? 'space-between' : 'flex-end', marginTop: 6 }}>
+          {a.status === 'accepted' ? (
+            <Pressable onPress={() => setNoticeOpen(noticeOpen === a.id ? null : a.id)} hitSlop={10} accessibilityLabel="Pravna napomena"
+              style={{ padding: 6, borderRadius: 999, borderWidth: 1, borderColor: noticeOpen === a.id ? C.muted : C.border }}>
+              <Icon name="scale-balance" size={18} color={noticeOpen === a.id ? C.text : C.muted} />
+            </Pressable>
+          ) : null}
+          <Pressable onPress={() => setReport({ userId: a.worker_id, label: `Kandidat: ${a.profiles?.full_name ?? ''}` })} hitSlop={8}>
+            <IconText icon="flag-outline" iconColor={C.dim} color={C.dim} size={11}>Prijavi korisnika</IconText>
+          </Pressable>
+        </View>
       </View>
     );
   }

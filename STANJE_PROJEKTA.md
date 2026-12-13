@@ -403,7 +403,7 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
 - Pravno: TERMS_VERSION 2026-12-13 (ponovna potvrda), Uvjeti t.5 i Politika (2,3,4,5,6,8) dopunjeni; public/*.html regenerirani (/tmp/legalgen/gen.mjs, brisanje-racuna: put preko kruga gore desno + fotografija/ocjene). Lea treba pročitati.
 - REDOSLIJED: SQL prije OTA-a (inače MyJobs/Admin upiti padaju zbog novih stupaca).
 
-## v2.32 – KRATKI PROFILI, ZATVORENE PRIJAVE, LOGO GORE DESNO (13.12.2026, poslano, čeka test)
+## v2.32 – KRATKI PROFILI, ZATVORENE PRIJAVE, LOGO GORE DESNO (13.12.2026, objavljeno)
 - Bez SQL-a, bez edge funkcija, bez builda – samo `eas update` (+ web).
 - Novo: src/profileView.tsx – WorkerProfileModal (poslodavac: fotografija, zanimanje, iskustvo, kategorije, jezici, brodovi, "O meni", odustajanja, ocjene poslodavaca), CompanyProfileModal (posada: logo, verifikacija/sudski registar, baza, "Na NautiStaffu od", ocjene posade; čita companies select * – RLS companies_select je true), CompanyLogoButton (logo koji otvara profil).
 - MyJobsScreen: dodir na fotografiju/ime/ocjenu kandidata -> WorkerProfileModal (umjesto RatingsModal); select worker_profiles + vessels, bio, categories. U "Aktivni" zatvorene prijave (rejected/cancelled/closed/quit) skrivene iza "Zatvorene prijave (n)" po oglasu; KANDIDATI (n) broji samo aktualne. Isto u web bočnoj ploči.
@@ -411,3 +411,8 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
 - ApplicationsScreen: logo poslodavca (44) uz naslov -> profil poslodavca; select companies(id, name, logo_path). Pravna napomena (WORKER_NOTICE) skrivena iza ikone vage (dodir pokaže/sakrije), u redu s "Odustani od posla".
 - ProfileMenu (webui): poslodavac bez osobne fotografije -> logo tvrtke u krugu gore desno (companies.logo_path po owner_id).
 - Prijedlog iz Dojmova (Nada Soldo, 13.12.) pokriven ovom verzijom -> može se označiti Riješeno.
+
+## v2.33 – ZATVORENE PRIJAVE I U POPUNJENIMA/ARHIVI + VAGA ZA POSLODAVCA (13.12.2026, poslano, čeka test)
+- Samo MyJobsScreen.tsx, samo `eas update` (+ web).
+- renderApps: u svim skupinama (Aktivni, Popunjeni, Arhiva) zatvorene prijave (rejected/cancelled/closed/quit) skrivene iza "Zatvorene prijave (n)"; u Popunjeni/Arhiva naslov "ANGAŽIRANA POSADA" i odmah vidljivi samo prihvaćeni.
+- Uz prihvaćenog kandidata ikona vage (lijevo, u redu s "Prijavi korisnika") -> pokaže EMPLOYER_NOTICE.
