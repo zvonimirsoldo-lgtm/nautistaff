@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Text } from '../../ui';
 import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
@@ -8,16 +8,18 @@ import { C } from '../../theme';
 import { errorText, formatPay, jobPeriodText, one, parseTs } from '../../utils';
 import ContactBox from '../../contact';
 import { WORKER_NOTICE } from '../../legal';
-import { IconText } from '../../icons';
+import { Icon, IconText } from '../../icons';
+import { CompanyLogoButton } from '../../profileView';
 import { PendingRatings } from '../../ratings';
 
+type Co = { id: string; name: string; logo_path?: string | null };
 type Row = {
   id: string;
   status: 'pending' | 'accepted' | 'rejected' | 'withdrawn' | 'cancelled' | 'closed' | 'quit';
   created_at: string;
   jobs: {
     title: string; location_name: string; start_at: string; end_at: string; pay_amount: number; pay_unit: string; contract?: string | null; contract_months?: number | null;
-    companies: { name: string } | { name: string }[] | null;
+    companies: Co | Co[] | null;
   } | null;
 };
 
@@ -43,7 +45,7 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
   const load = useCallback(async () => {
     const { data, error } = await supabase
       .from('applications')
-      .select('id, status, created_at, jobs(title, location_name, start_at, end_at, pay_amount, pay_unit, contract, contract_months, companies(name))')
+      .select('id, status, created_at, jobs(title, location_name, start_at, end_at, pay_amount, pay_unit, contract, contract_months, companies(id, name, logo_path))')
       .eq('worker_id', props.userId)
       .neq('status', 'withdrawn')
       .order('created_at', { ascending: false });
@@ -53,6 +55,7 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
 
   useEffect(() => { load(); }, [load, props.refreshKey]);
   const [rk, setRk] = useState(0);   // osvježavanje kartica "Ocijeni"
+  const [noticeOpen, setNoticeOpen] = useState<string | null>(null);   // pravna napomena (vaga)
 
   async function withdraw(id: string) {
     const { error } = await supabase.rpc('withdraw_application', { p_application_id: id });
@@ -107,13 +110,18 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
             const st = STATUS[r.status];
             return (
               <Card key={r.id} style={r.status === 'accepted' ? { borderColor: C.green } : {}}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text style={{ color: C.text, fontWeight: '800', flex: 1, marginRight: 8 }}>{job?.title ?? 'Oglas'}</Text>
-                  <Badge text={st.text} color={st.color} />
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <CompanyLogoButton companyId={company?.id} logo={company?.logo_path} name={company?.name} size={44} />
+                  <View style={{ flex: 1 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', rowGap: 4 }}>
+                      <Text style={{ color: C.text, fontWeight: '800', flexShrink: 1, marginRight: 8 }}>{job?.title ?? 'Oglas'}</Text>
+                      <Badge text={st.text} color={st.color} />
+                    </View>
+                    <Text style={{ color: C.muted, fontSize: 12, marginTop: 2 }}>
+                      {company?.name} · {job?.location_name}
+                    </Text>
+                  </View>
                 </View>
-                <Text style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>
-                  {company?.name} · {job?.location_name}
-                </Text>
                 {job ? <IconText icon="calendar-month-outline" size={12} style={{ marginTop: 2 }}>{jobPeriodText(job)} · {formatPay(job.pay_amount, job.pay_unit)}</IconText> : null}
                 {r.status === 'closed' && (
                   <Text style={{ color: C.dim, fontSize: 12, marginTop: 4 }}>
@@ -134,14 +142,23 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
                       Poslodavac vas je odabrao. Javite se za dogovor oko ukrcaja:
                     </IconText>
                     <ContactBox applicationId={r.id} label="KONTAKT POSLODAVCA" />
-                    <IconText icon="scale-balance" iconColor={C.dim} color={C.dim} size={11} style={{ marginTop: 6 }}>{WORKER_NOTICE}</IconText>
-                    {job && parseTs(job.start_at) - nowTs > QUIT_LIMIT_MS ? (
-                      <Btn title="Odustani od posla" small variant="ghost" onPress={() => quit(r)} style={{ marginTop: 8, alignSelf: 'flex-end' }} />
-                    ) : job && parseTs(job.start_at) > nowTs ? (
+                    {noticeOpen === r.id ? (
+                      <IconText icon="scale-balance" iconColor={C.dim} color={C.dim} size={11} style={{ marginTop: 6 }}>{WORKER_NOTICE}</IconText>
+                    ) : null}
+                    {job && parseTs(job.start_at) > nowTs && parseTs(job.start_at) - nowTs <= QUIT_LIMIT_MS ? (
                       <Text style={{ color: C.dim, fontSize: 11, marginTop: 6 }}>
                         Do polaska je manje od 48 h. Ako ne možete doći, javite se poslodavcu telefonom.
                       </Text>
                     ) : null}
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
+                      <Pressable onPress={() => setNoticeOpen(noticeOpen === r.id ? null : r.id)} hitSlop={10}
+                        accessibilityLabel="Pravna napomena" style={{ padding: 6, borderRadius: 999, borderWidth: 1, borderColor: noticeOpen === r.id ? C.muted : C.border }}>
+                        <Icon name="scale-balance" size={18} color={noticeOpen === r.id ? C.text : C.muted} />
+                      </Pressable>
+                      {job && parseTs(job.start_at) - nowTs > QUIT_LIMIT_MS ? (
+                        <Btn title="Odustani od posla" small variant="ghost" onPress={() => quit(r)} />
+                      ) : null}
+                    </View>
                   </>
                 )}
                 {r.status === 'quit' && (

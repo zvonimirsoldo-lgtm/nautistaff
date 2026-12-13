@@ -7,11 +7,12 @@ import { jobVesselText, jobVesselType, vesselTypeLabel } from '../vessel';
 import { Icon, IconName, IconText } from '../icons';
 import { C } from '../theme';
 import { formatCountdown, formatPay, formatRange, jobPeriodText, parseTs } from '../utils';
-import { Avatar } from '../avatar';
+import { CompanyLogoButton } from '../profileView';
 import { MIN_RATINGS, RatingLine } from '../ratings';
 
 export type FeedJob = {
   id: string;
+  company_id?: string | null;
   company_name: string;
   company_verified: boolean;
   company_rating: number | null;
@@ -86,7 +87,7 @@ export default function JobCard(props: {
 
       {/* 2. naslov i poslodavac (logo tvrtke + ocjena posade) */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
-        <Avatar path={j.company_logo} name={j.company_name} size={44} logo />
+        <CompanyLogoButton companyId={j.company_id} logo={j.company_logo} name={j.company_name} size={44} />
         <View style={{ flex: 1 }}>
           <Text style={{ color: C.text, fontWeight: '800', fontSize: 17, lineHeight: 24 }}>{j.title}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 1, gap: 8 }}>

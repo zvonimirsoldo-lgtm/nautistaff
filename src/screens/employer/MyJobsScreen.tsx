@@ -15,7 +15,8 @@ import { FilterSelect, Pill, SearchBox, Sort, sortBy, TableHead, TableRow, useWi
 import type { RepostData } from './PostJobScreen';
 import ReportModal, { ReportTarget } from '../../report';
 import { Avatar } from '../../avatar';
-import { PendingRatings, RatingLine, RatingsModal } from '../../ratings';
+import { PendingRatings, RatingLine } from '../../ratings';
+import { WorkerBrief, WorkerProfileModal } from '../../profileView';
 
 type Applicant = {
   id: string;
@@ -28,7 +29,8 @@ type Applicant = {
     worker_profiles: WP | WP[] | null;
   } | null;
 };
-type WP = { title: string; rating: number | null; rating_count?: number | null; verified: boolean; languages: string; experience_years: number | null; cv_path: string | null; quit_count: number | null };
+type WP = { title: string; rating: number | null; rating_count?: number | null; verified: boolean; languages: string; experience_years: number | null; cv_path: string | null; quit_count: number | null;
+  vessels?: string | null; bio?: string | null; categories?: string[] | null };
 
 type Job = RepostData & {
   id: string;
@@ -87,7 +89,9 @@ export default function MyJobsScreen(props: {
   const [busy, setBusy] = useState<string | null>(null);
   const [view, setView] = useState<Group>('active');
   const [report, setReport] = useState<ReportTarget>(null);
-  const [ratingsOf, setRatingsOf] = useState<{ id: string; name: string; photo?: string | null } | null>(null);
+  const [profileOf, setProfileOf] = useState<WorkerBrief | null>(null);
+  // zatvorene prijave (odbijeni, oglas zatvoren, odustali...) skrivene su dok se ne otvore
+  const [oldOpen, setOldOpen] = useState<Record<string, boolean>>({});
   const now = useNow(1000);
   // RAČUNALO (web): tablica s filtrima + kandidati u bočnoj ploči
   const wide = useWideWeb();
@@ -109,7 +113,7 @@ export default function MyJobsScreen(props: {
                pay_amount, pay_unit, spots, filled, status, expires_at, is_vip,
                vessel_id, vessel_type, vessel_length, vessel_guests, crew_cabin, food, food_allowance, contact_id,
                contract, contract_months, notes,
-               applications(id, worker_id, status, created_at, profiles(full_name, avatar_path, worker_profiles(title, rating, rating_count, verified, languages, experience_years, cv_path, quit_count)))`)
+               applications(id, worker_id, status, created_at, profiles(full_name, avatar_path, worker_profiles(title, rating, rating_count, verified, languages, experience_years, cv_path, quit_count, vessels, bio, categories)))`)
       .eq('company_id', props.companyId)
       .order('start_at', { ascending: true });
     if (error) Alert.alert('Greška pri učitavanju', error.message);
@@ -145,20 +149,66 @@ export default function MyJobsScreen(props: {
     );
   }
 
+  // prijava koja više nije u igri (prikazuje se prigušeno)
+  const isOld = (a: Applicant) => a.status === 'rejected' || a.status === 'cancelled' || a.status === 'closed' || a.status === 'quit';
+
+  // popis kandidata uz oglas: aktualni odmah, zatvorene prijave iza gumba (samo u "Aktivni")
+  function renderApps(job: Job, apps: Applicant[], open: boolean) {
+    const head = { color: C.muted, fontSize: 11, fontWeight: '800' as const, marginBottom: 6 };
+    if (view !== 'active') {
+      return (
+        <>
+          <Text style={head}>ANGAŽIRANA POSADA</Text>
+          {apps.length === 0 ? <Text style={{ color: C.dim, fontSize: 12 }}>Nije bilo prijava.</Text> : apps.map((a) => renderApplicant(a, open))}
+        </>
+      );
+    }
+    const cur = apps.filter((a) => !isOld(a));
+    const old = apps.filter(isOld);
+    const shown = !!oldOpen[job.id];
+    return (
+      <>
+        <Text style={head}>KANDIDATI ({cur.length})</Text>
+        {cur.length === 0
+          ? <Text style={{ color: C.dim, fontSize: 12, marginBottom: 4 }}>{open ? 'Čekamo nove kandidate… stižu automatski.' : 'Nema aktualnih prijava.'}</Text>
+          : cur.map((a) => renderApplicant(a, open))}
+        {old.length ? (
+          <Pressable onPress={() => setOldOpen((m) => ({ ...m, [job.id]: !shown }))} hitSlop={6}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingVertical: 6 }}>
+            <Icon name={shown ? 'chevron-up' : 'chevron-down'} size={18} color={C.muted} />
+            <Text style={{ color: C.muted, fontSize: 12, fontWeight: '700' }}>
+              {shown ? 'Sakrij zatvorene prijave' : `Zatvorene prijave (${old.length})`}
+            </Text>
+          </Pressable>
+        ) : null}
+        {shown ? old.map((a) => renderApplicant(a, open)) : null}
+      </>
+    );
+  }
+
   // jedna kartica kandidata (isto na mobitelu i u bočnoj ploči na računalu)
   function renderApplicant(a: Applicant, open: boolean) {
     const wp = one(a.profiles?.worker_profiles);
-    const dim = a.status === 'rejected' || a.status === 'cancelled' || a.status === 'closed' || a.status === 'quit';
+    const dim = isOld(a);
+    const showProfile = () => setProfileOf({
+      id: a.worker_id, name: a.profiles?.full_name || 'Kandidat', photo: a.profiles?.avatar_path,
+      title: wp?.title, verified: wp?.verified, experience_years: wp?.experience_years, languages: wp?.languages,
+      vessels: wp?.vessels, bio: wp?.bio, categories: wp?.categories, rating: wp?.rating, rating_count: wp?.rating_count, quit_count: wp?.quit_count,
+    });
     return (
       <View key={a.id} style={{
         backgroundColor: C.bg, borderColor: C.border, borderWidth: 1, borderRadius: 12,
         padding: 10, marginBottom: 6, opacity: dim ? 0.5 : 1,
       }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Avatar path={a.profiles?.avatar_path} name={a.profiles?.full_name} size={48} />
+          <Pressable onPress={showProfile} hitSlop={6} accessibilityLabel="Profil kandidata">
+            <Avatar path={a.profiles?.avatar_path} name={a.profiles?.full_name} size={48} />
+          </Pressable>
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-              <Text style={{ color: C.text, fontWeight: '800' }}>{a.profiles?.full_name || 'Kandidat'}</Text>
+              <Pressable onPress={showProfile} hitSlop={4}>
+                <Text style={{ color: C.text, fontWeight: '800' }}>{a.profiles?.full_name || 'Kandidat'}</Text>
+              </Pressable>
               {wp?.verified ? <VerifiedBadge small /> : null}
             </View>
             <Text style={{ color: C.muted, fontSize: 12 }}>
@@ -167,7 +217,7 @@ export default function MyJobsScreen(props: {
             </Text>
             <View style={{ marginTop: 3 }}>
               <RatingLine rating={wp?.rating} count={wp?.rating_count ?? 0} size={12}
-                onPress={() => setRatingsOf({ id: a.worker_id, name: a.profiles?.full_name || 'Kandidat', photo: a.profiles?.avatar_path })} />
+                onPress={showProfile} />
             </View>
           </View>
         </View>
@@ -360,12 +410,7 @@ export default function MyJobsScreen(props: {
                 {phase === 'deciding' ? (
                   <Text style={{ color: C.amberLight, fontSize: 12, marginTop: 6 }}>Rok za prijave je istekao. Kandidata možete prihvatiti sve do polaska.</Text>
                 ) : null}
-                <Text style={{ color: C.dim, fontSize: 11, fontWeight: '700', letterSpacing: 0.5, marginTop: 16, marginBottom: 8 }}>
-                  {view === 'active' ? `KANDIDATI (${apps.length})` : 'ANGAŽIRANA POSADA'}
-                </Text>
-                {apps.length === 0
-                  ? <Text style={{ color: C.dim, fontSize: 12 }}>{open ? 'Čekamo prve kandidate… stižu automatski.' : 'Nije bilo prijava.'}</Text>
-                  : apps.map((a) => renderApplicant(a, open))}
+                <View style={{ marginTop: 16 }}>{renderApps(job, apps, open)}</View>
                 <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
                   {open ? <Btn title="Završi oglas" icon="flag-checkered" small variant="ghost" onPress={() => finish(job)} /> : null}
                   {!open ? <Btn title="Objavi ponovno" icon="repeat" small variant={view === 'filled' ? 'ghost' : 'primary'} onPress={() => props.onRepost(job)} /> : null}
@@ -375,7 +420,7 @@ export default function MyJobsScreen(props: {
           );
         })() : null}
         <ReportModal target={report} onClose={() => setReport(null)} />
-        <RatingsModal user={ratingsOf} onClose={() => setRatingsOf(null)} />
+        <WorkerProfileModal worker={profileOf} onClose={() => setProfileOf(null)} />
       </View>
     );
   }
@@ -438,12 +483,7 @@ export default function MyJobsScreen(props: {
 
                 {apps.length > 0 || view === 'active' ? (
                   <View style={{ marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: C.border }}>
-                    <Text style={{ color: C.muted, fontSize: 11, fontWeight: '800', marginBottom: 6 }}>
-                      {view === 'active' ? `KANDIDATI (${apps.length})` : 'ANGAŽIRANA POSADA'}
-                    </Text>
-                    {apps.length === 0
-                      ? <Text style={{ color: C.dim, fontSize: 12 }}>{open ? 'Čekamo prve kandidate… stižu automatski.' : 'Nije bilo prijava.'}</Text>
-                      : apps.map((a) => renderApplicant(a, open))}
+                    {renderApps(job, apps, open)}
                   </View>
                 ) : null}
 
@@ -455,7 +495,7 @@ export default function MyJobsScreen(props: {
             );
           })}
       <ReportModal target={report} onClose={() => setReport(null)} />
-      <RatingsModal user={ratingsOf} onClose={() => setRatingsOf(null)} />
+      <WorkerProfileModal worker={profileOf} onClose={() => setProfileOf(null)} />
     </Screen>
   );
 }

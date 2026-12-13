@@ -1,0 +1,172 @@
+// KRATKI PROFILI (v2.32)
+//  - poslodavac dodirom na kandidata vidi profil posade (fotografija, iskustvo, jezici, ocjene)
+//  - posada dodirom na logo tvrtke (oglas, prijave) vidi profil poslodavca (logo, verifikacija, baza, ocjene)
+import React, { useEffect, useState } from 'react';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Text } from './ui';
+import { Icon, IconText } from './icons';
+import { C } from './theme';
+import { supabase } from './supabase';
+import { Avatar } from './avatar';
+import { RatingLine, RatingsList } from './ratings';
+import { HelmVerified, VerifiedBadge } from './components';
+import { CATEGORIES } from './utils';
+
+export type WorkerBrief = {
+  id: string;
+  name: string;
+  photo?: string | null;
+  title?: string | null;
+  verified?: boolean;
+  experience_years?: number | null;
+  languages?: string | null;
+  vessels?: string | null;
+  bio?: string | null;
+  categories?: string[] | null;
+  rating?: number | null;
+  rating_count?: number | null;
+  quit_count?: number | null;
+};
+
+const MONTHS = ['siječnja', 'veljače', 'ožujka', 'travnja', 'svibnja', 'lipnja', 'srpnja', 'kolovoza', 'rujna', 'listopada', 'studenog', 'prosinca'];
+function since(iso?: string | null): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return null;
+  return `Na NautiStaffu od ${MONTHS[d.getMonth()]} ${d.getFullYear()}.`;
+}
+
+// zajednički okvir prozora
+function Sheet(props: { visible: boolean; onClose: () => void; children: React.ReactNode }) {
+  return (
+    <Modal visible={props.visible} transparent animationType="fade" onRequestClose={props.onClose}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'center', padding: 14 }}>
+        <View style={{ width: '100%', maxWidth: 560, maxHeight: '92%', alignSelf: 'center', backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.border }}>
+          <Pressable onPress={props.onClose} hitSlop={12} style={{ position: 'absolute', top: 12, right: 12, zIndex: 2 }} accessibilityLabel="Zatvori">
+            <Icon name="close" size={24} color={C.muted} />
+          </Pressable>
+          <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 22 }}>{props.children}</ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+function Heading(props: { text: string }) {
+  return <Text style={{ color: C.muted, fontSize: 11, fontWeight: '800', letterSpacing: 0.5, marginTop: 18, marginBottom: 6 }}>{props.text}</Text>;
+}
+
+// ---------------- PROFIL POSADE (gleda poslodavac) ----------------
+export function WorkerProfileModal(props: { worker: WorkerBrief | null; onClose: () => void }) {
+  const w = props.worker;
+  const cats = (w?.categories ?? []).map((id) => CATEGORIES.find((c) => c.id === id)?.name).filter(Boolean) as string[];
+  return (
+    <Sheet visible={!!w} onClose={props.onClose}>
+      {w ? (
+        <>
+          <View style={{ alignItems: 'center' }}>
+            <Avatar path={w.photo} name={w.name} size={104} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+              <Text style={{ color: C.text, fontWeight: '800', fontSize: 19, textAlign: 'center' }}>{w.name}</Text>
+              {w.verified ? <VerifiedBadge small /> : null}
+            </View>
+            <Text style={{ color: C.muted, marginTop: 2, textAlign: 'center' }}>
+              {w.title || 'Profil nije ispunjen'}
+              {w.experience_years != null ? ` · ${w.experience_years} god. iskustva` : ''}
+            </Text>
+            <View style={{ marginTop: 6 }}>
+              <RatingLine rating={w.rating} count={w.rating_count ?? 0} size={13} />
+            </View>
+          </View>
+
+          <View style={{ marginTop: 14, gap: 4 }}>
+            {cats.length ? <IconText icon="briefcase-outline" size={13}>{cats.join(', ')}</IconText> : null}
+            {w.languages ? <IconText icon="translate" size={13}>{w.languages}</IconText> : null}
+            {w.vessels ? <IconText icon="sail-boat" size={13}>{w.vessels}</IconText> : null}
+            {w.quit_count ? (
+              <IconText icon="alert-outline" iconColor={C.amberLight} color={C.amberLight} size={13} bold>
+                Odustao od prihvaćenog posla: {w.quit_count}×
+              </IconText>
+            ) : null}
+          </View>
+          {w.bio ? (
+            <>
+              <Heading text="O MENI" />
+              <Text style={{ color: C.text, lineHeight: 21 }}>{w.bio}</Text>
+            </>
+          ) : null}
+
+          <Heading text="OCJENE POSLODAVACA" />
+          <RatingsList userId={w.id} emptyText="Još nema ocjena – nova posada." />
+        </>
+      ) : null}
+    </Sheet>
+  );
+}
+
+// ---------------- PROFIL POSLODAVCA (gleda posada) ----------------
+type CompanyInfo = {
+  id: string; owner_id: string; name: string; base?: string | null; verified?: boolean; registry_ok?: boolean;
+  logo_path?: string | null; rating?: number | null; rating_count?: number | null; created_at?: string | null;
+};
+
+export function CompanyProfileModal(props: { companyId: string | null; onClose: () => void }) {
+  const [c, setC] = useState<CompanyInfo | null>(null);
+  const [err, setErr] = useState(false);
+  useEffect(() => {
+    if (!props.companyId) return;
+    let live = true;
+    setC(null); setErr(false);
+    supabase.from('companies').select('*').eq('id', props.companyId).maybeSingle().then(({ data, error }) => {
+      if (!live) return;
+      if (error || !data) setErr(true); else setC(data as CompanyInfo);
+    });
+    return () => { live = false; };
+  }, [props.companyId]);
+
+  return (
+    <Sheet visible={!!props.companyId} onClose={props.onClose}>
+      {err ? <Text style={{ color: C.dim, marginVertical: 20, textAlign: 'center' }}>Profil poslodavca trenutno nije dostupan.</Text>
+        : !c ? <Text style={{ color: C.dim, marginVertical: 20, textAlign: 'center' }}>Učitavanje…</Text>
+        : (
+          <>
+            <View style={{ alignItems: 'center' }}>
+              <Avatar path={c.logo_path} name={c.name} size={104} logo />
+              <Text style={{ color: C.text, fontWeight: '800', fontSize: 19, marginTop: 10, textAlign: 'center' }}>{c.name}</Text>
+              <View style={{ marginTop: 4 }}>
+                {c.verified
+                  ? <HelmVerified size={13} />
+                  : c.registry_ok
+                  ? <IconText icon="bank-outline" iconColor={C.green} color={C.green} size={13} bold>Provjereno u sudskom registru</IconText>
+                  : <Text style={{ color: C.dim, fontSize: 13 }}>Neverificiran poslodavac</Text>}
+              </View>
+              <View style={{ marginTop: 6 }}>
+                <RatingLine company rating={c.rating} count={c.rating_count ?? 0} size={13} />
+              </View>
+            </View>
+            <View style={{ marginTop: 14, gap: 4 }}>
+              {c.base ? <IconText icon="map-marker-outline" size={13}>{c.base}</IconText> : null}
+              {since(c.created_at) ? <IconText icon="calendar-month-outline" size={13}>{since(c.created_at)}</IconText> : null}
+            </View>
+            <Heading text="OCJENE POSADE" />
+            <RatingsList userId={c.owner_id} company emptyText="Ovaj poslodavac još nema ocjena." />
+          </>
+        )}
+    </Sheet>
+  );
+}
+
+// Logo tvrtke koji otvara profil poslodavca
+export function CompanyLogoButton(props: { companyId?: string | null; logo?: string | null; name?: string | null; size?: number }) {
+  const [open, setOpen] = useState(false);
+  const logo = <Avatar path={props.logo} name={props.name} size={props.size ?? 44} logo />;
+  if (!props.companyId) return logo;
+  return (
+    <>
+      <Pressable onPress={() => setOpen(true)} hitSlop={6} accessibilityLabel={`Profil poslodavca ${props.name ?? ''}`}>
+        {logo}
+      </Pressable>
+      {open ? <CompanyProfileModal companyId={props.companyId} onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}

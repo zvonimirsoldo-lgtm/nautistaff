@@ -383,7 +383,7 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
 - components.tsx: useBigFont() (native && fontScale > 1.15) i BtnRow (normalno red desno; kod velikog fonta column-reverse, stretch). Primijenjeno: LicencesScreen, privacy (lozinka), report, EmployerApp (uredi tvrtku), FleetScreen (Spremi/Odustani/Obriši).
 - Korisnik traži: kod NORMALNE veličine fonta sve mora ostati kao prije.
 
-## v2.31 – FOTOGRAFIJE PROFILA I MEĐUSOBNE OCJENE (13.12.2026, poslano, čeka test)
+## v2.31 – FOTOGRAFIJE PROFILA I MEĐUSOBNE OCJENE (13.12.2026, OBJAVLJENO: SQL 15 provjeren, edge funkcije, eas update)
 - Prijedlog odobren (adminwork/fotografija_i_ocjene_prijedlog.png): fotografija bez builda (expo-document-picker), ocjene sa zvjezdicama + oznakama + komentarom (300).
 - SQL 15_nadogradnja_fotografije_ocjene.sql (+ u 00, + drop ratings u 00):
   - profiles.avatar_path, companies.logo_path (check: u vlastitoj mapi), worker_profiles.rating_count, companies.rating_count (zaštićeni u protect_* triggerima).
@@ -402,3 +402,12 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
   - report.tsx: ratingId + razlozi za ocjenu. AdminApp: prijavljena ocjena (zvjezdice, komentar) + Sakrij/Vrati; UsersScreen: fotografija, ocjena, "Ukloni fotografiju".
 - Pravno: TERMS_VERSION 2026-12-13 (ponovna potvrda), Uvjeti t.5 i Politika (2,3,4,5,6,8) dopunjeni; public/*.html regenerirani (/tmp/legalgen/gen.mjs, brisanje-racuna: put preko kruga gore desno + fotografija/ocjene). Lea treba pročitati.
 - REDOSLIJED: SQL prije OTA-a (inače MyJobs/Admin upiti padaju zbog novih stupaca).
+
+## v2.32 – KRATKI PROFILI, ZATVORENE PRIJAVE, LOGO GORE DESNO (13.12.2026, poslano, čeka test)
+- Bez SQL-a, bez edge funkcija, bez builda – samo `eas update` (+ web).
+- Novo: src/profileView.tsx – WorkerProfileModal (poslodavac: fotografija, zanimanje, iskustvo, kategorije, jezici, brodovi, "O meni", odustajanja, ocjene poslodavaca), CompanyProfileModal (posada: logo, verifikacija/sudski registar, baza, "Na NautiStaffu od", ocjene posade; čita companies select * – RLS companies_select je true), CompanyLogoButton (logo koji otvara profil).
+- MyJobsScreen: dodir na fotografiju/ime/ocjenu kandidata -> WorkerProfileModal (umjesto RatingsModal); select worker_profiles + vessels, bio, categories. U "Aktivni" zatvorene prijave (rejected/cancelled/closed/quit) skrivene iza "Zatvorene prijave (n)" po oglasu; KANDIDATI (n) broji samo aktualne. Isto u web bočnoj ploči.
+- JobCard: logo -> CompanyLogoButton (FeedJob.company_id, live_feed ga već vraća). Admin pregled oglasa nema company_id -> logo nije klikabilan.
+- ApplicationsScreen: logo poslodavca (44) uz naslov -> profil poslodavca; select companies(id, name, logo_path). Pravna napomena (WORKER_NOTICE) skrivena iza ikone vage (dodir pokaže/sakrije), u redu s "Odustani od posla".
+- ProfileMenu (webui): poslodavac bez osobne fotografije -> logo tvrtke u krugu gore desno (companies.logo_path po owner_id).
+- Prijedlog iz Dojmova (Nada Soldo, 13.12.) pokriven ovom verzijom -> može se označiti Riješeno.

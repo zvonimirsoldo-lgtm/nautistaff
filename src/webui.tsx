@@ -33,7 +33,13 @@ export function ProfileMenu() {
     if (!profile) return;
     const loadPhoto = async () => {
       const { data } = await supabase.from('profiles').select('avatar_path').eq('id', profile.id).maybeSingle();
-      setPhoto((data as any)?.avatar_path ?? null);   // prije SQL nadogradnje 15: nema fotografije
+      let p: string | null = (data as any)?.avatar_path ?? null;   // prije SQL nadogradnje 15: nema fotografije
+      // poslodavac nema osobnu fotografiju -> u krugu je logo tvrtke
+      if (!p && profile.role === 'employer') {
+        const { data: co } = await supabase.from('companies').select('logo_path').eq('owner_id', profile.id).maybeSingle();
+        p = (co as any)?.logo_path ?? null;
+      }
+      setPhoto(p);
     };
     loadPhoto();
     photoListeners.add(loadPhoto);
