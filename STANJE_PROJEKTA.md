@@ -421,3 +421,9 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
 - JobCard: kad je oglas popunjen (job_status 'filled' ili nema slobodnih mjesta) umjesto "0 mjesta" piše "Popunjeno filled/spots".
 - Odluka korisnika: popunjeni oglasi OSTAJU u Ponudama 3 sata nakon popune (live_feed: closed_at > now()-3h, na dnu popisa) – ne mijenjati.
 - Paket sadrži i MyJobsScreen.tsx iz v2.33 (ako v2.33 još nije poslan, ide zajedno).
+
+## v2.35 – MOJE PRIJAVE S PUNIM PODACIMA OGLASA (13.12.2026, poslano, čeka test)
+- JobCard.tsx: izdvojena komponenta JobInfo (logo+naslov+tvrtka+verifikacija/sudski registar+ocjena, plovilo, mjesto, rad u bazi, termin+trajanje, mjesta/dozvola, CondRow, napomena). JobCard je koristi (izgled Ponuda nepromijenjen).
+- ApplicationsScreen: kartica prijave = vrh kao na oglasu (status prijave lijevo, plaća + napojnice desno) + JobInfo (hideSpots: bez "Popunjeno 1/1", samo dozvola/jezik) + dosadašnji dio prijave (poruke, kontakt, vaga, Povuci/Odustani).
+  - select jobs proširen: company_id, vessel*, duration, licence, spots, filled, tips, is_vip, status, crew_cabin, food, food_allowance, notes; companies + verified, registry_ok, rating, rating_count.
+  - Riješeno i: oznaka statusa više ne pada ispod dugog naslova.

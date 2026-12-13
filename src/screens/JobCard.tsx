@@ -59,7 +59,6 @@ export default function JobCard(props: {
   const left = parseTs(j.expires_at) - props.now;
   const urgent = left < 15 * 60 * 1000;
   const soon = left < 24 * 3600 * 1000;
-  const spotsLeft = j.spots - j.filled;
   const st = j.my_application_status;
   const busy = !!j.conflict && st !== 'pending' && st !== 'accepted' && st !== 'quit';
   const isFilled = j.job_status === 'filled';
@@ -85,38 +84,7 @@ export default function JobCard(props: {
         </View>
       </View>
 
-      {/* 2. naslov i poslodavac (logo tvrtke + ocjena posade) */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
-        <CompanyLogoButton companyId={j.company_id} logo={j.company_logo} name={j.company_name} size={44} />
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: C.text, fontWeight: '800', fontSize: 17, lineHeight: 24 }}>{j.title}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 1, gap: 8 }}>
-            <Text style={{ color: j.is_vip ? C.amberLight : C.sky, fontWeight: '600', fontSize: 13 }}>{j.company_name}</Text>
-            {j.company_verified
-              ? <HelmVerified size={12} />
-              : j.company_registry
-              ? <IconText icon="bank-outline" iconColor={C.green} color={C.green} size={12} bold>Sudski registar</IconText>
-              : <Text style={{ color: C.dim, fontSize: 12 }}>neverificiran</Text>}
-          </View>
-          {(j.company_rating_count ?? 0) >= MIN_RATINGS ? (
-            <View style={{ marginTop: 2 }}><RatingLine company rating={j.company_rating} count={j.company_rating_count} size={12} /></View>
-          ) : null}
-        </View>
-      </View>
-
-      {/* 3. sažeti meta-podaci u dva-tri prohodna reda */}
-      <View style={{ marginTop: 10, gap: 4 }}>
-        {jobVesselText(j) ? <Meta icon={vesselTypeLabel(jobVesselType(j.vessel_type, j.vessel))?.icon ?? 'boat:sailboat'} text={jobVesselText(j)} /> : null}
-        <Meta icon="map-marker-outline" text={`${j.location_name}${j.distance_km != null ? `  ·  ${Math.round(j.distance_km)} km` : ''}`} />
-        {j.contract ? <Meta icon="office-building-marker-outline" text="Rad u bazi" /> : null}
-        <Meta icon="calendar-month-outline" text={j.contract ? jobPeriodText(j) : `${formatRange(j.start_at, j.end_at)}${j.duration ? `  ·  ${j.duration}` : ''}`} />
-        <Meta icon="account-group-outline" text={`${spotsLeft <= 0 || j.job_status === 'filled' ? `Popunjeno ${j.filled}/${j.spots}` : `${spotsLeft} ${spotsLeft === 1 ? 'mjesto' : 'mjesta'}`}${j.licence ? `  ·  ${j.licence}` : ''}`} />
-      </View>
-
-      {/* uvjeti za posadu (smještaj, prehrana) */}
-      <CondRow cabin={j.crew_cabin} food={j.food} allowance={j.food_allowance} />
-      {/* posao u bazi: napomena / opis posla */}
-      {j.notes ? <Text style={{ color: C.muted, fontSize: 13, marginTop: 10, lineHeight: 19 }}>{j.notes}</Text> : null}
+      <JobInfo job={j} />
 
       {/* 4. preklapanje termina: suptilno narančasto upozorenje umjesto crvene barijere */}
       {busy ? (
@@ -166,6 +134,55 @@ export default function JobCard(props: {
         </Pressable>
       ) : null}
     </Card>
+  );
+}
+
+// naslov, poslodavac i svi podaci oglasa – isto u Ponudama i u Mojim prijavama
+export type JobInfoData = Pick<FeedJob, 'company_name' | 'company_verified' | 'company_registry' | 'title' | 'vessel' | 'location_name' |
+  'start_at' | 'end_at' | 'duration' | 'licence' | 'spots' | 'filled' | 'is_vip' | 'job_status' | 'vessel_type' | 'vessel_length' |
+  'vessel_guests' | 'crew_cabin' | 'food' | 'food_allowance'> &
+  Partial<Pick<FeedJob, 'company_id' | 'company_logo' | 'company_rating' | 'company_rating_count' | 'distance_km' | 'contract' | 'contract_months' | 'notes'>>;
+
+export function JobInfo(props: { job: JobInfoData; hideSpots?: boolean }) {
+  const j = props.job;
+  const spotsLeft = j.spots - j.filled;
+  const spotsText = spotsLeft <= 0 || j.job_status === 'filled' ? `Popunjeno ${j.filled}/${j.spots}` : `${spotsLeft} ${spotsLeft === 1 ? 'mjesto' : 'mjesta'}`;
+  const reqText = [props.hideSpots ? '' : spotsText, j.licence || ''].filter(Boolean).join('  ·  ');
+  return (
+    <>
+    {/* 2. naslov i poslodavac (logo tvrtke + ocjena posade) */}
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
+      <CompanyLogoButton companyId={j.company_id} logo={j.company_logo} name={j.company_name} size={44} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: C.text, fontWeight: '800', fontSize: 17, lineHeight: 24 }}>{j.title}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 1, gap: 8 }}>
+          <Text style={{ color: j.is_vip ? C.amberLight : C.sky, fontWeight: '600', fontSize: 13 }}>{j.company_name}</Text>
+          {j.company_verified
+            ? <HelmVerified size={12} />
+            : j.company_registry
+            ? <IconText icon="bank-outline" iconColor={C.green} color={C.green} size={12} bold>Sudski registar</IconText>
+            : <Text style={{ color: C.dim, fontSize: 12 }}>neverificiran</Text>}
+        </View>
+        {(j.company_rating_count ?? 0) >= MIN_RATINGS ? (
+          <View style={{ marginTop: 2 }}><RatingLine company rating={j.company_rating} count={j.company_rating_count} size={12} /></View>
+        ) : null}
+      </View>
+    </View>
+
+    {/* 3. sažeti meta-podaci u dva-tri prohodna reda */}
+    <View style={{ marginTop: 10, gap: 4 }}>
+      {jobVesselText(j) ? <Meta icon={vesselTypeLabel(jobVesselType(j.vessel_type, j.vessel))?.icon ?? 'boat:sailboat'} text={jobVesselText(j)} /> : null}
+      <Meta icon="map-marker-outline" text={`${j.location_name}${j.distance_km != null ? `  ·  ${Math.round(j.distance_km)} km` : ''}`} />
+      {j.contract ? <Meta icon="office-building-marker-outline" text="Rad u bazi" /> : null}
+      <Meta icon="calendar-month-outline" text={j.contract ? jobPeriodText(j) : `${formatRange(j.start_at, j.end_at)}${j.duration ? `  ·  ${j.duration}` : ''}`} />
+      {reqText ? <Meta icon={props.hideSpots ? 'card-account-details-outline' : 'account-group-outline'} text={reqText} /> : null}
+    </View>
+
+    {/* uvjeti za posadu (smještaj, prehrana) */}
+    <CondRow cabin={j.crew_cabin} food={j.food} allowance={j.food_allowance} />
+    {/* posao u bazi: napomena / opis posla */}
+    {j.notes ? <Text style={{ color: C.muted, fontSize: 13, marginTop: 10, lineHeight: 19 }}>{j.notes}</Text> : null}
+    </>
   );
 }
 

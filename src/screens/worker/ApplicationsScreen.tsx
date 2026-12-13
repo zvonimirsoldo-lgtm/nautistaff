@@ -5,20 +5,23 @@ import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
 import { Badge, Btn, Card, Chips, Empty, Screen, Title } from '../../components';
 import { C } from '../../theme';
-import { errorText, formatPay, jobPeriodText, one, parseTs } from '../../utils';
+import { errorText, formatPay, one, parseTs } from '../../utils';
 import ContactBox from '../../contact';
 import { WORKER_NOTICE } from '../../legal';
 import { Icon, IconText } from '../../icons';
-import { CompanyLogoButton } from '../../profileView';
+import { JobInfo } from '../JobCard';
 import { PendingRatings } from '../../ratings';
 
-type Co = { id: string; name: string; logo_path?: string | null };
+type Co = { id: string; name: string; logo_path?: string | null; verified?: boolean; registry_ok?: boolean; rating?: number | null; rating_count?: number | null };
 type Row = {
   id: string;
   status: 'pending' | 'accepted' | 'rejected' | 'withdrawn' | 'cancelled' | 'closed' | 'quit';
   created_at: string;
   jobs: {
     title: string; location_name: string; start_at: string; end_at: string; pay_amount: number; pay_unit: string; contract?: string | null; contract_months?: number | null;
+    company_id?: string | null; vessel?: string | null; vessel_type?: string | null; vessel_length?: number | null; vessel_guests?: number | null;
+    duration?: string | null; licence?: string | null; spots?: number; filled?: number; tips?: boolean; is_vip?: boolean; status?: string;
+    crew_cabin?: string | null; food?: string | null; food_allowance?: number | null; notes?: string | null;
     companies: Co | Co[] | null;
   } | null;
 };
@@ -45,7 +48,7 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
   const load = useCallback(async () => {
     const { data, error } = await supabase
       .from('applications')
-      .select('id, status, created_at, jobs(title, location_name, start_at, end_at, pay_amount, pay_unit, contract, contract_months, companies(id, name, logo_path))')
+      .select('id, status, created_at, jobs(title, location_name, start_at, end_at, pay_amount, pay_unit, contract, contract_months, company_id, vessel, vessel_type, vessel_length, vessel_guests, duration, licence, spots, filled, tips, is_vip, status, crew_cabin, food, food_allowance, notes, companies(id, name, logo_path, verified, registry_ok, rating, rating_count))')
       .eq('worker_id', props.userId)
       .neq('status', 'withdrawn')
       .order('created_at', { ascending: false });
@@ -110,19 +113,29 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
             const st = STATUS[r.status];
             return (
               <Card key={r.id} style={r.status === 'accepted' ? { borderColor: C.green } : {}}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <CompanyLogoButton companyId={company?.id} logo={company?.logo_path} name={company?.name} size={44} />
-                  <View style={{ flex: 1 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', rowGap: 4 }}>
-                      <Text style={{ color: C.text, fontWeight: '800', flexShrink: 1, marginRight: 8 }}>{job?.title ?? 'Oglas'}</Text>
-                      <Badge text={st.text} color={st.color} />
+                {/* vrh kao na oglasu: status prijave + plaća */}
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', rowGap: 6 }}>
+                  <View style={{ marginRight: 8 }}><Badge text={st.text} color={st.color} /></View>
+                  {job ? (
+                    <View style={{ alignItems: 'flex-end', flexGrow: 1 }}>
+                      <Text style={{ color: C.green, fontWeight: '800', fontSize: 18, textAlign: 'right' }}>{formatPay(job.pay_amount, job.pay_unit)}</Text>
+                      {job.tips ? <Text style={{ color: C.dim, fontSize: 11 }}>+ napojnice</Text> : null}
                     </View>
-                    <Text style={{ color: C.muted, fontSize: 12, marginTop: 2 }}>
-                      {company?.name} · {job?.location_name}
-                    </Text>
-                  </View>
+                  ) : null}
                 </View>
-                {job ? <IconText icon="calendar-month-outline" size={12} style={{ marginTop: 2 }}>{jobPeriodText(job)} · {formatPay(job.pay_amount, job.pay_unit)}</IconText> : null}
+                {job ? (
+                  <JobInfo hideSpots job={{
+                    company_id: company?.id ?? job.company_id, company_name: company?.name ?? '', company_logo: company?.logo_path,
+                    company_verified: !!company?.verified, company_registry: !!company?.registry_ok,
+                    company_rating: company?.rating ?? null, company_rating_count: company?.rating_count ?? 0,
+                    title: job.title, vessel: job.vessel ?? '', location_name: job.location_name, start_at: job.start_at, end_at: job.end_at,
+                    duration: job.duration ?? '', licence: job.licence ?? '', spots: job.spots ?? 1, filled: job.filled ?? 0,
+                    is_vip: !!job.is_vip, job_status: (job.status as any) ?? 'active',
+                    vessel_type: job.vessel_type ?? null, vessel_length: job.vessel_length ?? null, vessel_guests: job.vessel_guests ?? null,
+                    crew_cabin: job.crew_cabin ?? null, food: job.food ?? null, food_allowance: job.food_allowance ?? null,
+                    contract: job.contract, contract_months: job.contract_months, notes: job.notes,
+                  }} />
+                ) : <Text style={{ color: C.dim, marginTop: 8 }}>Oglas više nije dostupan.</Text>}
                 {r.status === 'closed' && (
                   <Text style={{ color: C.dim, fontSize: 12, marginTop: 4 }}>
                     Poslodavac je popunio ili zatvorio oglas prije odluke o vašoj prijavi.
