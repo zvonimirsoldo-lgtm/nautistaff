@@ -21,7 +21,7 @@ const CORS = {
 const json = (b: unknown) =>
   new Response(JSON.stringify(b), { headers: { ...CORS, 'Content-Type': 'application/json' } });
 
-const BUCKETS = ['cv', 'certificates'] as const;
+const BUCKETS = ['cv', 'certificates', 'avatars'] as const; // avatars = fotografija profila / logo tvrtke (v2.31)
 const BAN_FOREVER = '876000h'; // ~100 godina
 
 type Body = { action?: string; user_id?: string; reason?: string; confirm_email?: string };
@@ -104,7 +104,7 @@ Deno.serve(async (req) => {
       if (bucket === 'certificates') {
         const { data: rows } = await db.from('certificates').select('file_path').eq('user_id', target);
         for (const r of rows ?? []) if (r.file_path) paths.add(r.file_path);
-      } else {
+      } else if (bucket === 'cv') {
         const { data: w } = await db.from('worker_profiles').select('cv_path').eq('user_id', target).maybeSingle();
         if (w?.cv_path) paths.add(w.cv_path);
       }

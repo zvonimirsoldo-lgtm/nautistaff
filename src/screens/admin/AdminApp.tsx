@@ -34,6 +34,9 @@ type OpenReport = {
   jobs: { title: string; status: string } | null;
   reporter: { full_name: string } | null;
   reported: { full_name: string } | null;
+  rating_id?: string | null;
+  ratings?: { stars: number; comment: string; tags: string[]; hidden: boolean;
+    ratee: { full_name: string } | null; rater: { full_name: string } | null } | null;
 };
 
 // Administratorski dio: provjera licenci (plava značka) i verifikacija tvrtki
@@ -54,7 +57,7 @@ export default function AdminApp() {
         .eq('status', 'pending').order('created_at'),
       supabase.from('companies').select('id, name, oib, base, fleet, registry_ok, registry_name, registry_short_name, registry_mbs, registry_status, registry_address, registry_legal_form, registry_checked_at').eq('verified', false).order('created_at'),
       supabase.from('reports')
-        .select('id, reason, details, created_at, job_id, reported_user_id, jobs(title, status), reporter:profiles!reports_reporter_id_fkey(full_name), reported:profiles!reports_reported_user_id_fkey(full_name)')
+        .select('id, reason, details, created_at, job_id, reported_user_id, jobs(title, status), reporter:profiles!reports_reporter_id_fkey(full_name), reported:profiles!reports_reported_user_id_fkey(full_name), rating_id, ratings(stars, comment, tags, hidden, ratee:profiles!ratings_ratee_id_fkey(full_name), rater:profiles!ratings_rater_id_fkey(full_name))')
         .eq('status', 'open').order('created_at'),
       supabase.from('feedback').select('id, kind, message, role, app_version, platform, status, created_at, profiles(full_name)')
         .order('created_at', { ascending: false }).limit(200),
@@ -116,7 +119,7 @@ export default function AdminApp() {
   async function openJob(r: OpenReport) {
     if (!r.job_id) return;
     const { data, error } = await supabase.from('jobs')
-      .select('*, companies(name, verified, rating, registry_ok, profiles(full_name))')
+      .select('*, companies(name, verified, rating, rating_count, logo_path, registry_ok, profiles(full_name))')
       .eq('id', r.job_id).maybeSingle();
     if (error) return Alert.alert('Greška', errorText(error));
     if (!data) return Alert.alert('Oglas nije pronađen', 'Oglas je u međuvremenu obrisan.');
@@ -128,12 +131,23 @@ export default function AdminApp() {
       company_verified: !!co.verified,
       company_rating: co.rating ?? null,
       company_registry: !!co.registry_ok,
+      company_logo: co.logo_path ?? null,
+      company_rating_count: co.rating_count ?? 0,
       distance_km: null,
       my_application_status: null,
       conflict: null,
       job_status: d.status,
     };
     setView({ report: r, job, owner: co.profiles?.full_name ?? '', created: d.created_at });
+  }
+
+  // ocjena: sakrij (ne broji se u prosjek i ne prikazuje) ili vrati
+  async function setRatingHidden(r: OpenReport, hidden: boolean) {
+    if (!r.rating_id) return;
+    const { error } = await supabase.rpc('admin_set_rating_hidden', { p_rating: r.rating_id, p_hidden: hidden, p_reason: r.reason });
+    if (error) return Alert.alert('Greška', errorText(error));
+    if (hidden) await supabase.from('reports').update({ status: 'resolved' }).eq('id', r.id);
+    load();
   }
 
   async function verifyCompany(id: string) {
@@ -157,13 +171,25 @@ export default function AdminApp() {
               <Card key={r.id} style={{ borderColor: 'rgba(248,113,113,0.5)' }}>
                 <IconText icon="flag-outline" iconColor={C.red} color={C.red} size={14} bold>{r.reason}</IconText>
                 <Text style={{ color: C.text, marginTop: 4 }}>
-                  {r.job_id ? `Oglas: ${r.jobs?.title ?? '(obrisan)'}` : `Korisnik: ${r.reported?.full_name ?? '(obrisan)'}`}
+                  {r.rating_id ? `Ocjena: ${r.ratings?.rater?.full_name ?? '?'} → ${r.ratings?.ratee?.full_name ?? '?'}`
+                    : r.job_id ? `Oglas: ${r.jobs?.title ?? '(obrisan)'}` : `Korisnik: ${r.reported?.full_name ?? '(obrisan)'}`}
                 </Text>
+                {r.rating_id && r.ratings ? (
+                  <View style={{ borderLeftWidth: 3, borderLeftColor: C.amberLight, paddingLeft: 8, marginTop: 6 }}>
+                    <Text style={{ color: C.amberLight }}>{'★'.repeat(r.ratings.stars)}{'☆'.repeat(5 - r.ratings.stars)}{r.ratings.hidden ? '  (sakrivena)' : ''}</Text>
+                    {r.ratings.comment ? <Text style={{ color: C.text, marginTop: 2 }}>„{r.ratings.comment}”</Text> : null}
+                    {r.ratings.tags?.length ? <Text style={{ color: C.muted, fontSize: 12 }}>{r.ratings.tags.join(' · ')}</Text> : null}
+                  </View>
+                ) : r.rating_id ? <Text style={{ color: C.dim, fontSize: 12 }}>(ocjena je obrisana)</Text> : null}
                 {r.details ? <Text style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>„{r.details}"</Text> : null}
                 <Text style={{ color: C.dim, fontSize: 11, marginTop: 4 }}>
                   Prijavio: {r.reporter?.full_name ?? '(obrisan račun)'} · {new Date(r.created_at).toLocaleString('hr-HR')}
                 </Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, marginTop: 10 }}>
+                  {r.rating_id && r.ratings ? (
+                    <Btn title={r.ratings.hidden ? 'Vrati ocjenu' : 'Sakrij ocjenu'} small variant={r.ratings.hidden ? 'ghost' : 'danger'}
+                      onPress={() => setRatingHidden(r, !r.ratings!.hidden)} />
+                  ) : null}
                   {r.job_id && r.jobs ? <Btn title="Pogledaj oglas" icon="eye-outline" small variant="ghost" onPress={() => openJob(r)} /> : null}
                   {r.job_id && r.jobs?.status === 'active' ? <Btn title="Ukloni oglas" small variant="danger" onPress={() => removeJob(r)} /> : null}
                   <Btn title="Riješeno" icon="check" small variant="green" onPress={() => resolveReport(r.id)} />

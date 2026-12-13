@@ -16,8 +16,12 @@ import { fleetLines } from '../../vessel';
 import { HelmVerified } from '../../components';
 import InviteButton from '../../invite';
 import FeedbackButton from '../../feedback';
+import { PhotoEditor, PhotoRules } from '../../avatar';
+import { RatingLine, RatingsList, ocjenaWord } from '../../ratings';
+import { Section } from '../../components';
 
-type Company = RegistryInfo & { id: string; owner_id: string; name: string; fleet: string; base: string; verified: boolean; package: string; rating: number | null };
+type Company = RegistryInfo & { id: string; owner_id: string; name: string; fleet: string; base: string; verified: boolean; package: string; rating: number | null;
+  logo_path?: string | null; rating_count?: number };
 type Tab = 'jobs' | 'post' | 'fleet' | 'company';
 
 export default function EmployerApp(props: { userId: string }) {
@@ -172,10 +176,24 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
     props.onSaved();
   }
 
+  async function saveLogo(path: string | null) {
+    const { error } = await supabase.from('companies').update({ logo_path: path }).eq('id', c.id);
+    if (error) throw error;
+    toast(path ? 'Logo spremljen' : 'Logo uklonjen');
+    props.onSaved();
+  }
+
   return (
     <Screen>
       <Card style={{ borderColor: c.verified ? 'rgba(245,158,11,0.6)' : C.border }}>
-        <Text style={{ color: C.text, fontWeight: '800', fontSize: 18 }}>{c.name}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 6 }}>
+          <PhotoEditor userId={c.owner_id} path={c.logo_path ?? null} name={c.name} size={72} logo save={saveLogo} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: C.text, fontWeight: '800', fontSize: 18 }}>{c.name}</Text>
+            <View style={{ marginTop: 4 }}><RatingLine company rating={c.rating} count={c.rating_count ?? 0} /></View>
+          </View>
+        </View>
+        {!c.logo_path ? <PhotoRules logo /> : null}
         <View style={{ marginTop: 6 }}>
           {c.verified ? <HelmVerified label="Verificiran poslodavac" /> : (
             <Text style={{ color: c.registry_ok ? C.green : C.dim, fontSize: 12 }}>
@@ -185,9 +203,13 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
           )}
         </View>
         <Text style={{ color: C.muted, marginTop: 6, fontSize: 12 }}>
-          Paket: {c.package === 'none' ? 'besplatni test' : c.package}{c.rating ? ` · ★ ${c.rating}` : ''}
+          Paket: {c.package === 'none' ? 'besplatni test' : c.package}
         </Text>
       </Card>
+
+      <Section icon="star-outline" title="Ocjene posade" subtitle={c.rating_count ? `${c.rating_count} ${ocjenaWord(c.rating_count)}` : 'Nakon završenih poslova'}>
+        <RatingsList userId={c.owner_id} company emptyText="Još nemate ocjena. Nakon završenog posla posada vas može ocijeniti (i vi nju)." />
+      </Section>
 
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Title>Podaci o tvrtki</Title>

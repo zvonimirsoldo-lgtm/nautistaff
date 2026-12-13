@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Modal, View } from 'react-native';
 import { KeyboardPad } from './keyboard';
 import { Text } from './ui';
@@ -17,8 +17,15 @@ const REASONS = [
   'Prijevara ili zlouporaba',
   'Nešto drugo',
 ];
+const RATING_REASONS = [
+  'Netočna ili lažna ocjena',
+  'Uvredljiv komentar',
+  'Osobni podaci u komentaru',
+  'Nismo surađivali',
+  'Nešto drugo',
+];
 
-export type ReportTarget = { jobId?: string; userId?: string; label: string } | null;
+export type ReportTarget = { jobId?: string; userId?: string; ratingId?: string; label: string } | null;
 
 // Prijava sumnjivog oglasa ili korisnika administratoru
 export default function ReportModal(props: { target: ReportTarget; onClose: () => void }) {
@@ -27,6 +34,8 @@ export default function ReportModal(props: { target: ReportTarget; onClose: () =
   const [reason, setReason] = useState(REASONS[0]);
   const [details, setDetails] = useState('');
   const [busy, setBusy] = useState(false);
+  const reasons = props.target?.ratingId ? RATING_REASONS : REASONS;
+  useEffect(() => { setReason(reasons[0]); }, [props.target?.ratingId]);
 
   async function send() {
     if (!props.target || !profile) return;
@@ -35,6 +44,7 @@ export default function ReportModal(props: { target: ReportTarget; onClose: () =
       reporter_id: profile.id,
       job_id: props.target.jobId ?? null,
       reported_user_id: props.target.userId ?? null,
+      ...(props.target.ratingId ? { rating_id: props.target.ratingId } : {}),
       reason,
       details: details.trim(),
     });
@@ -51,7 +61,7 @@ export default function ReportModal(props: { target: ReportTarget; onClose: () =
         <View style={{ backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.border, padding: 16 }}>
           <IconText icon="flag-outline" iconColor={C.red} color={C.text} size={16} bold>Prijavi</IconText>
           <Text style={{ color: C.muted, fontSize: 12, marginBottom: 12 }}>{props.target?.label}</Text>
-          <Chips label="Razlog" options={REASONS.map((r) => ({ value: r, label: r }))} value={reason} onChange={setReason} />
+          <Chips label="Razlog" options={reasons.map((r) => ({ value: r, label: r }))} value={reason} onChange={setReason} />
           <Field label="Opis (neobavezno)" value={details} onChangeText={setDetails} multiline maxLength={1000}
                  style={{ minHeight: 70, textAlignVertical: 'top' }} placeholder="Što se dogodilo?" />
           <BtnRow>

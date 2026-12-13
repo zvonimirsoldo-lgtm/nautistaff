@@ -4,7 +4,7 @@
 // svi korisnici će pri sljedećem otvaranju aplikacije morati ponovno prihvatiti.
 // =====================================================================
 
-export const TERMS_VERSION = '2026-12-07';
+export const TERMS_VERSION = '2026-12-13';
 
 // Pružatelj usluge / voditelj obrade
 export const OPERATOR_NAME = 'Lea Gelić, OIB 38351174926';
@@ -46,11 +46,14 @@ export const TERMS: LegalSection[] = [
     ],
   },
   {
-    title: '5. Verifikacija',
+    title: '5. Verifikacija, fotografije i ocjene',
     body: [
       'Oznaka „Verificiran" (zlatno kormilo) kod posade znači da je administrator Platforme vizualno pregledao kopiju (fotografiju ili PDF) dokumenta koju je korisnik priložio.',
       'Oznaka „Verificiran poslodavac" znači da je tvrtka pronađena kao aktivna u javnom Sudskom registru prema upisanom OIB-u te da ju je administrator Platforme pregledao.',
       'Oznake NE jamče autentičnost, valjanost ni potpunost dokumenata, niti stručnost, solventnost ili pouzdanost korisnika. Poslodavac je prije početka rada odnosno isplovljavanja dužan osobno provjeriti izvornike svih potrebnih isprava (ovlaštenja za upravljanje brodicom ili jahtom, STCW svjedodžbe, pomorske knjižice, police osiguranja i sl.), a radnik je dužan sam provjeriti poslodavca prije sklapanja ugovora.',
+      'Fotografija profila i logo tvrtke nisu obvezni. Korisnik smije objaviti samo vlastitu fotografiju, odnosno logo ili fotografiju tvrtke koju zastupa, bez drugih osoba i bez neprimjerenog sadržaja. Fotografija i logo vidljivi su drugim prijavljenim korisnicima aplikacije.',
+      'Nakon prihvaćene prijave i završetka posla (kod angažmana duljih od 30 dana – nakon 30 dana od početka) poslodavac i radnik mogu, u roku od 60 dana, jedan drugome dati ocjenu od 1 do 5 zvjezdica, odabrati oznake i napisati kratak komentar (do 300 znakova). Ocjena se prikazuje kada ocijene obje strane ili nakon 14 dana te se nakon slanja ne može mijenjati. Prosječna ocjena prikazuje se tek od tri ocjene.',
+      'Ocjena mora biti istinita i odnositi se isključivo na stvarnu suradnju. U komentarima su zabranjeni uvrede, neistiniti navodi, tuđi osobni podaci i poslovne tajne. Ocjene izražavaju osobno mišljenje korisnika koji ih daje; Platforma ih ne provjerava i za njihov sadržaj ne odgovara. Svaka se ocjena može prijaviti, a Platforma može sakriti ocjenu ili ukloniti fotografiju koja krši ove Uvjete.',
     ],
   },
   {
@@ -132,6 +135,8 @@ export const PRIVACY: LegalSection[] = [
       '• Podaci računa: ime i prezime, e-mail adresa, lozinka (pohranjena isključivo u kriptiranom obliku).',
       '• Profil posade: zanimanje, godine iskustva, jezici, preferirane vrste plovila, opis profila, kalendar dostupnosti, broj odustajanja od prihvaćenog posla.',
       '• Kontakt podaci: broj mobitela.',
+      '• Fotografija profila odnosno logo tvrtke (neobavezno, ako je sami učitate).',
+      '• Ocjene: ocjene, oznake i komentari koje nakon suradnje dajete i primate te pripadajući prosjek i broj ocjena.',
       '• Životopis (CV) i dokumenti: ovlaštenja, STCW svjedodžbe, pomorska knjižica te njihovi registracijski brojevi i datumi valjanosti.',
       '• Zdravstveni podaci: Platforma ne prikuplja i ne pohranjuje zdravstvene dokumente ni medicinsku dokumentaciju (poput liječničkih pregleda ili sanitarne knjižice) niti podatke o njima.',
       '• Lokacija: približna zadnja poznata lokacija uređaja (isključivo uz vašu izričitu privolu).',
@@ -149,6 +154,7 @@ export const PRIVACY: LegalSection[] = [
       '• Prikaz ponuda u blizini (lokacija): pronalaženje oglasa u blizini trenutne lokacije – privola (čl. 6. st. 1. t. (a) GDPR-a). Privolu možete povući u bilo kojem trenutku unutar profila ili u postavkama mobitela.',
       '• Podsjetnici o isteku dokumenata (60 i 30 dana prije isteka te na dan isteka) – izvršenje ugovora (čl. 6. st. 1. t. (b) GDPR-a).',
       '• Sigurnost i sprječavanje zlouporabe: obrada prijava sadržaja, provjera tvrtki u Sudskom registru, blokiranje i brisanje računa te administratorski zapisnik – legitimni interes (čl. 6. st. 1. t. (f) GDPR-a).',
+      '• Fotografija profila: lakše prepoznavanje i povjerenje između posade i poslodavaca – privola (čl. 6. st. 1. t. (a) GDPR-a); fotografiju možete ukloniti u bilo kojem trenutku. Međusobne ocjene nakon suradnje: pouzdane informacije o suradnji za druge korisnike – legitimni interes (čl. 6. st. 1. t. (f) GDPR-a).',
       '• Poboljšanje aplikacije na temelju dojmova i prijava grešaka – legitimni interes (čl. 6. st. 1. t. (f) GDPR-a).',
       '• Ispunjavanje zakonskih obveza: čuvanje računovodstvenih i pravnih evidencija – zakonska obveza (čl. 6. st. 1. t. (c) GDPR-a).',
     ],
@@ -159,6 +165,7 @@ export const PRIVACY: LegalSection[] = [
       '• Poslodavci: poslodavac na čiji se oglas prijavite vidi vaš profil, oznaku verifikacije i priloženi CV.',
       '• Posada: vidi naziv tvrtke, oznaku verifikacije, podatke o plovilu i uvjete iz oglasa.',
       '• Razmjena kontakata: broj mobitela i e-mail adresa vidljivi su drugoj strani isključivo NAKON što poslodavac prihvati prijavu.',
+      '• Fotografija i ocjene: fotografija profila i logo tvrtke vidljivi su prijavljenim korisnicima aplikacije. Prosjek ocjena te otkrivene ocjene s oznakama i komentarom vidljivi su prijavljenim korisnicima (npr. poslodavcu kojem se prijavite, odnosno posadi uz oglase), zajedno s imenom osobe ili nazivom tvrtke koja je ocjenu dala. Ocijenjena strana ocjenu vidi tek kad ocijene obje strane ili nakon 14 dana.',
       '• Dokumenti: preslike dokumenata vidi samo administrator Platforme radi provjere i dodjele oznake verifikacije.',
       '• Pouzdani izvršitelji obrade: Supabase (pohrana baze podataka i dokumenata na poslužiteljima u EU, Frankfurt), Expo (isporuka i nadogradnje aplikacije), Google Firebase Cloud Messaging (dostava push obavijesti), Brevo (slanje automatskih e-mailova, npr. potvrde računa, obnove lozinke i obavijesti o neaktivnom računu), Cloudflare (sigurnost i smještaj web stranice nautistaff.com), Zoho Mail (poslovna e-pošta), Sentry (tehnička izvješća o rušenju i greškama aplikacije – vrsta uređaja, verzija i opis greške, bez imena i e-maila; poslužitelji u EU), Google Play (distribucija aplikacije).',
       '• Ako se podaci prenose izvan EU/EGP-a, prijenos se vrši uz primjenu standardnih ugovornih klauzula (SCC) Europske komisije ili drugog zakonitog mehanizma.',
@@ -169,6 +176,7 @@ export const PRIVACY: LegalSection[] = [
     title: '5. Razdoblje čuvanja podataka',
     body: [
       '• Aktivni račun: podaci se čuvaju dok imate otvoren korisnički račun. Brisanjem računa (vi ili administrator) trajno se brišu vaš profil, kontakt podaci, CV, pohranjeni dokumenti, povijest prijava i kalendar.',
+      '• Fotografija se trajno briše kada je uklonite ili obrišete račun. Ocjene (dane i primljene) brišu se brisanjem računa bilo koje strane u suradnji; sakrivene ocjene ostaju pohranjene radi rješavanja prigovora dok postoje oba računa.',
       '• Prijave sadržaja i dojmovi čuvaju se i nakon brisanja računa, ali bez veze na račun podnositelja.',
       '• Administratorski zapisnik čuva se 3 godine, a zatim se automatski briše.',
       '• Sigurnosne kopije sustava mogu zadržati podatke u kriptiranom obliku do 7 dana nakon brisanja, nakon čega se automatski prebrisuju.',
@@ -178,9 +186,9 @@ export const PRIVACY: LegalSection[] = [
   {
     title: '6. Vaša prava prema GDPR-u',
     body: [
-      '• Pristup i prenosivost: Profil ili Tvrtka → Privatnost i račun → Preuzmi moje podatke.',
+      '• Pristup i prenosivost: krug s inicijalima gore desno → Privatnost i račun → Preuzmi moje podatke.',
       '• Ispravak: podatke možete izmijeniti izravno u svom profilu.',
-      '• Brisanje: Privatnost i račun → Obriši račun (ili zahtjev na ' + PRIVACY_EMAIL + ').',
+      '• Brisanje: krug gore desno → Privatnost i račun → Obriši račun (ili zahtjev na ' + PRIVACY_EMAIL + ').',
       '• Povlačenje privole, ograničenje obrade i prigovor: putem e-maila ' + PRIVACY_EMAIL + '.',
       '• Pritužba nadzornom tijelu: Agencija za zaštitu osobnih podataka (AZOP), www.azop.hr.',
     ],
@@ -194,7 +202,7 @@ export const PRIVACY: LegalSection[] = [
   {
     title: '8. Sigurnost podataka',
     body: [
-      'Svi podaci u prijenosu šifrirani su HTTPS/TLS protokolom. Dokumenti i životopisi pohranjeni su u privatnim spremnicima s ograničenim pravima pristupa na razini baze podataka (Row Level Security).',
+      'Svi podaci u prijenosu šifrirani su HTTPS/TLS protokolom. Dokumenti i životopisi pohranjeni su u privatnim spremnicima s ograničenim pravima pristupa na razini baze podataka (Row Level Security). Fotografije profila i logotipi pohranjeni su u zasebnom spremniku i prikazuju se unutar aplikacije.',
     ],
   },
   {

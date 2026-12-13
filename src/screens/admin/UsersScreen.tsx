@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Modal, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { KeyboardPad } from '../../keyboard';
+import { Avatar } from '../../avatar';
 import { Text, TextInput } from '../../ui';
 import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
@@ -20,6 +21,7 @@ export type AdminUser = {
   vessels: number; jobs_active: number; jobs_total: number; applications: number;
   certificates: number; certs_pending: number; reports_against: number;
   last_seen_at?: string | null; app_version?: string | null;
+  avatar_path?: string | null; logo_path?: string | null; rating?: number | null; rating_count?: number | null;
 };
 
 type Filter = 'all' | 'worker' | 'employer' | 'pending' | 'nocompany' | 'unconfirmed' | 'blocked';
@@ -187,6 +189,20 @@ export default function UsersScreen() {
     load();
   }
 
+  // neprimjerena fotografija / logo: datoteke se brišu iz spremnika, poveznica iz baze
+  function removePhoto(u: AdminUser) {
+    Alert.alert('Ukloniti fotografiju?', `${u.full_name || u.email}: fotografija/logo bit će obrisani. Korisnik može učitati novu.`, [
+      { text: 'Odustani', style: 'cancel' },
+      { text: 'Ukloni', style: 'destructive', onPress: async () => {
+        const paths = [u.avatar_path, u.logo_path].filter(Boolean) as string[];
+        if (paths.length) await supabase.storage.from('avatars').remove(paths).catch(() => {});
+        const { error } = await supabase.rpc('admin_remove_photo', { p_user: u.id, p_reason: 'neprimjerena fotografija' });
+        if (error) return Alert.alert('Greška', errorText(error));
+        load();
+      } },
+    ]);
+  }
+
   const onBlockPress = (u: AdminUser) => (u.blocked ? unblock(u) : setAction({ kind: 'block', user: u }));
   const canAct = (u: AdminUser) => u.role !== 'admin';
 
@@ -307,6 +323,7 @@ export default function UsersScreen() {
       onVerify={(v) => setVerified(sel, v)}
       onBlock={() => onBlockPress(sel)}
       onDelete={() => setAction({ kind: 'delete', user: sel })}
+      onRemovePhoto={() => removePhoto(sel)}
     />
   ) : null;
 
@@ -358,7 +375,7 @@ function FilterWrap(props: { wide: boolean; children: React.ReactNode }) {
 }
 
 // ---------- detalji korisnika ----------
-function Detail(props: { u: AdminUser; wide: boolean; onClose: () => void; onVerify: (v: boolean) => void; onBlock: () => void; onDelete: () => void }) {
+function Detail(props: { u: AdminUser; wide: boolean; onClose: () => void; onVerify: (v: boolean) => void; onBlock: () => void; onDelete: () => void; onRemovePhoto: () => void }) {
   const { u } = props;
   const Row = ({ k, v, color }: { k: string; v: string | number; color?: string }) => (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.cardAlt }}>
@@ -375,7 +392,8 @@ function Detail(props: { u: AdminUser; wide: boolean; onClose: () => void; onVer
   const act = u.role !== 'admin';
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 40 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
+        <Avatar path={u.role === 'employer' ? (u.logo_path ?? u.avatar_path) : u.avatar_path} name={u.full_name} size={56} logo={u.role === 'employer' && !!u.logo_path} />
         <View style={{ flex: 1 }}>
           <Text style={{ color: C.text, fontSize: 18, fontWeight: '700' }}>{u.full_name || '(bez imena)'}</Text>
           <Text style={{ color: C.muted, fontSize: 12, marginTop: 2 }} selectable>{u.email}</Text>
@@ -409,6 +427,9 @@ function Detail(props: { u: AdminUser; wide: boolean; onClose: () => void; onVer
           <Row k="Odustajanja od posla" v={u.quit_count} color={u.quit_count ? C.orange : undefined} />
         </>
       ) : null}
+      {u.role !== 'admin' ? (
+        <Row k="Ocjena" v={u.rating_count ? `★ ${Number(u.rating ?? 0).toFixed(1).replace('.', ',')} (${u.rating_count})` : 'još nema'} />
+      ) : null}
       <Row k="Prijave protiv korisnika" v={u.reports_against} color={u.reports_against ? C.red : undefined} />
       <Row k="Email potvrđen" v={u.email_confirmed ? 'da' : 'ne'} color={u.email_confirmed ? undefined : C.orange} />
       <Row k="Registriran" v={new Date(u.created_at).toLocaleString('hr-HR')} />
@@ -426,6 +447,9 @@ function Detail(props: { u: AdminUser; wide: boolean; onClose: () => void; onVer
           {u.blocked
             ? <Btn title="Odblokiraj" icon="lock-open-variant-outline" variant="green" onPress={props.onBlock} />
             : <OutlineBtn title="Blokiraj (može se poništiti)" icon="cancel" color={C.orange} onPress={props.onBlock} />}
+          {u.avatar_path || u.logo_path ? (
+            <OutlineBtn title={u.role === 'employer' ? 'Ukloni logo / fotografiju' : 'Ukloni fotografiju'} icon="image-remove" color={C.orange} onPress={props.onRemovePhoto} />
+          ) : null}
           <OutlineBtn title="Obriši korisnika trajno" icon="trash-can-outline" color={C.red} onPress={props.onDelete} />
         </View>
       ) : <Text style={{ color: C.dim, fontSize: 12, marginTop: 20 }}>Administratorski račun se ovdje ne može blokirati ni brisati.</Text>}

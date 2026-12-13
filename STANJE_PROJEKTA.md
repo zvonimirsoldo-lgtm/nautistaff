@@ -382,3 +382,23 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
 - privacy.tsx: locationListeners (Set) – PrivacySection ih pozove pri promjeni lokacije; WorkerApp se pretplati -> updateLocation.
 - components.tsx: useBigFont() (native && fontScale > 1.15) i BtnRow (normalno red desno; kod velikog fonta column-reverse, stretch). Primijenjeno: LicencesScreen, privacy (lozinka), report, EmployerApp (uredi tvrtku), FleetScreen (Spremi/Odustani/Obriši).
 - Korisnik traži: kod NORMALNE veličine fonta sve mora ostati kao prije.
+
+## v2.31 – FOTOGRAFIJE PROFILA I MEĐUSOBNE OCJENE (13.12.2026, poslano, čeka test)
+- Prijedlog odobren (adminwork/fotografija_i_ocjene_prijedlog.png): fotografija bez builda (expo-document-picker), ocjene sa zvjezdicama + oznakama + komentarom (300).
+- SQL 15_nadogradnja_fotografije_ocjene.sql (+ u 00, + drop ratings u 00):
+  - profiles.avatar_path, companies.logo_path (check: u vlastitoj mapi), worker_profiles.rating_count, companies.rating_count (zaštićeni u protect_* triggerima).
+  - bucket "avatars" (public, 3 MB, jpeg/png/webp); politike: insert/update vlastita mapa, select/delete vlastita mapa ili admin.
+  - tablica ratings (application_id, job_id, company_id, rater_id, ratee_id, direction worker_to_company|company_to_worker, stars, tags[], comment ≤300, revealed_at, hidden; unique(application_id, direction)); RLS select: autor, admin ili (revealed i ne hidden); upis samo submit_rating.
+  - rating_opens_at(start,end) = least(end, start+30 dana); rok 60 dana; samo status 'accepted'.
+  - submit_rating (otkriva obje kad ocijene oboje, inače push drugoj strani), refresh_ratings(user), my_pending_ratings(), ratings_for(user), ratings_daily() (cron 'nautistaff-ocjene' 0 9 * * *: otkrij starije od 14 dana + push podsjetnik kad se suradnja otvori).
+  - reports.rating_id + nova insert politika; admin_audit akcije hide_rating/show_rating/remove_photo; admin_set_rating_hidden, admin_remove_photo.
+  - live_feed + company_logo, company_rating_count; admin_list_users + avatar_path, logo_path, rating, rating_count; export_my_data + ocjene.
+  - Testirano lokalno: tok ocjenjivanja, naslijepo, agregati, zaštita od izravnog upisa/izmjene.
+- Edge funkcije admin-korisnici i ciscenje-racuna: BUCKETS + 'avatars' (cv_path samo za bucket cv). privacy.tsx removeMyFiles + avatars.
+- App: src/avatar.tsx (photoUrl, Avatar, PhotoEditor, pickAndUploadPhoto, photoListeners), src/ratings.tsx (Stars, RatingLine, RateModal, PendingRatings, RatingsList, RatingsModal, TAGS, MIN_RATINGS=3, ocjenaWord).
+  - WorkerProfileScreen: fotografija + RatingLine + sekcija "Ocjene poslodavaca". EmployerApp Tvrtka: logo + "Ocjene posade".
+  - MyJobsScreen: kandidat s fotografijom i ocjenom (dodir -> RatingsModal), PendingRatings na vrhu. ApplicationsScreen: PendingRatings na vrhu.
+  - JobCard: logo tvrtke (44) uz naslov, ocjena poslodavca od 3 ocjene. ProfileMenu (webui): vlastita fotografija u krugu.
+  - report.tsx: ratingId + razlozi za ocjenu. AdminApp: prijavljena ocjena (zvjezdice, komentar) + Sakrij/Vrati; UsersScreen: fotografija, ocjena, "Ukloni fotografiju".
+- Pravno: TERMS_VERSION 2026-12-13 (ponovna potvrda), Uvjeti t.5 i Politika (2,3,4,5,6,8) dopunjeni; public/*.html regenerirani (/tmp/legalgen/gen.mjs, brisanje-racuna: put preko kruga gore desno + fotografija/ocjene). Lea treba pročitati.
+- REDOSLIJED: SQL prije OTA-a (inače MyJobs/Admin upiti padaju zbog novih stupaca).

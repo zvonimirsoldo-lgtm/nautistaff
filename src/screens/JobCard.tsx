@@ -7,12 +7,16 @@ import { jobVesselText, jobVesselType, vesselTypeLabel } from '../vessel';
 import { Icon, IconName, IconText } from '../icons';
 import { C } from '../theme';
 import { formatCountdown, formatPay, formatRange, jobPeriodText, parseTs } from '../utils';
+import { Avatar } from '../avatar';
+import { MIN_RATINGS, RatingLine } from '../ratings';
 
 export type FeedJob = {
   id: string;
   company_name: string;
   company_verified: boolean;
   company_rating: number | null;
+  company_logo?: string | null;
+  company_rating_count?: number | null;
   company_registry: boolean;
   category: string;
   title: string;
@@ -80,15 +84,23 @@ export default function JobCard(props: {
         </View>
       </View>
 
-      {/* 2. naslov i poslodavac */}
-      <Text style={{ color: C.text, fontWeight: '800', fontSize: 17, marginTop: 8, lineHeight: 24 }}>{j.title}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 3, gap: 8 }}>
-        <Text style={{ color: j.is_vip ? C.amberLight : C.sky, fontWeight: '600', fontSize: 13 }}>{j.company_name}</Text>
-        {j.company_verified
-          ? <HelmVerified size={12} extra={j.company_rating ? ` · ${Number(j.company_rating).toFixed(1)}★` : ''} />
-          : j.company_registry
-          ? <IconText icon="bank-outline" iconColor={C.green} color={C.green} size={12} bold>Sudski registar</IconText>
-          : <Text style={{ color: C.dim, fontSize: 12 }}>neverificiran</Text>}
+      {/* 2. naslov i poslodavac (logo tvrtke + ocjena posade) */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
+        <Avatar path={j.company_logo} name={j.company_name} size={44} logo />
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: C.text, fontWeight: '800', fontSize: 17, lineHeight: 24 }}>{j.title}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 1, gap: 8 }}>
+            <Text style={{ color: j.is_vip ? C.amberLight : C.sky, fontWeight: '600', fontSize: 13 }}>{j.company_name}</Text>
+            {j.company_verified
+              ? <HelmVerified size={12} />
+              : j.company_registry
+              ? <IconText icon="bank-outline" iconColor={C.green} color={C.green} size={12} bold>Sudski registar</IconText>
+              : <Text style={{ color: C.dim, fontSize: 12 }}>neverificiran</Text>}
+          </View>
+          {(j.company_rating_count ?? 0) >= MIN_RATINGS ? (
+            <View style={{ marginTop: 2 }}><RatingLine company rating={j.company_rating} count={j.company_rating_count} size={12} /></View>
+          ) : null}
+        </View>
       </View>
 
       {/* 3. sažeti meta-podaci u dva-tri prohodna reda */}

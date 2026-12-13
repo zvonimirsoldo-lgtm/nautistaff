@@ -17,7 +17,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b, null, 2), { status, headers: { 'Content-Type': 'application/json' } });
 
-const BUCKETS = ['cv', 'certificates'] as const;
+const BUCKETS = ['cv', 'certificates', 'avatars'] as const; // avatars = fotografija profila / logo tvrtke (v2.31)
 const MAX_PER_RUN = 50;          // sigurnosna granica po jednom pokretanju
 const SENDER = { email: 'noreply@nautistaff.com', name: 'NautiStaff Live' };
 
@@ -94,7 +94,7 @@ Deno.serve(async (req) => {
         if (bucket === 'certificates') {
           const { data: rows } = await db.from('certificates').select('file_path').eq('user_id', d.id);
           for (const r of rows ?? []) if (r.file_path) paths.add(r.file_path);
-        } else {
+        } else if (bucket === 'cv') {
           const { data: w } = await db.from('worker_profiles').select('cv_path').eq('user_id', d.id).maybeSingle();
           if (w?.cv_path) paths.add(w.cv_path);
         }

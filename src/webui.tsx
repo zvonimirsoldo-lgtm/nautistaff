@@ -1,18 +1,20 @@
 // DIJELOVI SAMO ZA ŠIROKI EKRAN (web na računalu):
 // profil gore desno, padajući izbornik za filtre, zaglavlje tablice sa sortiranjem.
 // Na mobitelu (aplikacija i web na mobitelu) ništa se od ovoga ne prikazuje.
-import React, { useRef, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Image, Modal, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Text, TextInput } from './ui';
 import { C } from './theme';
 import { Icon, IconName } from './icons';
 import { s } from './components';
 import { useAuth } from './auth';
+import { supabase } from './supabase';
 import { logout } from './push';
 import { PrivacySection } from './privacy';
 import { versionLabel } from './updates';
 import { FeedbackModal } from './feedback';
 import { COPYRIGHT } from './legal';
+import { photoListeners, photoUrl } from './avatar';
 
 // web na računalu (široki prozor)
 export function useWideWeb(): boolean {
@@ -26,6 +28,17 @@ export function ProfileMenu() {
   const [open, setOpen] = useState(false);
   const [privacy, setPrivacy] = useState(false);
   const [feedback, setFeedback] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null);
+  useEffect(() => {
+    if (!profile) return;
+    const loadPhoto = async () => {
+      const { data } = await supabase.from('profiles').select('avatar_path').eq('id', profile.id).maybeSingle();
+      setPhoto((data as any)?.avatar_path ?? null);   // prije SQL nadogradnje 15: nema fotografije
+    };
+    loadPhoto();
+    photoListeners.add(loadPhoto);
+    return () => { photoListeners.delete(loadPhoto); };
+  }, [profile?.id]);
   if (!profile) return null;
   const name = profile.full_name || session?.user?.email || '';
   const initials = (profile.full_name || session?.user?.email || '?')
@@ -34,8 +47,10 @@ export function ProfileMenu() {
   const roleColor = profile.role === 'employer' ? C.amberLight : profile.role === 'admin' ? C.green : C.sky;
 
   const Avatar = (p: { size: number }) => (
-    <View style={{ width: p.size, height: p.size, borderRadius: p.size / 2, backgroundColor: C.skyDark, borderWidth: 2, borderColor: C.sky, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: C.bg, fontWeight: '700', fontSize: p.size * 0.38 }}>{initials}</Text>
+    <View style={{ width: p.size, height: p.size, borderRadius: p.size / 2, backgroundColor: C.skyDark, borderWidth: 2, borderColor: C.sky, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      {photo
+        ? <Image source={{ uri: photoUrl(photo)! }} style={{ width: p.size, height: p.size }} resizeMode="cover" />
+        : <Text style={{ color: C.bg, fontWeight: '700', fontSize: p.size * 0.38 }}>{initials}</Text>}
     </View>
   );
   const Item = (p: { icon: IconName; text: string; onPress: () => void }) => (

@@ -14,6 +14,8 @@ import { loadVessels, Vessel } from './FleetScreen';
 import { FilterSelect, Pill, SearchBox, Sort, sortBy, TableHead, TableRow, useWideWeb } from '../../webui';
 import type { RepostData } from './PostJobScreen';
 import ReportModal, { ReportTarget } from '../../report';
+import { Avatar } from '../../avatar';
+import { PendingRatings, RatingLine, RatingsModal } from '../../ratings';
 
 type Applicant = {
   id: string;
@@ -22,10 +24,11 @@ type Applicant = {
   created_at: string;
   profiles: {
     full_name: string;
+    avatar_path?: string | null;
     worker_profiles: WP | WP[] | null;
   } | null;
 };
-type WP = { title: string; rating: number | null; verified: boolean; languages: string; experience_years: number | null; cv_path: string | null; quit_count: number | null };
+type WP = { title: string; rating: number | null; rating_count?: number | null; verified: boolean; languages: string; experience_years: number | null; cv_path: string | null; quit_count: number | null };
 
 type Job = RepostData & {
   id: string;
@@ -84,6 +87,7 @@ export default function MyJobsScreen(props: {
   const [busy, setBusy] = useState<string | null>(null);
   const [view, setView] = useState<Group>('active');
   const [report, setReport] = useState<ReportTarget>(null);
+  const [ratingsOf, setRatingsOf] = useState<{ id: string; name: string; photo?: string | null } | null>(null);
   const now = useNow(1000);
   // RAČUNALO (web): tablica s filtrima + kandidati u bočnoj ploči
   const wide = useWideWeb();
@@ -105,7 +109,7 @@ export default function MyJobsScreen(props: {
                pay_amount, pay_unit, spots, filled, status, expires_at, is_vip,
                vessel_id, vessel_type, vessel_length, vessel_guests, crew_cabin, food, food_allowance, contact_id,
                contract, contract_months, notes,
-               applications(id, worker_id, status, created_at, profiles(full_name, worker_profiles(title, rating, verified, languages, experience_years, cv_path, quit_count)))`)
+               applications(id, worker_id, status, created_at, profiles(full_name, avatar_path, worker_profiles(title, rating, rating_count, verified, languages, experience_years, cv_path, quit_count)))`)
       .eq('company_id', props.companyId)
       .order('start_at', { ascending: true });
     if (error) Alert.alert('Greška pri učitavanju', error.message);
@@ -150,15 +154,23 @@ export default function MyJobsScreen(props: {
         backgroundColor: C.bg, borderColor: C.border, borderWidth: 1, borderRadius: 12,
         padding: 10, marginBottom: 6, opacity: dim ? 0.5 : 1,
       }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-          <Text style={{ color: C.text, fontWeight: '800' }}>{a.profiles?.full_name || 'Kandidat'}</Text>
-          {wp?.verified ? <VerifiedBadge small /> : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Avatar path={a.profiles?.avatar_path} name={a.profiles?.full_name} size={48} />
+          <View style={{ flex: 1 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+              <Text style={{ color: C.text, fontWeight: '800' }}>{a.profiles?.full_name || 'Kandidat'}</Text>
+              {wp?.verified ? <VerifiedBadge small /> : null}
+            </View>
+            <Text style={{ color: C.muted, fontSize: 12 }}>
+              {wp?.title || 'Profil nije ispunjen'}
+              {wp?.experience_years != null ? ` · ${wp.experience_years} god. iskustva` : ''}
+            </Text>
+            <View style={{ marginTop: 3 }}>
+              <RatingLine rating={wp?.rating} count={wp?.rating_count ?? 0} size={12}
+                onPress={() => setRatingsOf({ id: a.worker_id, name: a.profiles?.full_name || 'Kandidat', photo: a.profiles?.avatar_path })} />
+            </View>
+          </View>
         </View>
-        <Text style={{ color: C.muted, fontSize: 12 }}>
-          {wp?.title || 'Profil nije ispunjen'}
-          {wp?.experience_years != null ? ` · ${wp.experience_years} god. iskustva` : ''}
-          {wp?.rating ? ` · ★ ${wp.rating}` : ''}
-        </Text>
         {wp?.languages ? <IconText icon="translate" iconColor={C.dim} color={C.dim} size={12}>{wp.languages}</IconText> : null}
         {wp?.quit_count ? (
           <IconText icon="alert-outline" iconColor={C.amberLight} color={C.amberLight} size={12} bold>
@@ -268,6 +280,7 @@ export default function MyJobsScreen(props: {
       <View style={{ flex: 1, flexDirection: 'row' }}>
         <View style={{ flex: 1 }}>
           <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }}>
+            <PendingRatings refreshKey={props.refreshKey} />
             <Title icon="radar">Moji oglasi · {props.companyName}</Title>
             {segTabs}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 10, marginBottom: 10 }}>
@@ -362,12 +375,14 @@ export default function MyJobsScreen(props: {
           );
         })() : null}
         <ReportModal target={report} onClose={() => setReport(null)} />
+        <RatingsModal user={ratingsOf} onClose={() => setRatingsOf(null)} />
       </View>
     );
   }
 
   return (
     <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }}>
+      <PendingRatings refreshKey={props.refreshKey} />
       <Title>Moji oglasi · {props.companyName}</Title>
       {segTabs}
 
@@ -440,6 +455,7 @@ export default function MyJobsScreen(props: {
             );
           })}
       <ReportModal target={report} onClose={() => setReport(null)} />
+      <RatingsModal user={ratingsOf} onClose={() => setRatingsOf(null)} />
     </Screen>
   );
 }

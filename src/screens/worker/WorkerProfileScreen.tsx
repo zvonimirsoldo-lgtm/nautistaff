@@ -12,6 +12,8 @@ import { CATEGORIES, errorText } from '../../utils';
 import { IconText } from '../../icons';
 import InviteButton from '../../invite';
 import FeedbackButton from '../../feedback';
+import { PhotoEditor, PhotoRules } from '../../avatar';
+import { RatingLine, RatingsList, ocjenaWord } from '../../ratings';
 
 export default function WorkerProfileScreen(props: { userId: string; refreshKey?: number; onLocationChanged?: () => void }) {
   const { profile, reloadProfile } = useAuth();
@@ -21,15 +23,18 @@ export default function WorkerProfileScreen(props: { userId: string; refreshKey?
   const [available, setAvailable] = useState(true);
   const [verified, setVerified] = useState(false);
   const [rating, setRating] = useState<number | null>(null);
+  const [ratingCount, setRatingCount] = useState(0);
+  const [photo, setPhoto] = useState<string | null>(null);
   const [cvPath, setCvPath] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     (async () => {
-      const [{ data: wp }, { data: pc }] = await Promise.all([
+      const [{ data: wp }, { data: pc }, { data: pr }] = await Promise.all([
         supabase.from('worker_profiles').select('*').eq('user_id', props.userId).maybeSingle(),
         supabase.from('private_contacts').select('phone').eq('user_id', props.userId).maybeSingle(),
+        supabase.from('profiles').select('avatar_path').eq('id', props.userId).maybeSingle(),
       ]);
       setForm({
         full_name: profile?.full_name ?? '',
@@ -44,6 +49,8 @@ export default function WorkerProfileScreen(props: { userId: string; refreshKey?
       setAvailable(wp?.available ?? true);
       setVerified(!!wp?.verified);
       setRating(wp?.rating ?? null);
+      setRatingCount(wp?.rating_count ?? 0);
+      setPhoto((pr as any)?.avatar_path ?? null);
       setCvPath(wp?.cv_path ?? null);
     })();
   }, [props.userId, profile?.full_name]);
@@ -91,23 +98,34 @@ export default function WorkerProfileScreen(props: { userId: string; refreshKey?
     }
   }
 
+  async function savePhoto(path: string | null) {
+    const { error } = await supabase.from('profiles').update({ avatar_path: path }).eq('id', props.userId);
+    if (error) throw error;
+    setPhoto(path);
+    toast(path ? 'Fotografija spremljena' : 'Fotografija uklonjena');
+  }
+
   return (
     <Screen>
-      <Card style={{ borderColor: verified ? 'rgba(245,158,11,0.6)' : 'rgba(56,189,248,0.4)' }}>
-        <Text style={{ color: C.text, fontWeight: '900', fontSize: 18 }}>{form.full_name || 'Moj profil'}</Text>
-        <Text style={{ color: C.amberLight, fontWeight: '700', marginTop: 2 }}>{form.title || 'Dodajte svoje zanimanje'}</Text>
-        <View style={{ marginTop: 8 }}>
+      <Card style={{ borderColor: verified ? 'rgba(245,158,11,0.6)' : 'rgba(56,189,248,0.4)', alignItems: 'center' }}>
+        <PhotoEditor userId={props.userId} path={photo} name={form.full_name} size={96} save={savePhoto} />
+        <Text style={{ color: C.text, fontWeight: '900', fontSize: 19, marginTop: 8, textAlign: 'center' }}>{form.full_name || 'Moj profil'}</Text>
+        <Text style={{ color: C.amberLight, fontWeight: '700', marginTop: 2, textAlign: 'center' }}>{form.title || 'Dodajte svoje zanimanje'}</Text>
+        <View style={{ marginTop: 8, alignItems: 'center' }}>
           {verified ? <VerifiedBadge /> : (
-            <Text style={{ color: C.dim, fontSize: 12 }}>Plavu značku dobivate kad administrator odobri vašu licencu (kartica „Licence").</Text>
+            <Text style={{ color: C.dim, fontSize: 12, textAlign: 'center' }}>Značku „Verificiran” dobivate kad administrator odobri vaše dokumente (kartica „Dokumenti”).</Text>
           )}
         </View>
-        <View style={{ flexDirection: 'row', marginTop: 8 }}>
-          <Text style={{ color: C.muted, fontSize: 12, marginRight: 14 }}>
-            Iskustvo: {form.years ? `${form.years} god.` : '-'}
-          </Text>
-          <Text style={{ color: C.muted, fontSize: 12 }}>Ocjena: {rating ? `${rating} ★` : 'još nema'}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 10 }}>
+          <RatingLine rating={rating} count={ratingCount} />
+          <Text style={{ color: C.muted, fontSize: 12 }}>Iskustvo: {form.years ? `${form.years} god.` : '-'}</Text>
         </View>
+        {!photo ? <PhotoRules /> : null}
       </Card>
+
+      <Section icon="star-outline" title="Ocjene poslodavaca" subtitle={ratingCount ? `${ratingCount} ${ocjenaWord(ratingCount)}` : 'Nakon završenih poslova'}>
+        <RatingsList userId={props.userId} emptyText="Još nemate ocjena. Nakon završenog posla poslodavac vas može ocijeniti (i vi njega)." />
+      </Section>
 
       <Title>Životopis (CV)</Title>
       <Card>

@@ -9,6 +9,7 @@ import { errorText, formatPay, jobPeriodText, one, parseTs } from '../../utils';
 import ContactBox from '../../contact';
 import { WORKER_NOTICE } from '../../legal';
 import { IconText } from '../../icons';
+import { PendingRatings } from '../../ratings';
 
 type Row = {
   id: string;
@@ -51,6 +52,7 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
   }, [props.userId]);
 
   useEffect(() => { load(); }, [load, props.refreshKey]);
+  const [rk, setRk] = useState(0);   // osvježavanje kartica "Ocijeni"
 
   async function withdraw(id: string) {
     const { error } = await supabase.rpc('withdraw_application', { p_application_id: id });
@@ -86,7 +88,8 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
   const shown = view === 'current' ? current : past;
 
   return (
-    <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }}>
+    <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRk((k) => k + 1); setRefreshing(false); }}>
+      <PendingRatings refreshKey={props.refreshKey + rk} />
       <Title>Moje prijave</Title>
       <Chips
         options={[

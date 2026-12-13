@@ -110,7 +110,7 @@ export function TermsGate() {
 
 // ---------- Brisanje svih vlastitih datoteka iz spremnika ----------
 async function removeMyFiles(userId: string) {
-  for (const bucket of ['cv', 'certificates'] as const) {
+  for (const bucket of ['cv', 'certificates', 'avatars'] as const) {
     const { data } = await supabase.storage.from(bucket).list(userId, { limit: 1000 });
     const paths = (data ?? []).map((f: { name: string }) => `${userId}/${f.name}`);
     if (paths.length) await supabase.storage.from(bucket).remove(paths);
