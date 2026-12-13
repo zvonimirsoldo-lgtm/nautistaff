@@ -110,7 +110,7 @@ export default function JobCard(props: {
         <Meta icon="map-marker-outline" text={`${j.location_name}${j.distance_km != null ? `  ·  ${Math.round(j.distance_km)} km` : ''}`} />
         {j.contract ? <Meta icon="office-building-marker-outline" text="Rad u bazi" /> : null}
         <Meta icon="calendar-month-outline" text={j.contract ? jobPeriodText(j) : `${formatRange(j.start_at, j.end_at)}${j.duration ? `  ·  ${j.duration}` : ''}`} />
-        <Meta icon="account-group-outline" text={`${spotsLeft} ${spotsLeft === 1 ? 'mjesto' : 'mjesta'}${j.licence ? `  ·  ${j.licence}` : ''}`} />
+        <Meta icon="account-group-outline" text={`${spotsLeft <= 0 || j.job_status === 'filled' ? `Popunjeno ${j.filled}/${j.spots}` : `${spotsLeft} ${spotsLeft === 1 ? 'mjesto' : 'mjesta'}`}${j.licence ? `  ·  ${j.licence}` : ''}`} />
       </View>
 
       {/* uvjeti za posadu (smještaj, prehrana) */}

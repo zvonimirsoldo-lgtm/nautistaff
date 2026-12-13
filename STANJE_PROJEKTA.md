@@ -416,3 +416,8 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
 - Samo MyJobsScreen.tsx, samo `eas update` (+ web).
 - renderApps: u svim skupinama (Aktivni, Popunjeni, Arhiva) zatvorene prijave (rejected/cancelled/closed/quit) skrivene iza "Zatvorene prijave (n)"; u Popunjeni/Arhiva naslov "ANGAŽIRANA POSADA" i odmah vidljivi samo prihvaćeni.
 - Uz prihvaćenog kandidata ikona vage (lijevo, u redu s "Prijavi korisnika") -> pokaže EMPLOYER_NOTICE.
+
+## v2.34 – "POPUNJENO 1/1" NA POPUNJENIM OGLASIMA (13.12.2026, poslano, čeka test)
+- JobCard: kad je oglas popunjen (job_status 'filled' ili nema slobodnih mjesta) umjesto "0 mjesta" piše "Popunjeno filled/spots".
+- Odluka korisnika: popunjeni oglasi OSTAJU u Ponudama 3 sata nakon popune (live_feed: closed_at > now()-3h, na dnu popisa) – ne mijenjati.
+- Paket sadrži i MyJobsScreen.tsx iz v2.33 (ako v2.33 još nije poslan, ide zajedno).
