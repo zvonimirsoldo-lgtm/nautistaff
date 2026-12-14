@@ -5,6 +5,7 @@ import { Text } from '../../ui';
 import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
 import { tr } from '../../i18n';
+import { contactLabel } from '../../contact';
 import { Btn, Card, Field, Screen, TabBar, Title, useToast, BtnRow } from '../../components';
 import { C } from '../../theme';
 import { errorText } from '../../utils';
@@ -260,7 +261,7 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
           <InfoRow label={tr('Baza / marina', 'Base / marina')} value={c.base} />
           <InfoRow label={tr('Flota', 'Fleet')} value={fleetCount ? tr(`${fleetCount} ${fleetCount === 1 ? 'plovilo' : 'plovila'} ukupno`, `${fleetCount} ${fleetCount === 1 ? 'boat' : 'boats'} in total`) : ''} lines={fleet} hint={tr('uređuje se u kartici Flota', 'edited in the Fleet tab')} onPress={props.onOpenFleet} />
           {contacts.length === 0 ? <InfoRow label={tr('Kontakt', 'Contact')} value="" last /> : contacts.map((x, i) => (
-            <InfoRow key={x.id} label={`${x.label || tr('Kontakt', 'Contact')}${x.is_main ? tr(' (glavni)', ' (main)') : ''}`} value={x.phone}
+            <InfoRow key={x.id} label={`${contactLabel(x.label)}${x.is_main ? tr(' (glavni)', ' (main)') : ''}`} value={x.phone}
               hint={i === 0 ? tr('vidi ga samo prihvaćeni kandidat', 'only the accepted candidate sees it') : undefined} last={i === contacts.length - 1} />
           ))}
         </Card>

@@ -31,7 +31,7 @@ function prettyPhone(phone: string): string {
 }
 
 // oznaka broja je spremljena na hrvatskom; česte oznake prikazujemo i na engleskom
-function contactLabel(l?: string | null): string {
+export function contactLabel(l?: string | null): string {
   if (!l) return tr('Kontakt', 'Contact');
   const en: Record<string, string> = { 'Glavni kontakt': 'Main contact', 'Ured': 'Office', 'Baza': 'Base' };
   return tr(l, en[l] ?? l);

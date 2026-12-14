@@ -471,9 +471,13 @@ Prekidač u izborniku gore desno ("Jezik / Language") dodaje se tek kad je posad
 - Izbornik gore desno: "Jezik / Language" HR|EN za posadu; poslodavcu/adminu samo ako su već na EN (da se mogu vratiti).
 - OSTAJE HR (faza D): push obavijesti i poruke iz baze (npr. tekst preklapanja termina "Preklapa se s: poslom …", greške iz RPC), Uvjeti i Politika, kanal obavijesti "Ponude i prijave". Korisnički upisi (naslovi, licence, "O meni") -> faza E (Prevedi).
 
-## v2.39 – FAZA C: POSLODAVAC NA ENGLESKOM (14.12.2026, poslano, čeka test)
+## v2.39 – FAZA C: POSLODAVAC NA ENGLESKOM (14.12.2026, objavljeno)
 - Paket = cijela mapa src (App.tsx nepromijenjen od v2.38). Bez SQL-a i builda.
 - Prevedeno: CompanySetupScreen, EmployerApp (+ Tvrtka, kontakti, InfoRow), MyJobsScreen (mobitel + web tablica i bočna ploča, PHASE/APP_STATUS getteri, mjeseci), PostJobScreen (DEADLINES(), dani, ugovor, svi natpisi i upozorenja), FleetScreen + VesselForm, FleetTable, placePicker, companyBadge, registry, webui RangeInput.
 - U bazu i dalje HR: oznaka kontakta "Glavni kontakt" (prikaz EN preko contactLabel u contact.tsx), "Moja lokacija", duration, vessel (VESSEL_TYPES.hr). MyJobs: stari oglasi s vessel = hrvatski naziv vrste prikazuju se prevedeno.
 - Izbornik gore desno: prekidač jezika za posadu i poslodavca; admin samo ako je već na EN. ADMIN EKRANI OSTAJU NA HRVATSKOM (odluka 14.12.).
 - Sljedeće: FAZA D (obavijesti i poruke iz baze na jeziku korisnika – SQL: profiles.lang; engleski Uvjeti/Politika nakon Leine potvrde), FAZA E (gumb Prevedi).
+
+## v2.40 – OZNAKA "GLAVNI KONTAKT" NA ENGLESKOM (14.12.2026, poslano)
+- contact.tsx: export contactLabel(); koristi se i u PostJob (odabir kontakta za oglas) i Tvrtka (prikaz kontakata). Polje za uređivanje oznake ostaje kako je upisano (korisnikov tekst).
+- NAPOMENA ZA PROVJERU: tsc filter u /tmp/tc9 NE SMIJE skrivati TS2304 (Cannot find name) – tako se hvata zaboravljeni import (npr. tr, contactLabel). Jedina očekivana TS2304 je __DEV__ u sentry.native.ts.

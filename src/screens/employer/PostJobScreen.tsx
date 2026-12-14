@@ -10,6 +10,7 @@ import { C } from '../../theme';
 import { CATEGORIES, daysLabel, errorText, formatRange, isBaseJob, parseTs } from '../../utils';
 import { employerNotice } from '../../notices';
 import { tr } from '../../i18n';
+import { contactLabel } from '../../contact';
 import DatePickerModal from '../../datePicker';
 import { GPS, PlaceField, PlacePickerModal } from '../../placePicker';
 import { CREW_CABINS, CrewCabin, Food, FOODS, jobVesselType, splitVessel, VESSEL_TYPES, VesselType, vesselDisplay, vesselLine } from '../../vessel';
@@ -402,7 +403,7 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
       {contacts.length ? (
         <Chips
           label={tr('Kontakt za ovaj oglas (vidi ga samo prihvaćeni kandidat)', 'Contact for this job (only the accepted candidate sees it)')}
-          options={contacts.map((c) => ({ value: c.id, label: `${c.label || tr('Kontakt', 'Contact')} · ${c.phone}`, icon: (c.is_main ? 'star' : 'phone-outline') as IconName }))}
+          options={contacts.map((c) => ({ value: c.id, label: `${contactLabel(c.label)} · ${c.phone}`, icon: (c.is_main ? 'star' : 'phone-outline') as IconName }))}
           value={contactId}
           onChange={setContactId}
         />
