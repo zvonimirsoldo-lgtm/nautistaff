@@ -16,7 +16,8 @@ import { fleetLines } from '../../vessel';
 import { HelmVerified } from '../../components';
 import InviteButton from '../../invite';
 import FeedbackButton from '../../feedback';
-import { PhotoEditor, PhotoRules } from '../../avatar';
+import { PhotoEditor } from '../../avatar';
+import { CompanyProfileModal } from '../../profileView';
 import { RatingLine, RatingsList, ocjenaWord } from '../../ratings';
 import { Section } from '../../components';
 
@@ -113,6 +114,7 @@ type Contact = { id?: string; label: string; phone: string; is_main: boolean };
 function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFleet: () => void }) {
   const c = props.company;
   const [editing, setEditing] = useState(false);
+  const [preview, setPreview] = useState(false);   // "kako me vide drugi"
   const [name, setName] = useState(c.name);
   const [base, setBase] = useState(c.base);
   const [contacts, setContacts] = useState<Contact[]>([]);
@@ -187,13 +189,12 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
     <Screen>
       <Card style={{ borderColor: c.verified ? 'rgba(245,158,11,0.6)' : C.border }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 6 }}>
-          <PhotoEditor userId={c.owner_id} path={c.logo_path ?? null} name={c.name} size={72} logo save={saveLogo} />
+          <PhotoEditor userId={c.owner_id} path={c.logo_path ?? null} name={c.name} size={72} logo save={saveLogo} onPreview={() => setPreview(true)} />
           <View style={{ flex: 1 }}>
             <Text style={{ color: C.text, fontWeight: '800', fontSize: 18 }}>{c.name}</Text>
             <View style={{ marginTop: 4 }}><RatingLine company rating={c.rating} count={c.rating_count ?? 0} /></View>
           </View>
         </View>
-        {!c.logo_path ? <PhotoRules logo /> : null}
         <View style={{ marginTop: 6 }}>
           {c.verified ? <HelmVerified label="Verificiran poslodavac" /> : (
             <Text style={{ color: c.registry_ok ? C.green : C.dim, fontSize: 12 }}>
@@ -269,6 +270,8 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
       {!editing ? <FeedbackButton /> : null}
 
       {/* Privatnost i račun, Odjava i verzija: profil gore desno (krug s inicijalima) */}
+      {/* dodir na logo: profil tvrtke kako ga vidi posada */}
+      {preview ? <CompanyProfileModal companyId={c.id} onClose={() => setPreview(false)} /> : null}
     </Screen>
   );
 }

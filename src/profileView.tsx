@@ -81,7 +81,7 @@ export function WorkerProfileModal(props: { worker: WorkerBrief | null; onClose:
 
           <View style={{ marginTop: 14, gap: 4 }}>
             {cats.length ? <IconText icon="briefcase-outline" size={13}>{cats.join(', ')}</IconText> : null}
-            {w.languages ? <IconText icon="translate" size={13}>{w.languages}</IconText> : null}
+            {w.languages ? <IconText icon="web" size={13}>{w.languages}</IconText> : null}
             {w.vessels ? <IconText icon="sail-boat" size={13}>{w.vessels}</IconText> : null}
             {w.quit_count ? (
               <IconText icon="alert-outline" iconColor={C.amberLight} color={C.amberLight} size={13} bold>

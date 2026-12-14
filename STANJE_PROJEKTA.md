@@ -412,18 +412,28 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
 - ProfileMenu (webui): poslodavac bez osobne fotografije -> logo tvrtke u krugu gore desno (companies.logo_path po owner_id).
 - Prijedlog iz Dojmova (Nada Soldo, 13.12.) pokriven ovom verzijom -> može se označiti Riješeno.
 
-## v2.33 – ZATVORENE PRIJAVE I U POPUNJENIMA/ARHIVI + VAGA ZA POSLODAVCA (13.12.2026, poslano, čeka test)
+## v2.33 – ZATVORENE PRIJAVE I U POPUNJENIMA/ARHIVI + VAGA ZA POSLODAVCA (13.12.2026, objavljeno)
 - Samo MyJobsScreen.tsx, samo `eas update` (+ web).
 - renderApps: u svim skupinama (Aktivni, Popunjeni, Arhiva) zatvorene prijave (rejected/cancelled/closed/quit) skrivene iza "Zatvorene prijave (n)"; u Popunjeni/Arhiva naslov "ANGAŽIRANA POSADA" i odmah vidljivi samo prihvaćeni.
 - Uz prihvaćenog kandidata ikona vage (lijevo, u redu s "Prijavi korisnika") -> pokaže EMPLOYER_NOTICE.
 
-## v2.34 – "POPUNJENO 1/1" NA POPUNJENIM OGLASIMA (13.12.2026, poslano, čeka test)
+## v2.34 – "POPUNJENO 1/1" NA POPUNJENIM OGLASIMA (13.12.2026, objavljeno)
 - JobCard: kad je oglas popunjen (job_status 'filled' ili nema slobodnih mjesta) umjesto "0 mjesta" piše "Popunjeno filled/spots".
 - Odluka korisnika: popunjeni oglasi OSTAJU u Ponudama 3 sata nakon popune (live_feed: closed_at > now()-3h, na dnu popisa) – ne mijenjati.
 - Paket sadrži i MyJobsScreen.tsx iz v2.33 (ako v2.33 još nije poslan, ide zajedno).
 
-## v2.35 – MOJE PRIJAVE S PUNIM PODACIMA OGLASA (13.12.2026, poslano, čeka test)
+## v2.35 – MOJE PRIJAVE S PUNIM PODACIMA OGLASA (13.12.2026, objavljeno, radi)
 - JobCard.tsx: izdvojena komponenta JobInfo (logo+naslov+tvrtka+verifikacija/sudski registar+ocjena, plovilo, mjesto, rad u bazi, termin+trajanje, mjesta/dozvola, CondRow, napomena). JobCard je koristi (izgled Ponuda nepromijenjen).
 - ApplicationsScreen: kartica prijave = vrh kao na oglasu (status prijave lijevo, plaća + napojnice desno) + JobInfo (hideSpots: bez "Popunjeno 1/1", samo dozvola/jezik) + dosadašnji dio prijave (poruke, kontakt, vaga, Povuci/Odustani).
   - select jobs proširen: company_id, vessel*, duration, licence, spots, filled, tips, is_vip, status, crew_cabin, food, food_allowance, notes; companies + verified, registry_ok, rating, rating_count.
   - Riješeno i: oznaka statusa više ne pada ispod dugog naslova.
+
+## SLJEDEĆE (dogovoreno 13.12.)
+- Web za poslodavca: provjeriti brzi pristup profilima (kandidati u bočnoj ploči, zatvorene prijave, vaga) na velikom ekranu i doraditi što nedostaje.
+
+## v2.36 – SLIKA: PREGLED "KAKO ME VIDE DRUGI", PRAVILA U PROZORU, GLOBUS ZA JEZIKE (14.12.2026, poslano, čeka test)
+- Bez SQL-a i builda, samo `eas update` (+ web).
+- avatar.tsx PhotoEditor: dodir na sliku -> onPreview (ako je zadan), kružić s fotoaparatom -> izmjena. Prozor izmjene ima pravila (photoRules) kao tekst; bez slike: "Odaberi sliku / Odustani" s pravilima. PhotoRules komponenta uklonjena (pravila više nisu na kartici profila).
+- WorkerProfileScreen: dodir na fotografiju -> WorkerProfileModal (podaci iz obrasca, kategorije, ocjene); gumb "Spremi profil" -> "Spremi podatke".
+- EmployerApp (Tvrtka): dodir na logo -> CompanyProfileModal (kako ga vidi posada).
+- Ikona za strane jezike: 'translate' -> 'web' (globus) u profileView i MyJobsScreen.

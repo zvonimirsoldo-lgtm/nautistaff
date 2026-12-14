@@ -12,7 +12,8 @@ import { CATEGORIES, errorText } from '../../utils';
 import { IconText } from '../../icons';
 import InviteButton from '../../invite';
 import FeedbackButton from '../../feedback';
-import { PhotoEditor, PhotoRules } from '../../avatar';
+import { PhotoEditor } from '../../avatar';
+import { WorkerProfileModal } from '../../profileView';
 import { RatingLine, RatingsList, ocjenaWord } from '../../ratings';
 
 export default function WorkerProfileScreen(props: { userId: string; refreshKey?: number; onLocationChanged?: () => void }) {
@@ -24,6 +25,7 @@ export default function WorkerProfileScreen(props: { userId: string; refreshKey?
   const [verified, setVerified] = useState(false);
   const [rating, setRating] = useState<number | null>(null);
   const [ratingCount, setRatingCount] = useState(0);
+  const [preview, setPreview] = useState(false);   // "kako me vide drugi"
   const [photo, setPhoto] = useState<string | null>(null);
   const [cvPath, setCvPath] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -108,7 +110,7 @@ export default function WorkerProfileScreen(props: { userId: string; refreshKey?
   return (
     <Screen>
       <Card style={{ borderColor: verified ? 'rgba(245,158,11,0.6)' : 'rgba(56,189,248,0.4)', alignItems: 'center' }}>
-        <PhotoEditor userId={props.userId} path={photo} name={form.full_name} size={96} save={savePhoto} />
+        <PhotoEditor userId={props.userId} path={photo} name={form.full_name} size={96} save={savePhoto} onPreview={() => setPreview(true)} />
         <Text style={{ color: C.text, fontWeight: '900', fontSize: 19, marginTop: 8, textAlign: 'center' }}>{form.full_name || 'Moj profil'}</Text>
         <Text style={{ color: C.amberLight, fontWeight: '700', marginTop: 2, textAlign: 'center' }}>{form.title || 'Dodajte svoje zanimanje'}</Text>
         <View style={{ marginTop: 8, alignItems: 'center' }}>
@@ -120,8 +122,13 @@ export default function WorkerProfileScreen(props: { userId: string; refreshKey?
           <RatingLine rating={rating} count={ratingCount} />
           <Text style={{ color: C.muted, fontSize: 12 }}>Iskustvo: {form.years ? `${form.years} god.` : '-'}</Text>
         </View>
-        {!photo ? <PhotoRules /> : null}
       </Card>
+      {/* dodir na fotografiju: profil kako ga vidi poslodavac */}
+      <WorkerProfileModal onClose={() => setPreview(false)} worker={preview ? {
+        id: props.userId, name: form.full_name || 'Moj profil', photo, title: form.title, verified,
+        experience_years: form.years ? Number(form.years) : null, languages: form.languages, vessels: form.vessels,
+        bio: form.bio, categories, rating, rating_count: ratingCount,
+      } : null} />
 
       <Section icon="star-outline" title="Ocjene poslodavaca" subtitle={ratingCount ? `${ratingCount} ${ocjenaWord(ratingCount)}` : 'Nakon završenih poslova'}>
         <RatingsList userId={props.userId} emptyText="Još nemate ocjena. Nakon završenog posla poslodavac vas može ocijeniti (i vi njega)." />
@@ -154,7 +161,7 @@ export default function WorkerProfileScreen(props: { userId: string; refreshKey?
         <Title>Kontakt</Title>
         <Field label="Broj mobitela (vidi ga samo poslodavac koji vas prihvati)" value={form.phone} onChangeText={set('phone')} keyboardType="phone-pad" placeholder="npr. 091 123 4567" />
 
-        <Btn title="Spremi profil" variant="green" onPress={save} loading={saving} />
+        <Btn title="Spremi podatke" variant="green" onPress={save} loading={saving} />
       </Section>
 
       <Section icon="calendar-month-outline" title="Moj kalendar" subtitle="Zauzeti i slobodni termini">

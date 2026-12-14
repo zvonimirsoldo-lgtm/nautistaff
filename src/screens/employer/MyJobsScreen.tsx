@@ -216,7 +216,7 @@ export default function MyJobsScreen(props: {
             </View>
           </View>
         </View>
-        {wp?.languages ? <IconText icon="translate" iconColor={C.dim} color={C.dim} size={12}>{wp.languages}</IconText> : null}
+        {wp?.languages ? <IconText icon="web" iconColor={C.dim} color={C.dim} size={12}>{wp.languages}</IconText> : null}
         {wp?.quit_count ? (
           <IconText icon="alert-outline" iconColor={C.amberLight} color={C.amberLight} size={12} bold>
             Odustao od prihvaćenog posla: {wp.quit_count}×
