@@ -4,6 +4,7 @@ import { IconName, IconText } from '../../icons';
 import { Text } from '../../ui';
 import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
+import { tr } from '../../i18n';
 import { Btn, Card, Field, Screen, TabBar, Title, useToast, BtnRow } from '../../components';
 import { C } from '../../theme';
 import { errorText } from '../../utils';
@@ -50,7 +51,7 @@ export default function EmployerApp(props: { userId: string }) {
       .channel(`employer-${company.id}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'applications' }, (payload) => {
         if (payload.eventType === 'INSERT' || (payload.new as { status?: string })?.status === 'pending') {
-          toast('Novi kandidat se prijavio na vaš oglas!');
+          toast(tr('Novi kandidat se prijavio na vaš oglas!', 'A new candidate has applied to your job!'));
           setNews((n) => n + 1);
         }
         setRefreshKey((k) => k + 1);
@@ -83,7 +84,7 @@ export default function EmployerApp(props: { userId: string }) {
             companyId={company.id}
             prefill={repost?.data ?? null}
             vesselId={preVessel?.id ?? null}
-            onPosted={() => { toast('Ponuda objavljena. Posada je vidi odmah.'); setRepost(null); setPreVessel(null); setTab('jobs'); setRefreshKey((k) => k + 1); }}
+            onPosted={() => { toast(tr('Ponuda objavljena. Posada je vidi odmah.', 'Job posted. Crew see it right away.')); setRepost(null); setPreVessel(null); setTab('jobs'); setRefreshKey((k) => k + 1); }}
           />
         )}
         {tab === 'fleet' && (
@@ -97,10 +98,10 @@ export default function EmployerApp(props: { userId: string }) {
       </View>
       <TabBar
         tabs={[
-          { id: 'jobs', label: 'Oglasi', icon: 'radar', badge: news },
-          { id: 'post', label: 'Objava', icon: 'plus', center: 'gold' },
-          { id: 'fleet', label: 'Flota', icon: 'sail-boat' },
-          { id: 'company', label: 'Tvrtka', icon: 'ship-wheel' },
+          { id: 'jobs', label: tr('Oglasi', 'Jobs'), icon: 'radar', badge: news },
+          { id: 'post', label: tr('Objava', 'Post'), icon: 'plus', center: 'gold' },
+          { id: 'fleet', label: tr('Flota', 'Fleet'), icon: 'sail-boat' },
+          { id: 'company', label: tr('Tvrtka', 'Company'), icon: 'ship-wheel' },
         ]}
         active={tab}
         onChange={(t) => { setTab(t); if (t === 'jobs') setNews(0); if (t === 'post') { setRepost(null); setPreVessel(null); } }}
@@ -148,9 +149,9 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
   const makeMain = (i: number) => setDraft((d) => d.map((x, j) => ({ ...x, is_main: j === i })));
 
   async function save() {
-    if (name.trim().length < 2) return Alert.alert('Upišite naziv tvrtke');
+    if (name.trim().length < 2) return Alert.alert(tr('Upišite naziv tvrtke', 'Enter the company name'));
     const rows = draft.map((x) => ({ ...x, label: x.label.trim(), phone: x.phone.trim() })).filter((x) => x.phone);
-    if (rows.some((x) => x.phone.length < 5)) return Alert.alert('Provjerite kontakt brojeve', 'Svaki broj mora imati barem 5 znakova.');
+    if (rows.some((x) => x.phone.length < 5)) return Alert.alert(tr('Provjerite kontakt brojeve', 'Check the contact numbers'), tr('Svaki broj mora imati barem 5 znakova.', 'Each number must have at least 5 characters.'));
     if (rows.length && !rows.some((x) => x.is_main)) rows[0].is_main = true;
     setSaving(true);
     const { error } = await supabase.from('companies').update({ name: name.trim(), base: base.trim() }).eq('id', c.id);
@@ -171,9 +172,9 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
       }
     }
     setSaving(false);
-    if (err) { loadContacts(); return Alert.alert('Greška', errorText(err)); }
+    if (err) { loadContacts(); return Alert.alert(tr('Greška', 'Error'), errorText(err)); }
     setEditing(false);
-    toast('Spremljeno');
+    toast(tr('Spremljeno', 'Saved'));
     loadContacts();
     props.onSaved();
   }
@@ -181,7 +182,7 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
   async function saveLogo(path: string | null) {
     const { error } = await supabase.from('companies').update({ logo_path: path }).eq('id', c.id);
     if (error) throw error;
-    toast(path ? 'Logo spremljen' : 'Logo uklonjen');
+    toast(path ? tr('Logo spremljen', 'Logo saved') : tr('Logo uklonjen', 'Logo removed'));
     props.onSaved();
   }
 
@@ -196,71 +197,71 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
           </View>
         </View>
         <View style={{ marginTop: 6 }}>
-          {c.verified ? <HelmVerified label="Verificiran poslodavac" /> : (
+          {c.verified ? <HelmVerified label={tr('Verificiran poslodavac', 'Verified employer')} /> : (
             <Text style={{ color: c.registry_ok ? C.green : C.dim, fontSize: 12 }}>
-              {c.registry_ok ? 'Potvrđeno u Sudskom registru · čeka provjeru administratora'
-                : 'Čeka verifikaciju – provjerite OIB u Sudskom registru (klik na ime tvrtke gore desno)'}
+              {c.registry_ok ? tr('Potvrđeno u Sudskom registru · čeka provjeru administratora', 'Confirmed in the Court Register · awaiting administrator review')
+                : tr('Čeka verifikaciju – provjerite OIB u Sudskom registru (klik na ime tvrtke gore desno)', 'Awaiting verification – check your OIB in the Court Register (tap the company name at the top right)')}
             </Text>
           )}
         </View>
         <Text style={{ color: C.muted, marginTop: 6, fontSize: 12 }}>
-          Paket: {c.package === 'none' ? 'besplatni test' : c.package}
+          {tr('Paket:', 'Plan:')} {c.package === 'none' ? tr('besplatni test', 'free trial') : c.package}
         </Text>
       </Card>
 
-      <Section icon="star-outline" title="Ocjene posade" subtitle={c.rating_count ? `${c.rating_count} ${ocjenaWord(c.rating_count)}` : 'Nakon završenih poslova'}>
-        <RatingsList userId={c.owner_id} company emptyText="Još nemate ocjena. Nakon završenog posla posada vas može ocijeniti (i vi nju)." />
+      <Section icon="star-outline" title={tr('Ocjene posade', 'Crew ratings')} subtitle={c.rating_count ? `${c.rating_count} ${ocjenaWord(c.rating_count)}` : tr('Nakon završenih poslova', 'After completed jobs')}>
+        <RatingsList userId={c.owner_id} company emptyText={tr('Još nemate ocjena. Nakon završenog posla posada vas može ocijeniti (i vi nju).', 'No ratings yet. After a completed job the crew can rate you (and you them).')} />
       </Section>
 
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Title>Podaci o tvrtki</Title>
-        {!editing ? <Btn title="Uredi profil" icon="pencil-outline" small variant="ghost" onPress={startEdit} /> : null}
+        <Title>{tr('Podaci o tvrtki', 'Company details')}</Title>
+        {!editing ? <Btn title={tr('Uredi profil', 'Edit profile')} icon="pencil-outline" small variant="ghost" onPress={startEdit} /> : null}
       </View>
 
       {editing ? (
         <Card style={{ borderColor: C.sky }}>
-          <Field label="Naziv tvrtke" value={name} onChangeText={setName} />
-          <Field label="Baza / marina" value={base} onChangeText={setBase} />
+          <Field label={tr('Naziv tvrtke', 'Company name')} value={name} onChangeText={setName} />
+          <Field label={tr('Baza / marina', 'Base / marina')} value={base} onChangeText={setBase} />
 
-          <IconText icon="phone-outline" size={11} bold style={{ marginTop: 4, marginBottom: 6 }}>KONTAKT BROJEVI (najviše 5)</IconText>
+          <IconText icon="phone-outline" size={11} bold style={{ marginTop: 4, marginBottom: 6 }}>{tr('KONTAKT BROJEVI (najviše 5)', 'CONTACT NUMBERS (max 5)')}</IconText>
           <Text style={{ color: C.dim, fontSize: 11, marginBottom: 8 }}>
-            Prihvaćeni kandidat vidi broj odabran za njegov oglas i glavni broj. Nitko ih ne vidi prije prihvaćanja.
+            {tr('Prihvaćeni kandidat vidi broj odabran za njegov oglas i glavni broj. Nitko ih ne vidi prije prihvaćanja.', 'The accepted candidate sees the number chosen for their job and the main number. Nobody sees them before acceptance.')}
           </Text>
           {draft.map((x, i) => (
             <View key={x.id ?? `n${i}`} style={{ borderWidth: 1, borderColor: x.is_main ? C.sky : C.border, borderRadius: 12, padding: 10, marginBottom: 8 }}>
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                <View style={{ flex: 1 }}><Field label="Oznaka" value={x.label} onChangeText={(t) => setRow(i, { label: t })} maxLength={40} placeholder="npr. Baza Trogir" /></View>
-                <View style={{ flex: 1.2 }}><Field label="Broj" value={x.phone} onChangeText={(t) => setRow(i, { phone: t })} keyboardType="phone-pad" maxLength={30} placeholder="098 765 4321" /></View>
+                <View style={{ flex: 1 }}><Field label={tr('Oznaka', 'Label')} value={x.label} onChangeText={(t) => setRow(i, { label: t })} maxLength={40} placeholder={tr('npr. Baza Trogir', 'e.g. Trogir base')} /></View>
+                <View style={{ flex: 1.2 }}><Field label={tr('Broj', 'Number')} value={x.phone} onChangeText={(t) => setRow(i, { phone: t })} keyboardType="phone-pad" maxLength={30} placeholder="098 765 4321" /></View>
               </View>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                 {x.is_main
-                  ? <IconText icon="star" iconColor={C.sky} color={C.sky} size={12} bold>Glavni broj</IconText>
-                  : <Pressable onPress={() => makeMain(i)} hitSlop={6}><IconText icon="star-outline" iconColor={C.muted} size={12}>Postavi kao glavni</IconText></Pressable>}
+                  ? <IconText icon="star" iconColor={C.sky} color={C.sky} size={12} bold>{tr('Glavni broj', 'Main number')}</IconText>
+                  : <Pressable onPress={() => makeMain(i)} hitSlop={6}><IconText icon="star-outline" iconColor={C.muted} size={12}>{tr('Postavi kao glavni', 'Set as main')}</IconText></Pressable>}
                 <Pressable onPress={() => setDraft((d) => d.filter((_, j) => j !== i))} hitSlop={6}>
-                  <IconText icon="trash-can-outline" iconColor={C.red} color={C.red} size={12}>Ukloni</IconText>
+                  <IconText icon="trash-can-outline" iconColor={C.red} color={C.red} size={12}>{tr('Ukloni', 'Remove')}</IconText>
                 </Pressable>
               </View>
             </View>
           ))}
           {draft.length < 5 ? (
-            <Btn title="Dodaj broj" icon="plus" small variant="ghost" onPress={() => setDraft((d) => [...d, { label: '', phone: '', is_main: d.length === 0 }])} style={{ alignSelf: 'flex-start', marginBottom: 8 }} />
+            <Btn title={tr('Dodaj broj', 'Add number')} icon="plus" small variant="ghost" onPress={() => setDraft((d) => [...d, { label: '', phone: '', is_main: d.length === 0 }])} style={{ alignSelf: 'flex-start', marginBottom: 8 }} />
           ) : null}
 
-          <IconText icon="bank-outline" size={11} bold style={{ marginTop: 6, marginBottom: 6 }}>OIB I SUDSKI REGISTAR</IconText>
+          <IconText icon="bank-outline" size={11} bold style={{ marginTop: 6, marginBottom: 6 }}>{tr('OIB I SUDSKI REGISTAR', 'OIB AND COURT REGISTER')}</IconText>
           <RegistryCheck info={c} onChecked={props.onSaved} editable />
           <BtnRow style={{ marginTop: 14 }}>
-            <Btn title="Odustani" small variant="ghost" onPress={() => setEditing(false)} disabled={saving} />
-            <Btn title="Spremi" icon="content-save-outline" small variant="green" onPress={save} loading={saving} />
+            <Btn title={tr('Odustani', 'Cancel')} small variant="ghost" onPress={() => setEditing(false)} disabled={saving} />
+            <Btn title={tr('Spremi', 'Save')} icon="content-save-outline" small variant="green" onPress={save} loading={saving} />
           </BtnRow>
         </Card>
       ) : (
         <Card>
-          <InfoRow label="Naziv" value={c.name} />
-          <InfoRow label="Baza / marina" value={c.base} />
-          <InfoRow label="Flota" value={fleetCount ? `${fleetCount} ${fleetCount === 1 ? 'plovilo' : 'plovila'} ukupno` : ''} lines={fleet} hint="uređuje se u kartici Flota" onPress={props.onOpenFleet} />
-          {contacts.length === 0 ? <InfoRow label="Kontakt" value="" last /> : contacts.map((x, i) => (
-            <InfoRow key={x.id} label={`${x.label || 'Kontakt'}${x.is_main ? ' (glavni)' : ''}`} value={x.phone}
-              hint={i === 0 ? 'vidi ga samo prihvaćeni kandidat' : undefined} last={i === contacts.length - 1} />
+          <InfoRow label={tr('Naziv', 'Name')} value={c.name} />
+          <InfoRow label={tr('Baza / marina', 'Base / marina')} value={c.base} />
+          <InfoRow label={tr('Flota', 'Fleet')} value={fleetCount ? tr(`${fleetCount} ${fleetCount === 1 ? 'plovilo' : 'plovila'} ukupno`, `${fleetCount} ${fleetCount === 1 ? 'boat' : 'boats'} in total`) : ''} lines={fleet} hint={tr('uređuje se u kartici Flota', 'edited in the Fleet tab')} onPress={props.onOpenFleet} />
+          {contacts.length === 0 ? <InfoRow label={tr('Kontakt', 'Contact')} value="" last /> : contacts.map((x, i) => (
+            <InfoRow key={x.id} label={`${x.label || tr('Kontakt', 'Contact')}${x.is_main ? tr(' (glavni)', ' (main)') : ''}`} value={x.phone}
+              hint={i === 0 ? tr('vidi ga samo prihvaćeni kandidat', 'only the accepted candidate sees it') : undefined} last={i === contacts.length - 1} />
           ))}
         </Card>
       )}
@@ -285,7 +286,7 @@ function InfoRow(props: { label: string; value: string; hint?: string; last?: bo
     }}>
       <Text style={{ color: C.muted, fontSize: 12 }}>{props.label}</Text>
       <View style={{ flex: 1, alignItems: 'flex-end' }}>
-        <Text style={{ color: props.value ? C.text : C.dim, fontWeight: '700', textAlign: 'right' }}>{props.value || 'nije upisano'}</Text>
+        <Text style={{ color: props.value ? C.text : C.dim, fontWeight: '700', textAlign: 'right' }}>{props.value || tr('nije upisano', 'not entered')}</Text>
         {props.lines?.map((l) => (
           <IconText key={l.text} icon={l.icon} color={C.text} bold size={13} style={{ marginTop: 4 }}>{l.text}</IconText>
         ))}

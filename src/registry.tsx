@@ -7,6 +7,7 @@ import { Btn, Field, useToast } from './components';
 import { C } from './theme';
 import { errorText, oibValid } from './utils';
 import { IconText } from './icons';
+import { getLang, tr } from './i18n';
 
 export type RegistryInfo = {
   oib: string | null;
@@ -20,20 +21,20 @@ export type RegistryInfo = {
   registry_checked_at: string | null;
 };
 
-const STATUS_TEXT: Record<number, string> = { 1: 'aktivan', 0: 'neaktivan', 5: 'brisan' };
+const STATUS_TEXT = (): Record<number, string> => ({ 1: tr('aktivan', 'active'), 0: tr('neaktivan', 'inactive'), 5: tr('brisan', 'deleted') });
 
 // Prikaz podataka iz Sudskog registra (za poslodavca i administratora)
 export function RegistryBox(props: { info: RegistryInfo }) {
   const r = props.info;
   if (!r.registry_checked_at) {
-    return <IconText icon="bank-outline" iconColor={C.dim} color={C.dim} size={12}>Nije provjereno u Sudskom registru.</IconText>;
+    return <IconText icon="bank-outline" iconColor={C.dim} color={C.dim} size={12}>{tr('Nije provjereno u Sudskom registru.', 'Not checked in the Court Register.')}</IconText>;
   }
   if (!r.registry_name) {
     return (
       <View style={{ padding: 10, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(251,191,36,0.5)', backgroundColor: 'rgba(251,191,36,0.08)' }}>
-        <IconText icon="bank-outline" iconColor={C.amberLight} color={C.amberLight} size={12} bold>OIB {r.oib} nije pronađen u Sudskom registru</IconText>
+        <IconText icon="bank-outline" iconColor={C.amberLight} color={C.amberLight} size={12} bold>{tr(`OIB ${r.oib} nije pronađen u Sudskom registru`, `OIB ${r.oib} not found in the Court Register`)}</IconText>
         <Text style={{ color: C.muted, fontSize: 11, marginTop: 2 }}>
-          Obrti nisu u Sudskom registru (vode se u Obrtnom registru) – administrator ih provjerava ručno.
+          {tr('Obrti nisu u Sudskom registru (vode se u Obrtnom registru) – administrator ih provjerava ručno.', 'Sole traders are not in the Court Register (they are in the Crafts Register) – the administrator checks them manually.')}
         </Text>
       </View>
     );
@@ -46,7 +47,7 @@ export function RegistryBox(props: { info: RegistryInfo }) {
       backgroundColor: ok ? 'rgba(52,211,153,0.08)' : 'rgba(248,113,113,0.08)',
     }}>
       <IconText icon="bank-outline" iconColor={ok ? C.green : C.red} color={ok ? C.green : C.red} size={12} bold>
-        {ok ? 'Sudski registar: tvrtka je aktivna' : `Sudski registar: status ${STATUS_TEXT[r.registry_status ?? -1] ?? r.registry_status}`}
+        {ok ? tr('Sudski registar: tvrtka je aktivna', 'Court Register: the company is active') : `${tr('Sudski registar: status', 'Court Register: status')} ${STATUS_TEXT()[r.registry_status ?? -1] ?? r.registry_status}`}
       </IconText>
       <Text style={{ color: C.text, fontWeight: '800', marginTop: 4 }}>{r.registry_short_name || r.registry_name}</Text>
       {r.registry_short_name && r.registry_name && r.registry_name !== r.registry_short_name
@@ -54,7 +55,7 @@ export function RegistryBox(props: { info: RegistryInfo }) {
       {r.registry_legal_form ? <Text style={{ color: C.muted, fontSize: 12 }}>{r.registry_legal_form}</Text> : null}
       {r.registry_address ? <IconText icon="map-marker-outline" size={12} style={{ marginTop: 2 }}>{r.registry_address}</IconText> : null}
       <Text style={{ color: C.dim, fontSize: 11, marginTop: 2 }}>
-        OIB {r.oib}{r.registry_mbs ? ` · MBS ${r.registry_mbs}` : ''} · provjereno {new Date(r.registry_checked_at).toLocaleDateString('hr-HR')}
+        OIB {r.oib}{r.registry_mbs ? ` · MBS ${r.registry_mbs}` : ''} · {tr('provjereno', 'checked')} {new Date(r.registry_checked_at).toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'hr-HR')}
       </Text>
     </View>
   );
@@ -71,16 +72,16 @@ export function RegistryCheck(props: { info: RegistryInfo; onChecked: () => void
 
   async function check() {
     const v = oib.replace(/\s/g, '');
-    if (!oibValid(v)) return Alert.alert('OIB nije ispravan', 'Provjerite 11 znamenki – kontrolna znamenka ne odgovara.');
+    if (!oibValid(v)) return Alert.alert(tr('OIB nije ispravan', 'Invalid OIB'), tr('Provjerite 11 znamenki – kontrolna znamenka ne odgovara.', 'Check the 11 digits – the check digit does not match.'));
     setBusy(true);
     const { data, error } = await supabase.functions.invoke('provjera-oib', { body: { oib: v } });
     setBusy(false);
-    if (error) return Alert.alert('Provjera nije uspjela', errorText(error));
+    if (error) return Alert.alert(tr('Provjera nije uspjela', 'Check failed'), errorText(error));
     const res = data as { ok: boolean; message?: string; found?: boolean; active?: boolean };
-    if (!res?.ok) return Alert.alert('Provjera nije uspjela', res?.message ?? 'Nepoznata greška.');
-    if (!res.found) toast('OIB nije pronađen u Sudskom registru');
-    else if (res.active) toast('Tvrtka je pronađena i aktivna u Sudskom registru');
-    else toast('Tvrtka je pronađena, ali nije aktivna');
+    if (!res?.ok) return Alert.alert(tr('Provjera nije uspjela', 'Check failed'), res?.message ?? tr('Nepoznata greška.', 'Unknown error.'));
+    if (!res.found) toast(tr('OIB nije pronađen u Sudskom registru', 'OIB not found in the Court Register'));
+    else if (res.active) toast(tr('Tvrtka je pronađena i aktivna u Sudskom registru', 'The company was found and is active in the Court Register'));
+    else toast(tr('Tvrtka je pronađena, ali nije aktivna', 'The company was found but is not active'));
     props.onChecked();
   }
 
@@ -89,17 +90,17 @@ export function RegistryCheck(props: { info: RegistryInfo; onChecked: () => void
       <RegistryBox info={props.info} />
       <View style={{ marginTop: 10 }}>
         {editable ? (
-          <Field label="OIB tvrtke" value={oib} onChangeText={setOib} keyboardType="number-pad" maxLength={11} placeholder="11 znamenki" />
+          <Field label={tr('OIB tvrtke', 'Company OIB')} value={oib} onChangeText={setOib} keyboardType="number-pad" maxLength={11} placeholder={tr('11 znamenki', '11 digits')} />
         ) : (
           <Text style={{ color: C.muted, fontSize: 12, marginBottom: 8 }}>
-            OIB tvrtke: <Text style={{ color: C.text, fontWeight: '800' }}>{props.info.oib || '—'}</Text>
+            {tr('OIB tvrtke:', 'Company OIB:')} <Text style={{ color: C.text, fontWeight: '800' }}>{props.info.oib || '—'}</Text>
           </Text>
         )}
         {editable || props.info.oib ? (
-          <Btn icon="magnify" title={editable ? 'Provjeri u Sudskom registru' : 'Provjeri ponovno'} small={!editable} variant={editable ? 'primary' : 'ghost'} onPress={check} loading={busy} />
+          <Btn icon="magnify" title={editable ? tr('Provjeri u Sudskom registru', 'Check in the Court Register') : tr('Provjeri ponovno', 'Check again')} small={!editable} variant={editable ? 'primary' : 'ghost'} onPress={check} loading={busy} />
         ) : null}
         <Text style={{ color: C.dim, fontSize: 11, marginTop: 6 }}>
-          Oznaku „Sudski registar" aplikacija dodjeljuje automatski. Zlatno kormilo „Verificiran" daje administrator nakon pregleda.
+          {tr('Oznaku „Sudski registar" aplikacija dodjeljuje automatski. Zlatno kormilo „Verificiran" daje administrator nakon pregleda.', 'The app assigns the “Court Register” badge automatically. The golden helm “Verified” is given by the administrator after review.')}
         </Text>
       </View>
     </View>

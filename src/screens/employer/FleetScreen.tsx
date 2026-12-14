@@ -11,6 +11,7 @@ import { Btn, Card, Chips, CondRow, Empty, Field, Screen, Title, useToast, BtnRo
 import { PLACES } from '../../places';
 import { PlaceField, PlacePickerModal } from '../../placePicker';
 import { C } from '../../theme';
+import { tr } from '../../i18n';
 import { errorText } from '../../utils';
 import { IconText } from '../../icons';
 import { useWideWeb } from '../../webui';
@@ -58,13 +59,13 @@ export default function FleetScreen(props: { companyId: string; legacyFleet?: st
   return (
     <Screen>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Title>Moja flota</Title>
-        <Btn title="Dodaj plovilo" icon="plus" small onPress={() => setEditing('new')} />
+        <Title>{tr('Moja flota', 'My fleet')}</Title>
+        <Btn title={tr('Dodaj plovilo', 'Add boat')} icon="plus" small onPress={() => setEditing('new')} />
       </View>
       {vessels.length > 0 ? (
         <Card style={{ paddingVertical: 10 }}>
           <Text style={{ color: C.text, fontWeight: '800', marginBottom: 4 }}>
-            {vessels.length} {vessels.length === 1 ? 'plovilo' : 'plovila'} ukupno
+            {tr(`${vessels.length} ${vessels.length === 1 ? 'plovilo' : 'plovila'} ukupno`, `${vessels.length} ${vessels.length === 1 ? 'boat' : 'boats'} in total`)}
           </Text>
           {fleetLines(vessels).map((l) => (
             <IconText key={l.text} icon={l.icon} size={13} style={{ marginTop: 4 }}>{l.text}</IconText>
@@ -74,14 +75,15 @@ export default function FleetScreen(props: { companyId: string; legacyFleet?: st
 
       {props.legacyFleet && vessels.length === 0 ? (
         <Card style={{ borderColor: C.amber }}>
-          <Text style={{ color: C.amberLight, fontSize: 12, fontWeight: '700' }}>Ranije upisana flota (tekst):</Text>
+          <Text style={{ color: C.amberLight, fontSize: 12, fontWeight: '700' }}>{tr('Ranije upisana flota (tekst):', 'Previously entered fleet (text):')}</Text>
           <Text style={{ color: C.muted, fontSize: 13, marginTop: 4 }}>{props.legacyFleet}</Text>
-          <Text style={{ color: C.dim, fontSize: 11, marginTop: 6 }}>Unesite ta plovila preko „Dodaj plovilo" – tekst se više ne prikazuje posadi.</Text>
+          <Text style={{ color: C.dim, fontSize: 11, marginTop: 6 }}>{tr('Unesite ta plovila preko „Dodaj plovilo" – tekst se više ne prikazuje posadi.', 'Enter these boats via “Add boat” – the text is no longer shown to crew.')}</Text>
         </Card>
       ) : null}
       {vessels.length === 0 ? (
-        <Empty text={'Dodajte plovila na kojima trebate posadu. Uz svako plovilo upišite i uvjete (smještaj, prehrana) – ' +
-          'posada ih vidi na oglasu i to joj je jedna od najvažnijih informacija.'} />
+        <Empty text={tr('Dodajte plovila na kojima trebate posadu. Uz svako plovilo upišite i uvjete (smještaj, prehrana) – ' +
+          'posada ih vidi na oglasu i to joj je jedna od najvažnijih informacija.',
+          'Add the boats you need crew for. With each boat enter the conditions (accommodation, food) – crew see them on the job and it is one of the most important details for them.')} />
       ) : vessels.map((v) => {
         const t = vesselTypeLabel(v.vessel_type);
         const line = vesselLine(v.vessel_type, v.length_m, v.guests);
@@ -94,12 +96,12 @@ export default function FleetScreen(props: { companyId: string; legacyFleet?: st
                   <Text style={{ color: C.text, fontWeight: '800', fontSize: 16, marginTop: 2 }}>{v.model || v.name}</Text>
                   {v.name && v.model ? <Text style={{ color: C.sky, fontSize: 13, fontWeight: '700' }}>„{v.name}"</Text> : null}
                 </View>
-                <IconText icon="pencil-outline" color={C.sky} size={12} bold>Uredi</IconText>
+                <IconText icon="pencil-outline" color={C.sky} size={12} bold>{tr('Uredi', 'Edit')}</IconText>
               </View>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 6 }}>
                 {v.length_m ? <IconText icon="ruler" size={12}>{String(Number(v.length_m)).replace('.', ',')} m</IconText> : null}
-                {v.guests ? <IconText icon="account-multiple-outline" size={12}>{v.guests} gostiju</IconText> : null}
-                {v.cabins ? <IconText icon="door" size={12}>{v.cabins} kabina</IconText> : null}
+                {v.guests ? <IconText icon="account-multiple-outline" size={12}>{v.guests} {tr('gostiju', 'guests')}</IconText> : null}
+                {v.cabins ? <IconText icon="door" size={12}>{v.cabins} {tr('kabina', 'cabins')}</IconText> : null}
                 {v.year_built ? <IconText icon="calendar-outline" size={12}>{v.year_built}.</IconText> : null}
               </View>
               {v.home_marina ? <IconText icon="map-marker-outline" style={{ marginTop: 3 }}>{v.home_marina}</IconText> : null}
@@ -165,7 +167,7 @@ function VesselForm(props: {
   }, [props.visible, v]);
 
   async function save() {
-    if (model.trim().length < 1) return Alert.alert('Upišite model plovila', 'npr. Lagoon 42, Bavaria C45, Princess F45');
+    if (model.trim().length < 1) return Alert.alert(tr('Upišite model plovila', 'Enter the boat model'), tr('npr. Lagoon 42, Bavaria C45, Princess F45', 'e.g. Lagoon 42, Bavaria C45, Princess F45'));
     const p = PLACES.find((x) => x.name === place);
     const row = {
       company_id: props.companyId,
@@ -189,19 +191,19 @@ function VesselForm(props: {
       ? await supabase.from('vessels').update(row).eq('id', v.id)
       : await supabase.from('vessels').insert(row);
     setBusy(false);
-    if (error) return Alert.alert('Plovilo nije spremljeno', errorText(error));
-    toast(v ? 'Plovilo spremljeno' : 'Plovilo dodano u flotu');
+    if (error) return Alert.alert(tr('Plovilo nije spremljeno', 'Boat not saved'), errorText(error));
+    toast(v ? tr('Plovilo spremljeno', 'Boat saved') : tr('Plovilo dodano u flotu', 'Boat added to the fleet'));
     props.onSaved();
   }
 
   function remove() {
     if (!v) return;
-    Alert.alert('Obrisati plovilo?', `${vesselDisplay(v)} se briše iz flote. Postojeći oglasi ostaju, ali više nisu vezani uz plovilo.`, [
-      { text: 'Odustani', style: 'cancel' },
+    Alert.alert(tr('Obrisati plovilo?', 'Delete boat?'), tr(`${vesselDisplay(v)} se briše iz flote. Postojeći oglasi ostaju, ali više nisu vezani uz plovilo.`, `${vesselDisplay(v)} is removed from the fleet. Existing jobs stay but are no longer linked to the boat.`), [
+      { text: tr('Odustani', 'Cancel'), style: 'cancel' },
       {
-        text: 'Obriši', style: 'destructive', onPress: async () => {
+        text: tr('Obriši', 'Delete'), style: 'destructive', onPress: async () => {
           const { error } = await supabase.from('vessels').delete().eq('id', v.id);
-          if (error) return Alert.alert('Greška', errorText(error));
+          if (error) return Alert.alert(tr('Greška', 'Error'), errorText(error));
           props.onSaved();
         },
       },
@@ -212,53 +214,53 @@ function VesselForm(props: {
     <Modal visible={props.visible} animationType="slide" onRequestClose={props.onClose}>
       {/* tipkovnica ne smije prekriti polje u koje se piše (npr. Napomena pri dnu) */}
       <KeyboardScroll scrollRef={scrollRef} outerStyle={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 120, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
-          <Title>{v ? 'Uredi plovilo' : 'Novo plovilo'}</Title>
+          <Title>{v ? tr('Uredi plovilo', 'Edit boat') : tr('Novo plovilo', 'New boat')}</Title>
 
-          <Text style={{ color: C.sky, fontSize: 12, fontWeight: '800', marginBottom: 8 }}>1. PLOVILO</Text>
-          <Chips label="Kategorija plovila" options={VESSEL_TYPES.map((t) => ({ value: t.value, label: t.label, icon: t.icon }))} value={type} onChange={setType} />
+          <Text style={{ color: C.sky, fontSize: 12, fontWeight: '800', marginBottom: 8 }}>{tr('1. PLOVILO', '1. BOAT')}</Text>
+          <Chips label={tr('Kategorija plovila', 'Boat category')} options={VESSEL_TYPES.map((t) => ({ value: t.value, label: t.label, icon: t.icon }))} value={type} onChange={setType} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <View style={{ flex: 1 }}><Field label="Model (obavezno)" value={model} onChangeText={setModel} maxLength={60} placeholder="npr. Lagoon 42" /></View>
-            <View style={{ flex: 1 }}><Field label="Ime plovila (neobavezno)" value={name} onChangeText={setName} maxLength={60} placeholder="npr. Bella" /></View>
+            <View style={{ flex: 1 }}><Field label={tr('Model (obavezno)', 'Model (required)')} value={model} onChangeText={setModel} maxLength={60} placeholder={tr('npr. Lagoon 42', 'e.g. Lagoon 42')} /></View>
+            <View style={{ flex: 1 }}><Field label={tr('Ime plovila (neobavezno)', 'Boat name (optional)')} value={name} onChangeText={setName} maxLength={60} placeholder={tr('npr. Bella', 'e.g. Bella')} /></View>
           </View>
           <Text style={{ color: C.dim, fontSize: 11, marginTop: -4, marginBottom: 10 }}>
-            Posada na oglasu vidi kategoriju, model i ime, npr. „Katamaran · Lagoon 42 · Bella”. Ime pomaže kad imate više plovila istog modela.
+            {tr('Posada na oglasu vidi kategoriju, model i ime, npr. „Katamaran · Lagoon 42 · Bella”. Ime pomaže kad imate više plovila istog modela.', 'Crew see the category, model and name on the job, e.g. “Catamaran · Lagoon 42 · Bella”. The name helps when you have several boats of the same model.')}
           </Text>
-          <PlaceField label="Matična luka" value={place} onPress={() => setPlaceOpen(true)} />
+          <PlaceField label={tr('Matična luka', 'Home port')} value={place} onPress={() => setPlaceOpen(true)} />
           <PlacePickerModal visible={placeOpen} value={place} onClose={() => setPlaceOpen(false)} onPick={(x) => { if (x !== 'gps') setPlace(x); }} />
-          <Field label="Marina (neobavezno)" value={marina} onChangeText={setMarina} placeholder="npr. ACI Marina" />
+          <Field label={tr('Marina (neobavezno)', 'Marina (optional)')} value={marina} onChangeText={setMarina} placeholder={tr('npr. ACI Marina', 'e.g. ACI Marina')} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <View style={{ flex: 1 }}><Field label="Duljina (m)" value={length} onChangeText={setLength} keyboardType="decimal-pad" placeholder="12,8" /></View>
-            <View style={{ flex: 1 }}><Field label="Godina" value={year} onChangeText={setYear} keyboardType="number-pad" maxLength={4} placeholder="2019" /></View>
+            <View style={{ flex: 1 }}><Field label={tr('Duljina (m)', 'Length (m)')} value={length} onChangeText={setLength} keyboardType="decimal-pad" placeholder="12,8" /></View>
+            <View style={{ flex: 1 }}><Field label={tr('Godina', 'Year')} value={year} onChangeText={setYear} keyboardType="number-pad" maxLength={4} placeholder="2019" /></View>
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <View style={{ flex: 1 }}><Field label="Broj gostiju" value={guests} onChangeText={setGuests} keyboardType="number-pad" maxLength={3} placeholder="10" /></View>
-            <View style={{ flex: 1 }}><Field label="Broj kabina" value={cabins} onChangeText={setCabins} keyboardType="number-pad" maxLength={3} placeholder="4" /></View>
+            <View style={{ flex: 1 }}><Field label={tr('Broj gostiju', 'Guests')} value={guests} onChangeText={setGuests} keyboardType="number-pad" maxLength={3} placeholder="10" /></View>
+            <View style={{ flex: 1 }}><Field label={tr('Broj kabina', 'Cabins')} value={cabins} onChangeText={setCabins} keyboardType="number-pad" maxLength={3} placeholder="4" /></View>
           </View>
 
-          <Text style={{ color: C.sky, fontSize: 12, fontWeight: '800', marginTop: 8, marginBottom: 8 }}>2. UVJETI ZA POSADU</Text>
-          <Chips label="Smještaj posade" options={CREW_CABINS} value={cabin} onChange={setCabin} />
-          <Chips label="Prehrana" options={FOODS} value={food} onChange={setFood} />
+          <Text style={{ color: C.sky, fontSize: 12, fontWeight: '800', marginTop: 8, marginBottom: 8 }}>{tr('2. UVJETI ZA POSADU', '2. CREW CONDITIONS')}</Text>
+          <Chips label={tr('Smještaj posade', 'Crew accommodation')} options={CREW_CABINS} value={cabin} onChange={setCabin} />
+          <Chips label={tr('Prehrana', 'Food')} options={FOODS} value={food} onChange={setFood} />
           {food === 'allowance' ? (
-            <Field label="Džeparac za hranu (€ po danu, neobavezno)" value={allowance} onChangeText={setAllowance} keyboardType="number-pad" maxLength={4} placeholder="20" />
+            <Field label={tr('Džeparac za hranu (€ po danu, neobavezno)', 'Food allowance (€ per day, optional)')} value={allowance} onChangeText={setAllowance} keyboardType="number-pad" maxLength={4} placeholder="20" />
           ) : null}
           <Field
-            label="Napomena (neobavezno)" value={notes} onChangeText={setNotes} maxLength={300}
-            placeholder="npr. klima u kabini posade, pušenje zabranjeno" multiline
+            label={tr('Napomena (neobavezno)', 'Note (optional)')} value={notes} onChangeText={setNotes} maxLength={300}
+            placeholder={tr('npr. klima u kabini posade, pušenje zabranjeno', 'e.g. air conditioning in the crew cabin, no smoking')} multiline
             style={{ minHeight: 80, textAlignVertical: 'top' }}
             onFocus={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 350)}
           />
           <Text style={{ color: C.dim, fontSize: 11, marginBottom: 12 }}>
-            Uvjeti se automatski prepišu u svaki oglas za ovo plovilo, a u oglasu ih možete promijeniti samo za taj posao.
+            {tr('Uvjeti se automatski prepišu u svaki oglas za ovo plovilo, a u oglasu ih možete promijeniti samo za taj posao.', 'The conditions are copied automatically into every job for this boat, and you can change them in a job for that job only.')}
           </Text>
 
           {/* kod uvećanih slova gumbi jedan ispod drugoga (Spremi gore, Obriši dolje) */}
           <View style={big ? { gap: 8 } : { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            {!big ? (v ? <Btn title="Obriši" small variant="danger" onPress={remove} /> : <View />) : null}
+            {!big ? (v ? <Btn title={tr('Obriši', 'Delete')} small variant="danger" onPress={remove} /> : <View />) : null}
             <BtnRow>
-              <Btn title="Odustani" small variant="ghost" onPress={props.onClose} disabled={busy} />
-              <Btn title="Spremi u flotu" icon="content-save-outline" small onPress={save} loading={busy} />
+              <Btn title={tr('Odustani', 'Cancel')} small variant="ghost" onPress={props.onClose} disabled={busy} />
+              <Btn title={tr('Spremi u flotu', 'Save to fleet')} icon="content-save-outline" small onPress={save} loading={busy} />
             </BtnRow>
-            {big && v ? <Btn title="Obriši" small variant="danger" onPress={remove} /> : null}
+            {big && v ? <Btn title={tr('Obriši', 'Delete')} small variant="danger" onPress={remove} /> : null}
           </View>
       </KeyboardScroll>
     </Modal>

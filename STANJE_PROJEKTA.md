@@ -460,7 +460,7 @@ Prekidač u izborniku gore desno ("Jezik / Language") dodaje se tek kad je posad
 - ResetPasswordScreen: HR/EN + prekidač.
 - Pravilo za prijevod: tr('Hrvatski', 'English') izravno u kodu; komponenta koja prikazuje tekst poziva useLang().
 
-## v2.38 – FAZA B: POSADA NA ENGLESKOM (14.12.2026, poslano, čeka test)
+## v2.38 – FAZA B: POSADA NA ENGLESKOM (14.12.2026, objavljeno)
 - Paket = cijela mapa src + App.tsx (puno datoteka). Bez SQL-a i builda.
 - App.tsx Root: useLang(); key = `${profile.id}-${lang}` -> promjena jezika iscrta prijavljeni dio ispočetka (tab se vrati na zadani). Header zove useLang().
 - Popisi s getterima (tekst na trenutnom jeziku): CATEGORIES.name (+ .hr), VESSEL_TYPES.label/plural (+ .hr za bazu i prepoznavanje starih oglasa), CREW_CABINS, FOODS, STATUS/REVIEW mape.
@@ -470,3 +470,10 @@ Prekidač u izborniku gore desno ("Jezik / Language") dodaje se tek kad je posad
 - NOVO src/notices.ts: employerNotice()/workerNotice() (EN prijevod napomena; legal.ts NE smije uvoziti i18n jer ga koristi generator web stranica).
 - Izbornik gore desno: "Jezik / Language" HR|EN za posadu; poslodavcu/adminu samo ako su već na EN (da se mogu vratiti).
 - OSTAJE HR (faza D): push obavijesti i poruke iz baze (npr. tekst preklapanja termina "Preklapa se s: poslom …", greške iz RPC), Uvjeti i Politika, kanal obavijesti "Ponude i prijave". Korisnički upisi (naslovi, licence, "O meni") -> faza E (Prevedi).
+
+## v2.39 – FAZA C: POSLODAVAC NA ENGLESKOM (14.12.2026, poslano, čeka test)
+- Paket = cijela mapa src (App.tsx nepromijenjen od v2.38). Bez SQL-a i builda.
+- Prevedeno: CompanySetupScreen, EmployerApp (+ Tvrtka, kontakti, InfoRow), MyJobsScreen (mobitel + web tablica i bočna ploča, PHASE/APP_STATUS getteri, mjeseci), PostJobScreen (DEADLINES(), dani, ugovor, svi natpisi i upozorenja), FleetScreen + VesselForm, FleetTable, placePicker, companyBadge, registry, webui RangeInput.
+- U bazu i dalje HR: oznaka kontakta "Glavni kontakt" (prikaz EN preko contactLabel u contact.tsx), "Moja lokacija", duration, vessel (VESSEL_TYPES.hr). MyJobs: stari oglasi s vessel = hrvatski naziv vrste prikazuju se prevedeno.
+- Izbornik gore desno: prekidač jezika za posadu i poslodavca; admin samo ako je već na EN. ADMIN EKRANI OSTAJU NA HRVATSKOM (odluka 14.12.).
+- Sljedeće: FAZA D (obavijesti i poruke iz baze na jeziku korisnika – SQL: profiles.lang; engleski Uvjeti/Politika nakon Leine potvrde), FAZA E (gumb Prevedi).

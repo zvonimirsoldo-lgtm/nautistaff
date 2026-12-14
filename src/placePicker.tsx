@@ -4,6 +4,7 @@ import { Text, TextInput } from './ui';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Btn } from './components';
 import { C } from './theme';
+import { tr } from './i18n';
 import { PLACES, REGIONS } from './places';
 import { Icon } from './icons';
 
@@ -12,7 +13,7 @@ export const GPS = 'gps';
 // Gumb koji izgleda kao polje za unos; dodirom otvara popis mjesta
 export function PlaceField(props: { label: string; value: string; onPress: () => void }) {
   const p = PLACES.find((x) => x.name === props.value);
-  const text = props.value === GPS ? 'Moja trenutna lokacija' : p ? `${p.name}` : 'Odaberite mjesto';
+  const text = props.value === GPS ? tr('Moja trenutna lokacija', 'My current location') : p ? `${p.name}` : tr('Odaberite mjesto', 'Choose a place');
   return (
     <View style={{ marginBottom: 10 }}>
       <Text style={{ color: C.muted, fontSize: 11, fontWeight: '700', marginBottom: 4 }}>{props.label}</Text>
@@ -68,7 +69,7 @@ export function PlacePickerModal(props: {
         {p.selected ? <Icon name="check" size={14} color={C.bg} /> : null}
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ color: C.text, fontSize: 15, fontWeight: p.selected ? '900' : '600' }}>{p.name === GPS ? 'Moja trenutna lokacija (GPS)' : p.name}</Text>
+        <Text style={{ color: C.text, fontSize: 15, fontWeight: p.selected ? '900' : '600' }}>{p.name === GPS ? tr('Moja trenutna lokacija (GPS)', 'My current location (GPS)') : p.name}</Text>
         {p.sub ? <Text style={{ color: C.dim, fontSize: 11 }}>{p.sub}</Text> : null}
       </View>
     </Pressable>
@@ -78,20 +79,20 @@ export function PlacePickerModal(props: {
     <Modal visible={props.visible} animationType="slide" onRequestClose={props.onClose}>
       <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'bottom']}>
         <View style={{ flexDirection: 'row', alignItems: 'center', padding: 14, borderBottomWidth: 1, borderBottomColor: C.border }}>
-          <Text style={{ color: C.text, fontWeight: '900', fontSize: 17, flex: 1 }}>Mjesto polaska</Text>
-          <Btn title="Zatvori" small variant="ghost" onPress={props.onClose} />
+          <Text style={{ color: C.text, fontWeight: '900', fontSize: 17, flex: 1 }}>{tr('Mjesto polaska', 'Departure place')}</Text>
+          <Btn title={tr('Zatvori', 'Close')} small variant="ghost" onPress={props.onClose} />
         </View>
         <View style={{ padding: 12 }}>
           <TextInput
             value={q}
             onChangeText={setQ}
-            placeholder="Traži mjesto, npr. Trogir"
+            placeholder={tr('Traži mjesto, npr. Trogir', 'Search a place, e.g. Trogir')}
             placeholderTextColor={C.dim}
             style={{ backgroundColor: C.card, borderColor: C.border, borderWidth: 1, borderRadius: 12, color: C.text, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14 }}
           />
         </View>
         <ScrollView keyboardShouldPersistTaps="handled">
-          {!q.trim() ? <Row name={GPS} sub="Koristi lokaciju ovog mobitela" selected={props.value === GPS} /> : null}
+          {!q.trim() ? <Row name={GPS} sub={tr('Koristi lokaciju ovog mobitela', 'Use this phone’s location')} selected={props.value === GPS} /> : null}
           {groups.map((g) => (
             <View key={g.region}>
               <Text style={{ color: C.sky, fontWeight: '900', fontSize: 12, paddingHorizontal: 12, paddingTop: 14, paddingBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 }}>
@@ -102,7 +103,7 @@ export function PlacePickerModal(props: {
           ))}
           {groups.length === 0 ? (
             <Text style={{ color: C.dim, textAlign: 'center', marginTop: 30 }}>
-              Nema mjesta s tim imenom. Odaberite najbliže mjesto, a točnu marinu upišite u polje „Marina / vez".
+              {tr('Nema mjesta s tim imenom. Odaberite najbliže mjesto, a točnu marinu upišite u polje „Marina / vez".', 'No place with that name. Choose the nearest place and enter the exact marina in the “Marina / berth” field.')}
             </Text>
           ) : null}
           <View style={{ height: 30 }} />

@@ -7,6 +7,7 @@ import { Image, Modal, Pressable, ScrollView, View, useWindowDimensions } from '
 import { Text } from './ui';
 import { supabase } from './supabase';
 import { C } from './theme';
+import { tr } from './i18n';
 import { Icon } from './icons';
 import { HelmVerified } from './components';
 import { RegistryCheck, RegistryInfo } from './registry';
@@ -33,7 +34,7 @@ export default function CompanyBadge(props: { ownerId: string }) {
   useEffect(() => { load(); }, [load]);
 
   // tvrtka još nije upisana (prvi koraci) -> samo natpis uloge
-  if (!c) return <Text style={{ color: C.amberLight, fontSize: 11, fontWeight: '800' }}>POSLODAVAC</Text>;
+  if (!c) return <Text style={{ color: C.amberLight, fontSize: 11, fontWeight: '800' }}>{tr('POSLODAVAC', 'EMPLOYER')}</Text>;
 
   function show() {
     load();   // svježi podaci (npr. nakon "Uredi profil")
@@ -51,9 +52,9 @@ export default function CompanyBadge(props: { ownerId: string }) {
       <RegistryCheck info={c} onChecked={load} editable={false} />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.cardAlt }}>
         <Text style={{ color: C.muted, fontSize: 13 }}>NautiStaff</Text>
-        {c.verified ? <HelmVerified label="Verificiran poslodavac" /> : (
+        {c.verified ? <HelmVerified label={tr('Verificiran poslodavac', 'Verified employer')} /> : (
           <Text style={{ color: c.registry_ok ? C.green : C.dim, fontSize: 12 }}>
-            {c.registry_ok ? 'čeka provjeru administratora' : 'nije verificiran'}
+            {c.registry_ok ? tr('čeka provjeru administratora', 'awaiting administrator review') : tr('nije verificiran', 'not verified')}
           </Text>
         )}
       </View>
@@ -62,7 +63,7 @@ export default function CompanyBadge(props: { ownerId: string }) {
 
   return (
     <>
-      <Pressable ref={ref} onPress={show} accessibilityLabel="Podaci o tvrtki"
+      <Pressable ref={ref} onPress={show} accessibilityLabel={tr('Podaci o tvrtki', 'Company details')}
         style={{
           flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5,
           borderColor: open ? C.amberLight : 'rgba(251,191,36,0.45)', backgroundColor: 'rgba(251,191,36,0.06)', maxWidth: wide ? 300 : mobMax,

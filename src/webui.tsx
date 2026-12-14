@@ -85,8 +85,8 @@ export function ProfileMenu() {
                 <Text style={{ color: roleColor, fontSize: 12, fontWeight: '700', marginTop: 3 }}>{roleLabel}</Text>
               </View>
             </View>
-            {/* jezik: posada uvijek; poslodavac i admin samo ako su već na engleskom (da se mogu vratiti na HR) dok se ne prevedu njihovi ekrani */}
-            {profile.role === 'worker' || getLang() === 'en' ? (
+            {/* jezik: posada i poslodavac; admin samo ako je već na engleskom (admin ekrani ostaju na hrvatskom) */}
+            {profile.role !== 'admin' || getLang() === 'en' ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.cardAlt }}>
                 <Icon name="web" size={18} color={C.muted} style={{ marginRight: 10 }} />
                 <Text style={{ color: C.text, fontSize: 14, flex: 1 }}>Jezik / Language</Text>
@@ -179,9 +179,9 @@ export function RangeInput(props: { label: string; from: string; to: string; onF
     <View>
       <Text style={[s.label, { letterSpacing: 0.4 }]}>{props.label}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderWidth: 1, borderColor: active ? C.sky : C.border, borderRadius: 10, paddingHorizontal: 10 }}>
-        {box(props.from, props.onFrom, 'od')}
+        {box(props.from, props.onFrom, tr('od', 'from'))}
         <Text style={{ color: C.dim, marginHorizontal: 4 }}>–</Text>
-        {box(props.to, props.onTo, 'do')}
+        {box(props.to, props.onTo, tr('do', 'to'))}
       </View>
     </View>
   );

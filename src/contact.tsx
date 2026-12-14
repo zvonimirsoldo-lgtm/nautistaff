@@ -30,6 +30,13 @@ function prettyPhone(phone: string): string {
   return phone;
 }
 
+// oznaka broja je spremljena na hrvatskom; česte oznake prikazujemo i na engleskom
+function contactLabel(l?: string | null): string {
+  if (!l) return tr('Kontakt', 'Contact');
+  const en: Record<string, string> = { 'Glavni kontakt': 'Main contact', 'Ured': 'Office', 'Baza': 'Base' };
+  return tr(l, en[l] ?? l);
+}
+
 async function open(url: string) {
   try {
     await Linking.openURL(url);
@@ -91,12 +98,12 @@ export default function ContactBox(props: { applicationId: string; label: string
         <View key={p.phone + p.label} style={{ marginTop: 8 }}>
           {wide ? (
             <>
-              <Text style={{ color: C.muted, fontSize: 12 }}>{p.label || tr('Kontakt', 'Contact')}{p.for_job ? tr(' (za ovaj posao)', ' (for this job)') : p.is_main ? tr(' (glavni broj)', ' (main number)') : ''}</Text>
+              <Text style={{ color: C.muted, fontSize: 12 }}>{contactLabel(p.label)}{p.for_job ? tr(' (za ovaj posao)', ' (for this job)') : p.is_main ? tr(' (glavni broj)', ' (main number)') : ''}</Text>
               {bigNumber(p.phone)}
             </>
           ) : (
             <IconText icon="phone-outline" size={12}>
-              {p.label || tr('Kontakt', 'Contact')}{p.for_job ? tr(' (za ovaj posao)', ' (for this job)') : p.is_main ? tr(' (glavni broj)', ' (main number)') : ''}: <Text style={{ color: C.text, fontWeight: '700' }}>{p.phone}</Text>
+              {contactLabel(p.label)}{p.for_job ? tr(' (za ovaj posao)', ' (for this job)') : p.is_main ? tr(' (glavni broj)', ' (main number)') : ''}: <Text style={{ color: C.text, fontWeight: '700' }}>{p.phone}</Text>
             </IconText>
           )}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>{callButtons(p.phone)}</View>
