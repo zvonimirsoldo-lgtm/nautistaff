@@ -6,6 +6,7 @@ import { supabase } from './supabase';
 import { Btn, useToast } from './components';
 import { useWideWeb } from './webui';
 import { C } from './theme';
+import { tr } from './i18n';
 import { errorText } from './utils';
 import { IconText } from './icons';
 
@@ -33,7 +34,7 @@ async function open(url: string) {
   try {
     await Linking.openURL(url);
   } catch {
-    Alert.alert('Ne mogu otvoriti', 'Na mobitelu nije pronađena aplikacija za ovu radnju.');
+    Alert.alert(tr('Ne mogu otvoriti', 'Cannot open'), tr('Na mobitelu nije pronađena aplikacija za ovu radnju.', 'No app was found on this phone for this action.'));
   }
 }
 
@@ -49,19 +50,19 @@ export default function ContactBox(props: { applicationId: string; label: string
   async function copy(phone: string) {
     try {
       await (globalThis as any).navigator.clipboard.writeText(phone.replace(/\s/g, ''));
-      toast('Broj kopiran');
+      toast(tr('Broj kopiran', 'Number copied'));
     } catch {
-      Alert.alert('Broj', phone);
+      Alert.alert(tr('Broj', 'Number'), phone);
     }
   }
   const callButtons = (phone: string) => wide ? (
     <>
-      <Btn title="Kopiraj broj" icon="content-copy" small variant="ghost" onPress={() => copy(phone)} />
+      <Btn title={tr('Kopiraj broj', 'Copy number')} icon="content-copy" small variant="ghost" onPress={() => copy(phone)} />
       <Btn title="WhatsApp Web" icon="whatsapp" small variant="green" onPress={() => open(`https://web.whatsapp.com/send?phone=${toWhatsApp(phone)}`)} />
     </>
   ) : (
     <>
-      <Btn title="Nazovi" icon="phone" small variant="green" onPress={() => open(`tel:${phone.replace(/\s/g, '')}`)} />
+      <Btn title={tr('Nazovi', 'Call')} icon="phone" small variant="green" onPress={() => open(`tel:${phone.replace(/\s/g, '')}`)} />
       <Btn title="WhatsApp" icon="whatsapp" small variant="green" onPress={() => open(`https://wa.me/${toWhatsApp(phone)}`)} />
     </>
   );
@@ -80,7 +81,7 @@ export default function ContactBox(props: { applicationId: string; label: string
   }, [props.applicationId]);
 
   if (err) return <Text style={{ color: C.red, fontSize: 12, marginTop: 6 }}>{err}</Text>;
-  if (!c) return <Text style={{ color: C.dim, fontSize: 12, marginTop: 6 }}>Učitavanje kontakta…</Text>;
+  if (!c) return <Text style={{ color: C.dim, fontSize: 12, marginTop: 6 }}>{tr('Učitavanje kontakta…', 'Loading contact…')}</Text>;
 
   return (
     <View style={{ marginTop: 8, padding: 10, borderRadius: 12, backgroundColor: 'rgba(52,211,153,0.08)', borderWidth: 1, borderColor: 'rgba(52,211,153,0.4)' }}>
@@ -90,17 +91,17 @@ export default function ContactBox(props: { applicationId: string; label: string
         <View key={p.phone + p.label} style={{ marginTop: 8 }}>
           {wide ? (
             <>
-              <Text style={{ color: C.muted, fontSize: 12 }}>{p.label || 'Kontakt'}{p.for_job ? ' (za ovaj posao)' : p.is_main ? ' (glavni broj)' : ''}</Text>
+              <Text style={{ color: C.muted, fontSize: 12 }}>{p.label || tr('Kontakt', 'Contact')}{p.for_job ? tr(' (za ovaj posao)', ' (for this job)') : p.is_main ? tr(' (glavni broj)', ' (main number)') : ''}</Text>
               {bigNumber(p.phone)}
             </>
           ) : (
             <IconText icon="phone-outline" size={12}>
-              {p.label || 'Kontakt'}{p.for_job ? ' (za ovaj posao)' : p.is_main ? ' (glavni broj)' : ''}: <Text style={{ color: C.text, fontWeight: '700' }}>{p.phone}</Text>
+              {p.label || tr('Kontakt', 'Contact')}{p.for_job ? tr(' (za ovaj posao)', ' (for this job)') : p.is_main ? tr(' (glavni broj)', ' (main number)') : ''}: <Text style={{ color: C.text, fontWeight: '700' }}>{p.phone}</Text>
             </IconText>
           )}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>{callButtons(p.phone)}</View>
         </View>
-      )) : c.phone ? (wide ? bigNumber(c.phone) : <IconText icon="phone-outline" size={12}>{c.phone}</IconText>) : <Text style={{ color: C.dim, fontSize: 12 }}>Broj mobitela nije upisan</Text>}
+      )) : c.phone ? (wide ? bigNumber(c.phone) : <IconText icon="phone-outline" size={12}>{c.phone}</IconText>) : <Text style={{ color: C.dim, fontSize: 12 }}>{tr('Broj mobitela nije upisan', 'No mobile number entered')}</Text>}
       <IconText icon="email-outline" size={12} style={{ marginTop: phones.length ? 8 : 2 }}>{c.email}</IconText>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
         {!phones.length && c.phone ? callButtons(c.phone) : null}

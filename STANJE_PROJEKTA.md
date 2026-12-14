@@ -449,7 +449,7 @@ Koraci kad dođe vrijeme (postupno, kako raste broj korisnika):
 4. Prijelaz na Pro ($25/mj.: 8 GB baza, 100 GB datoteke, 250 GB promet, bez pauziranja) prije nego se dosegne 1 GB datoteka.
 5. Admin "Korisnici": učitavanje po stranicama kad korisnika bude puno (sada učitava sve odjednom).
 
-## v2.37 – FAZA A: POČETNI EKRAN + HR/EN (14.12.2026, poslano, čeka test)
+## v2.37 – FAZA A: POČETNI EKRAN + HR/EN (14.12.2026, objavljeno, radi)
 Plan jezika (dogovor 14.12.): A) početni ekran + temelj prijevoda + prijava/registracija/lozinka; B) posada; C) poslodavac (+admin po želji);
 D) obavijesti i poruke iz baze na jeziku korisnika (SQL, jezik u profiles), engleski Uvjeti/Politika (Lea odobrava);
 E) gumb "Prevedi" za korisničke upise (DeepL API Free 500k znakova/mj., edge funkcija + tablica s pamćenjem prijevoda, ključ samo u Supabase secrets, navesti u Politici privatnosti).
@@ -459,3 +459,14 @@ Prekidač u izborniku gore desno ("Jezik / Language") dodaje se tek kad je posad
 - AuthScreen: početni ekran (veliki logo, opis, Prijava / Registracija, HR|EN gore desno) -> obrazac s "Natrag", HR|EN, poveznica Prijava<->Registracija. Svi tekstovi i poruke HR/EN.
 - ResetPasswordScreen: HR/EN + prekidač.
 - Pravilo za prijevod: tr('Hrvatski', 'English') izravno u kodu; komponenta koja prikazuje tekst poziva useLang().
+
+## v2.38 – FAZA B: POSADA NA ENGLESKOM (14.12.2026, poslano, čeka test)
+- Paket = cijela mapa src + App.tsx (puno datoteka). Bez SQL-a i builda.
+- App.tsx Root: useLang(); key = `${profile.id}-${lang}` -> promjena jezika iscrta prijavljeni dio ispočetka (tab se vrati na zadani). Header zove useLang().
+- Popisi s getterima (tekst na trenutnom jeziku): CATEGORIES.name (+ .hr), VESSEL_TYPES.label/plural (+ .hr za bazu i prepoznavanje starih oglasa), CREW_CABINS, FOODS, STATUS/REVIEW mape.
+- U BAZU UVIJEK HRVATSKI: PostJob vessel = VESSEL_TYPES.hr, duration = daysLabel(n,'hr'); vrste dokumenata, oznake ocjena (TAGS), razlozi prijave (REASONS) spremaju se HR, prikaz preko TYPE_EN / TAG_EN (tagLabel) / REASON_EN.
+- JobCard: durationText() prevodi spremljeno "7 dana" / "6 mj." / "neodređeno".
+- Prevedeno: utils (dani, plaća, ugovor, greške), vessel, components (Verificiran, Osvježi), alert (U redu), contact, invite, datePicker, files, WorkerApp, FeedScreen, JobCard, ApplicationsScreen, LicencesScreen, WorkerProfileScreen, CalendarSection, ratings, profileView, avatar, report, feedback, privacy (+TermsGate, Uvjeti/Politika ostaju HR uz napomenu na EN), webui ProfileMenu.
+- NOVO src/notices.ts: employerNotice()/workerNotice() (EN prijevod napomena; legal.ts NE smije uvoziti i18n jer ga koristi generator web stranica).
+- Izbornik gore desno: "Jezik / Language" HR|EN za posadu; poslodavcu/adminu samo ako su već na EN (da se mogu vratiti).
+- OSTAJE HR (faza D): push obavijesti i poruke iz baze (npr. tekst preklapanja termina "Preklapa se s: poslom …", greške iz RPC), Uvjeti i Politika, kanal obavijesti "Ponude i prijave". Korisnički upisi (naslovi, licence, "O meni") -> faza E (Prevedi).

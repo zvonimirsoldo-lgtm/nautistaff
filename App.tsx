@@ -18,7 +18,7 @@ import { TermsGate } from './src/privacy';
 import { TERMS_VERSION } from './src/legal';
 import { C } from './src/theme';
 import AuthScreen from './src/screens/AuthScreen';
-import { loadLang } from './src/i18n';
+import { loadLang, tr, useLang } from './src/i18n';
 import WorkerApp from './src/screens/worker/WorkerApp';
 import EmployerApp from './src/screens/employer/EmployerApp';
 import AdminApp from './src/screens/admin/AdminApp';
@@ -77,14 +77,15 @@ function UpdateOverlay() {
   return (
     <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(2,6,23,0.92)', alignItems: 'center', justifyContent: 'center', zIndex: 200 }}>
       <ActivityIndicator color={C.sky} size="large" />
-      <Text style={{ color: C.text, fontWeight: '800', fontSize: 16, marginTop: 14 }}>Instalira se nova verzija…</Text>
-      <Text style={{ color: C.muted, marginTop: 4 }}>Traje nekoliko sekundi.</Text>
+      <Text style={{ color: C.text, fontWeight: '800', fontSize: 16, marginTop: 14 }}>{tr('Instalira se nova verzija…', 'Installing a new version…')}</Text>
+      <Text style={{ color: C.muted, marginTop: 4 }}>{tr('Traje nekoliko sekundi.', 'This takes a few seconds.')}</Text>
     </View>
   );
 }
 
 function Header() {
   const { profile } = useAuth();
+  useLang();   // tekstovi u zaglavlju i izborniku na odabranom jeziku
   const [statsOpen, setStatsOpen] = useState(false);
   const wide = useWideWeb();   // web na računalu: profil (odjava, privatnost) gore desno
   if (!profile) return null;
@@ -118,6 +119,7 @@ function Header() {
 
 function Root() {
   const { session, profile, loading, profileError, reloadProfile } = useAuth();
+  const lang = useLang();   // promjena jezika: prijavljeni dio aplikacije se iscrta ispočetka na novom jeziku
 
   // PUSH: nakon prijave registriramo ovaj mobitel za obavijesti
   useEffect(() => {
@@ -147,10 +149,10 @@ function Root() {
   if (!profile) {
     return (
       <View style={{ flex: 1, padding: 24, justifyContent: 'center' }}>
-        <Text style={{ color: C.text, fontSize: 16, fontWeight: '800', marginBottom: 8 }}>Profil se ne može učitati</Text>
-        <Text style={{ color: C.muted, marginBottom: 16 }}>{profileError ?? 'Učitavanje…'}</Text>
-        <Btn title="Pokušaj ponovno" onPress={reloadProfile} />
-        <Btn title="Odjava" variant="ghost" onPress={logout} style={{ marginTop: 10 }} />
+        <Text style={{ color: C.text, fontSize: 16, fontWeight: '800', marginBottom: 8 }}>{tr('Profil se ne može učitati', 'The profile cannot be loaded')}</Text>
+        <Text style={{ color: C.muted, marginBottom: 16 }}>{profileError ?? tr('Učitavanje…', 'Loading…')}</Text>
+        <Btn title={tr('Pokušaj ponovno', 'Try again')} onPress={reloadProfile} />
+        <Btn title={tr('Odjava', 'Log out')} variant="ghost" onPress={logout} style={{ marginTop: 10 }} />
       </View>
     );
   }
@@ -159,10 +161,12 @@ function Root() {
   if (profile.terms_version !== TERMS_VERSION) return <TermsGate />;
 
   // key={userId} osigurava čisti početak kad se na istom mobitelu prijavi drugi korisnik
-  if (profile.role === 'admin') return <AdminApp key={profile.id} />;
-  if (profile.role === 'employer') return <EmployerApp key={profile.id} userId={profile.id} />;
+  // key={userId + jezik}: čisti početak kad se prijavi drugi korisnik ili promijeni jezik
+  const k = `${profile.id}-${lang}`;
+  if (profile.role === 'admin') return <AdminApp key={k} />;
+  if (profile.role === 'employer') return <EmployerApp key={k} userId={profile.id} />;
   if (Platform.OS === 'web') return <WorkerWebNotice />;
-  return <WorkerApp key={profile.id} userId={profile.id} />;
+  return <WorkerApp key={k} userId={profile.id} />;
 }
 
 // WEB je za poslodavce i admina. Posada koristi mobilnu aplikaciju (obavijesti, lokacija, odbrojavanje).
@@ -171,13 +175,13 @@ function WorkerWebNotice() {
     <View style={{ flex: 1, padding: 24, justifyContent: 'center', alignItems: 'center' }}>
       <View style={{ maxWidth: 460, width: '100%' }}>
         <View style={{ alignItems: 'center', marginBottom: 10 }}><Icon name="cellphone" size={48} color={C.sky} /></View>
-        <Text style={{ color: C.text, fontSize: 18, fontWeight: '800', textAlign: 'center', marginBottom: 8 }}>Za posadu je mobilna aplikacija</Text>
+        <Text style={{ color: C.text, fontSize: 18, fontWeight: '800', textAlign: 'center', marginBottom: 8 }}>{tr('Za posadu je mobilna aplikacija', 'Crew use the mobile app')}</Text>
         <Text style={{ color: C.muted, textAlign: 'center', lineHeight: 20, marginBottom: 18 }}>
-          Web stranica je namijenjena poslodavcima. Ponude, odbrojavanje i obavijesti o novim poslovima dobivate u aplikaciji
-          na mobitelu, gdje se prijavljujete istim e-mailom i lozinkom.
+          {tr('Web stranica je namijenjena poslodavcima. Ponude, odbrojavanje i obavijesti o novim poslovima dobivate u aplikaciji na mobitelu, gdje se prijavljujete istim e-mailom i lozinkom.',
+            'The website is for employers. Job offers, countdowns and new-job notifications are in the mobile app, where you log in with the same e-mail and password.')}
         </Text>
-        <Btn title="Preuzmi aplikaciju za Android" onPress={() => Linking.openURL(APK_URL)} />
-        <Btn title="Odjava" variant="ghost" onPress={logout} style={{ marginTop: 10 }} />
+        <Btn title={tr('Preuzmi aplikaciju za Android', 'Download the Android app')} onPress={() => Linking.openURL(APK_URL)} />
+        <Btn title={tr('Odjava', 'Log out')} variant="ghost" onPress={logout} style={{ marginTop: 10 }} />
       </View>
     </View>
   );

@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert as RNAlert, AlertButton, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Text } from './ui';
 import { C } from './theme';
+import { tr } from './i18n';
 
 type Dialog = { title: string; message?: string; buttons: AlertButton[] };
 
@@ -12,7 +13,7 @@ let queue: Dialog[] = [];
 let notify: (() => void) | null = null;
 
 function webAlert(title: string, message?: string, buttons?: AlertButton[]) {
-  queue = [...queue, { title, message, buttons: buttons && buttons.length ? buttons : [{ text: 'U redu' }] }];
+  queue = [...queue, { title, message, buttons: buttons && buttons.length ? buttons : [{ text: tr('U redu', 'OK') }] }];
   notify?.();
 }
 

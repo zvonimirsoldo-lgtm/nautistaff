@@ -7,13 +7,14 @@ import { Text } from './ui';
 import { Alert } from './alert';
 import { Btn, useToast } from './components';
 import { C } from './theme';
+import { tr } from './i18n';
 import { INVITE_ANDROID_URL, INVITE_WEB_URL } from './config';
 
 function inviteText(role: 'worker' | 'employer'): string {
   const what = role === 'employer'
-    ? 'brzo pronalaženje skipera, hostesa i osoblja baze'
-    : 'brzo pronalaženje posla na brodu i u charter bazi';
-  return `Probaj NautiStaff Live – aplikaciju za ${what}.\n\nAndroid: ${INVITE_ANDROID_URL}\nWeb: ${INVITE_WEB_URL}`;
+    ? tr('brzo pronalaženje skipera, hostesa i osoblja baze', 'quickly finding skippers, hostesses and base staff')
+    : tr('brzo pronalaženje posla na brodu i u charter bazi', 'quickly finding work on board and at charter bases');
+  return tr(`Probaj NautiStaff Live – aplikaciju za ${what}.`, `Try NautiStaff Live – the app for ${what}.`) + `\n\nAndroid: ${INVITE_ANDROID_URL}\nWeb: ${INVITE_WEB_URL}`;
 }
 
 export default function InviteButton(props: { role: 'worker' | 'employer' }) {
@@ -30,20 +31,20 @@ export default function InviteButton(props: { role: 'worker' | 'employer' }) {
     } catch { return; }                                                  // odustao od dijeljenja
     try {
       await nav.clipboard.writeText(message);
-      toast('Poruka s linkovima je kopirana – zalijepite je u WhatsApp, e-mail…');
+      toast(tr('Poruka s linkovima je kopirana – zalijepite je u WhatsApp, e-mail…', 'The message with links has been copied – paste it into WhatsApp, e-mail…'));
     } catch {
-      Alert.alert('Pozovi kolegu', message);
+      Alert.alert(tr('Pozovi kolegu', 'Invite a colleague'), message);
     }
   }
   return (
     <View style={{ marginTop: 18, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(56,189,248,0.35)', backgroundColor: 'rgba(56,189,248,0.06)' }}>
-      <Text style={{ color: C.text, fontWeight: '800' }}>Pozovi kolegu</Text>
+      <Text style={{ color: C.text, fontWeight: '800' }}>{tr('Pozovi kolegu', 'Invite a colleague')}</Text>
       <Text style={{ color: C.muted, fontSize: 12, marginTop: 2, marginBottom: 10 }}>
         {props.role === 'employer'
-          ? 'Pošaljite NautiStaff Live drugim charter firmama ili svojoj posadi.'
-          : 'Pošaljite NautiStaff Live kolegama skiperima, hostesama i ostaloj posadi.'}
+          ? tr('Pošaljite NautiStaff Live drugim charter firmama ili svojoj posadi.', 'Share NautiStaff Live with other charter companies or your crew.')
+          : tr('Pošaljite NautiStaff Live kolegama skiperima, hostesama i ostaloj posadi.', 'Share NautiStaff Live with fellow skippers, hostesses and other crew.')}
       </Text>
-      <Btn title={Platform.OS === 'web' ? 'Pošalji / kopiraj poziv' : 'Pošalji poziv'} icon="share-variant" small onPress={share} />
+      <Btn title={Platform.OS === 'web' ? tr('Pošalji / kopiraj poziv', 'Send / copy invite') : tr('Pošalji poziv', 'Send invite')} icon="share-variant" small onPress={share} />
     </View>
   );
 }

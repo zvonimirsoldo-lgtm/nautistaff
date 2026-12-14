@@ -222,3 +222,4 @@ export const WORKER_NOTICE =
 
 export const HEALTH_CONSENT_TEXT =
   'Sanitarna iskaznica sadrži podatke o zdravlju, koji su posebna kategorija osobnih podataka. Izričito pristajem da NautiStaff Live obrađuje ovaj dokument isključivo radi provjere i prikaza oznake verifikacije poslodavcima. Privolu mogu povući u svakom trenutku brisanjem dokumenta.';
+

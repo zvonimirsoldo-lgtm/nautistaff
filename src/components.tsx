@@ -8,14 +8,19 @@ import { Icon, IconName } from './icons';
 import { conditionChips } from './vessel';
 import { Alert } from './alert';
 import { KeyboardScroll } from './keyboard';
+import { tr } from './i18n';
 
 // objašnjenja oznaka (prikazuju se na dodir ⓘ)
-const CREW_VERIFIED_NOTICE =
+const CREW_VERIFIED_NOTICE = () => tr(
   'Administrator NautiStaff Live pregledao je kopiju dokumenata koje je osoba priložila (breveti, svjedodžbe, knjižice). ' +
-  'Prije isplovljavanja obavezno provjerite izvornike (ovlaštenja, STCW, pomorska knjižica, osiguranje).';
-const EMPLOYER_VERIFIED_NOTICE =
+  'Prije isplovljavanja obavezno provjerite izvornike (ovlaštenja, STCW, pomorska knjižica, osiguranje).',
+  'The NautiStaff Live administrator has reviewed copies of the documents this person submitted (licences, certificates, seaman’s book). ' +
+  'Before sailing, always check the originals (licences, STCW, seaman’s book, insurance).');
+const EMPLOYER_VERIFIED_NOTICE = () => tr(
   'Tvrtka je potvrđena u Sudskom registru RH, a administrator NautiStaff Live pregledao je njezine podatke. ' +
-  'Oznaka ne jamči uvjete rada – dogovorite ih s poslodavcem prije ukrcaja.';
+  'Oznaka ne jamči uvjete rada – dogovorite ih s poslodavcem prije ukrcaja.',
+  'The company is confirmed in the Croatian Court Register and the NautiStaff Live administrator has reviewed its details. ' +
+  'The badge does not guarantee working conditions – agree them with the employer before boarding.');
 
 // ---------- Gumb ----------
 type BtnVariant = 'primary' | 'gold' | 'ghost' | 'danger' | 'green';
@@ -132,7 +137,7 @@ export function VerifiedBadge(props: { small?: boolean }) {
   const size = props.small ? 11 : 13;
   return (
     <Pressable
-      onPress={() => Alert.alert('Verificiran', CREW_VERIFIED_NOTICE)}
+      onPress={() => Alert.alert(tr('Verificiran', 'Verified'), CREW_VERIFIED_NOTICE())}
       hitSlop={8}
       style={{
         flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start',
@@ -141,7 +146,7 @@ export function VerifiedBadge(props: { small?: boolean }) {
       }}
     >
       <Image source={require('../assets/helm.png')} style={{ width: size + 2, height: size + 2, marginRight: 4 }} />
-      <Text style={{ color: C.amberLight, fontWeight: '700', fontSize: size }}>Verificiran</Text>
+      <Text style={{ color: C.amberLight, fontWeight: '700', fontSize: size }}>{tr('Verificiran', 'Verified')}</Text>
       <Text style={{ color: C.amberLight, fontSize: size - 1, marginLeft: 5, opacity: 0.8 }}>ⓘ</Text>
     </Pressable>
   );
@@ -230,7 +235,7 @@ export function Screen(props: { children: React.ReactNode; refreshing?: boolean;
         <Pressable onPress={props.onRefresh} style={{ alignSelf: 'flex-end', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: C.border, marginBottom: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Icon name="refresh" size={15} color={C.muted} style={{ marginRight: 4 }} />
-            <Text style={{ color: C.muted, fontWeight: '700', fontSize: 12 }}>{props.refreshing ? 'Osvježavam…' : 'Osvježi'}</Text>
+            <Text style={{ color: C.muted, fontWeight: '700', fontSize: 12 }}>{props.refreshing ? tr('Osvježavam…', 'Refreshing…') : tr('Osvježi', 'Refresh')}</Text>
           </View>
         </Pressable>
       ) : null}
@@ -376,10 +381,10 @@ export const s = StyleSheet.create({
 export function HelmVerified(props: { label?: string; size?: number; extra?: string }) {
   const size = props.size ?? 13;
   return (
-    <Pressable onPress={() => Alert.alert('Verificiran poslodavac', EMPLOYER_VERIFIED_NOTICE)} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center' }}>
+    <Pressable onPress={() => Alert.alert(tr('Verificiran poslodavac', 'Verified employer'), EMPLOYER_VERIFIED_NOTICE())} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center' }}>
       <Image source={require('../assets/helm.png')} style={{ width: size + 3, height: size + 3, marginRight: 5 }} />
       <Text style={{ color: C.amberLight, fontSize: size, fontWeight: '700' }}>
-        {props.label ?? 'Verificiran'}{props.extra ?? ''}
+        {props.label ?? tr('Verificiran', 'Verified')}{props.extra ?? ''}
       </Text>
       <Text style={{ color: C.amberLight, fontSize: size - 1, marginLeft: 5, opacity: 0.8 }}>ⓘ</Text>
     </Pressable>

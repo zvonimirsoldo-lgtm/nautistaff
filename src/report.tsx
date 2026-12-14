@@ -9,6 +9,7 @@ import { useAuth } from './auth';
 import { C } from './theme';
 import { errorText } from './utils';
 import { IconText } from './icons';
+import { tr } from './i18n';
 
 const REASONS = [
   'Lažan ili obmanjujući oglas',
@@ -24,6 +25,14 @@ const RATING_REASONS = [
   'Nismo surađivali',
   'Nešto drugo',
 ];
+
+// razlog se u bazu sprema na hrvatskom (čita ga administrator); ovo je samo prikaz na engleskom
+const REASON_EN: Record<string, string> = {
+  'Lažan ili obmanjujući oglas': 'Fake or misleading job', 'Neprijavljeni rad ili nezakoniti uvjeti': 'Undeclared work or illegal conditions',
+  'Uvredljiv ili diskriminirajući sadržaj': 'Offensive or discriminatory content', 'Prijevara ili zlouporaba': 'Fraud or abuse',
+  'Nešto drugo': 'Something else', 'Netočna ili lažna ocjena': 'Inaccurate or fake rating', 'Uvredljiv komentar': 'Offensive comment',
+  'Osobni podaci u komentaru': 'Personal data in the comment', 'Nismo surađivali': 'We did not work together',
+};
 
 export type ReportTarget = { jobId?: string; userId?: string; ratingId?: string; label: string } | null;
 
@@ -49,24 +58,24 @@ export default function ReportModal(props: { target: ReportTarget; onClose: () =
       details: details.trim(),
     });
     setBusy(false);
-    if (error) return Alert.alert('Prijava nije poslana', errorText(error));
+    if (error) return Alert.alert(tr('Prijava nije poslana', 'Report not sent'), errorText(error));
     setDetails('');
     props.onClose();
-    toast('Hvala! Prijavu ćemo pregledati.');
+    toast(tr('Hvala! Prijavu ćemo pregledati.', 'Thank you! We will review the report.'));
   }
 
   return (
     <Modal visible={!!props.target} transparent animationType="fade" onRequestClose={props.onClose}>
       <KeyboardPad style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 16 }}>
         <View style={{ backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.border, padding: 16 }}>
-          <IconText icon="flag-outline" iconColor={C.red} color={C.text} size={16} bold>Prijavi</IconText>
+          <IconText icon="flag-outline" iconColor={C.red} color={C.text} size={16} bold>{tr('Prijavi', 'Report')}</IconText>
           <Text style={{ color: C.muted, fontSize: 12, marginBottom: 12 }}>{props.target?.label}</Text>
-          <Chips label="Razlog" options={reasons.map((r) => ({ value: r, label: r }))} value={reason} onChange={setReason} />
-          <Field label="Opis (neobavezno)" value={details} onChangeText={setDetails} multiline maxLength={1000}
-                 style={{ minHeight: 70, textAlignVertical: 'top' }} placeholder="Što se dogodilo?" />
+          <Chips label={tr('Razlog', 'Reason')} options={reasons.map((r) => ({ value: r, label: tr(r, REASON_EN[r] ?? r) }))} value={reason} onChange={setReason} />
+          <Field label={tr('Opis (neobavezno)', 'Description (optional)')} value={details} onChangeText={setDetails} multiline maxLength={1000}
+                 style={{ minHeight: 70, textAlignVertical: 'top' }} placeholder={tr('Što se dogodilo?', 'What happened?')} />
           <BtnRow>
-            <Btn title="Odustani" small variant="ghost" onPress={props.onClose} />
-            <Btn title="Pošalji prijavu" small variant="danger" onPress={send} loading={busy} />
+            <Btn title={tr('Odustani', 'Cancel')} small variant="ghost" onPress={props.onClose} />
+            <Btn title={tr('Pošalji prijavu', 'Send report')} small variant="danger" onPress={send} loading={busy} />
           </BtnRow>
         </View>
       </KeyboardPad>

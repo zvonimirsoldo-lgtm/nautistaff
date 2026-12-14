@@ -8,7 +8,7 @@ import { getMyLocation } from '../../location';
 import { PLACES } from '../../places';
 import { C } from '../../theme';
 import { CATEGORIES, daysLabel, errorText, formatRange, isBaseJob, parseTs } from '../../utils';
-import { EMPLOYER_NOTICE } from '../../legal';
+import { employerNotice } from '../../notices';
 import DatePickerModal from '../../datePicker';
 import { GPS, PlaceField, PlacePickerModal } from '../../placePicker';
 import { CREW_CABINS, CrewCabin, Food, FOODS, jobVesselType, splitVessel, VESSEL_TYPES, VesselType, vesselDisplay, vesselLine } from '../../vessel';
@@ -233,7 +233,7 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
         crew_cabin: null, food: null, food_allowance: null,
         contract, contract_months: contract === 'fixed' ? months : null, notes: notes.trim(),
       } : {
-        vessel: ((vesselId === MANUAL ? vesselDisplay({ model: mModel, name: mName }) : vessel.trim()) || VESSEL_TYPES.find((t) => t.value === vesselType)?.label || '').slice(0, 80),
+        vessel: ((vesselId === MANUAL ? vesselDisplay({ model: mModel, name: mName }) : vessel.trim()) || VESSEL_TYPES.find((t) => t.value === vesselType)?.hr || '').slice(0, 80),
         vessel_id: vesselId === MANUAL ? null : vesselId,
         vessel_type: vesselType,
         vessel_length: vesselId === MANUAL ? null : vesselLength,
@@ -249,7 +249,7 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
       lng: coords?.lng ?? null,
       start_at: start.toISOString(),
       end_at: end.toISOString(),
-      duration: base ? (contract === 'fixed' ? `${months} mj.` : 'neodređeno') : daysLabel(daysNum),
+      duration: base ? (contract === 'fixed' ? `${months} mj.` : 'neodređeno') : daysLabel(daysNum, 'hr'),
       licence: licence.trim(),
       spots: spotsNum,
       pay_amount: payNum,
@@ -439,7 +439,7 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
       <Toggle label="Hitna ponuda (LIVE oznaka)" icon="lightning-bolt" value={isLive} onChange={setIsLive} />
 
       <View style={{ marginTop: 10, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: C.border, backgroundColor: C.card }}>
-        <IconText icon="scale-balance" iconColor={C.muted} size={11}>{EMPLOYER_NOTICE}</IconText>
+        <IconText icon="scale-balance" iconColor={C.muted} size={11}>{employerNotice()}</IconText>
       </View>
       <Btn title="OBJAVI PONUDU" icon="send" onPress={post} loading={busy} style={{ marginTop: 10 }} />
       <Text style={{ color: C.dim, fontSize: 11, marginTop: 8 }}>

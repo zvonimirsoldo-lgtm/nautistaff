@@ -17,7 +17,8 @@ import ReportModal, { ReportTarget } from '../../report';
 import { Avatar } from '../../avatar';
 import { PendingRatings, RatingLine } from '../../ratings';
 import { WorkerBrief, WorkerProfileModal } from '../../profileView';
-import { EMPLOYER_NOTICE } from '../../legal';
+import { employerNotice } from '../../notices';
+import { tr } from '../../i18n';
 
 type Applicant = {
   id: string;
@@ -240,11 +241,11 @@ export default function MyJobsScreen(props: {
         )}
         {a.status === 'accepted' ? <ContactBox applicationId={a.id} label="KONTAKT KANDIDATA" /> : null}
         {a.status === 'accepted' && noticeOpen === a.id ? (
-          <IconText icon="scale-balance" iconColor={C.dim} color={C.dim} size={11} style={{ marginTop: 6 }}>{EMPLOYER_NOTICE}</IconText>
+          <IconText icon="scale-balance" iconColor={C.dim} color={C.dim} size={11} style={{ marginTop: 6 }}>{employerNotice()}</IconText>
         ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: a.status === 'accepted' ? 'space-between' : 'flex-end', marginTop: 6 }}>
           {a.status === 'accepted' ? (
-            <Pressable onPress={() => setNoticeOpen(noticeOpen === a.id ? null : a.id)} hitSlop={10} accessibilityLabel="Pravna napomena"
+            <Pressable onPress={() => setNoticeOpen(noticeOpen === a.id ? null : a.id)} hitSlop={10} accessibilityLabel={tr('Pravna napomena', 'Legal notice')}
               style={{ padding: 6, borderRadius: 999, borderWidth: 1, borderColor: noticeOpen === a.id ? C.muted : C.border }}>
               <Icon name="scale-balance" size={18} color={noticeOpen === a.id ? C.text : C.muted} />
             </Pressable>

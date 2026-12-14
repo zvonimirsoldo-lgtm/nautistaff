@@ -7,7 +7,8 @@ import { Badge, Btn, Card, Chips, Empty, Screen, Title } from '../../components'
 import { C } from '../../theme';
 import { errorText, formatPay, one, parseTs } from '../../utils';
 import ContactBox from '../../contact';
-import { WORKER_NOTICE } from '../../legal';
+import { workerNotice } from '../../notices';
+import { tr } from '../../i18n';
 import { Icon, IconText } from '../../icons';
 import { JobInfo } from '../JobCard';
 import { PendingRatings } from '../../ratings';
@@ -27,13 +28,13 @@ type Row = {
 };
 
 const STATUS = {
-  pending: { text: 'Čeka odgovor', color: C.sky },
-  accepted: { text: 'Prihvaćeno', color: C.green },
-  rejected: { text: 'Nije odabrano', color: C.dim },
-  withdrawn: { text: 'Povučeno', color: C.dim },
-  cancelled: { text: 'Otkazano', color: C.dim },
-  closed: { text: 'Oglas popunjen', color: C.dim },
-  quit: { text: 'Odustali ste', color: C.amberLight },
+  pending: { get text() { return tr('Čeka odgovor', 'Awaiting reply'); }, color: C.sky },
+  accepted: { get text() { return tr('Prihvaćeno', 'Accepted'); }, color: C.green },
+  rejected: { get text() { return tr('Nije odabrano', 'Not selected'); }, color: C.dim },
+  withdrawn: { get text() { return tr('Povučeno', 'Withdrawn'); }, color: C.dim },
+  cancelled: { get text() { return tr('Otkazano', 'Cancelled'); }, color: C.dim },
+  closed: { get text() { return tr('Oglas popunjen', 'Job filled'); }, color: C.dim },
+  quit: { get text() { return tr('Odustali ste', 'You withdrew'); }, color: C.amberLight },
 };
 
 // odustati od prihvaćenog posla može se najkasnije 48 h prije polaska
@@ -62,21 +63,23 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
 
   async function withdraw(id: string) {
     const { error } = await supabase.rpc('withdraw_application', { p_application_id: id });
-    if (error) Alert.alert('Greška', errorText(error));
+    if (error) Alert.alert(tr('Greška', 'Error'), errorText(error));
     load();
   }
 
   function quit(r: Row) {
     Alert.alert(
-      'Odustati od posla?',
-      'Poslodavac dobiva obavijest, a oglas se ponovno otvara za druge kandidate. ' +
+      tr('Odustati od posla?', 'Withdraw from the job?'),
+      tr('Poslodavac dobiva obavijest, a oglas se ponovno otvara za druge kandidate. ' +
         'Broj odustajanja vidljiv je poslodavcima uz vaše buduće prijave. Ovo se ne može poništiti.',
+        'The employer is notified and the job reopens for other candidates. ' +
+        'The number of withdrawals is visible to employers with your future applications. This cannot be undone.'),
       [
-        { text: 'Ne, ostajem', style: 'cancel' },
+        { text: tr('Ne, ostajem', 'No, I’ll stay'), style: 'cancel' },
         {
-          text: 'Odustajem', style: 'destructive', onPress: async () => {
+          text: tr('Odustajem', 'Withdraw'), style: 'destructive', onPress: async () => {
             const { error } = await supabase.rpc('quit_job', { p_application_id: r.id });
-            if (error) Alert.alert('Odustajanje nije moguće', errorText(error));
+            if (error) Alert.alert(tr('Odustajanje nije moguće', 'Cannot withdraw'), errorText(error));
             load();
           },
         },
@@ -96,17 +99,17 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
   return (
     <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRk((k) => k + 1); setRefreshing(false); }}>
       <PendingRatings refreshKey={props.refreshKey + rk} />
-      <Title>Moje prijave</Title>
+      <Title>{tr('Moje prijave', 'My applications')}</Title>
       <Chips
         options={[
-          { value: 'current', label: `Aktualne (${current.length})`, icon: 'compass-outline' },
-          { value: 'past', label: `Prošle (${past.length})`, icon: 'treasure-chest-outline' },
+          { value: 'current', label: `${tr('Aktualne', 'Current')} (${current.length})`, icon: 'compass-outline' },
+          { value: 'past', label: `${tr('Prošle', 'Past')} (${past.length})`, icon: 'treasure-chest-outline' },
         ]}
         value={view}
         onChange={setView}
       />
-      {loading ? <Empty text="Učitavanje…" />
-        : shown.length === 0 ? <Empty text={view === 'current' ? 'Nemate aktualnih prijava ni poslova.' : 'Ovdje će biti prošli poslovi i zatvorene prijave.'} />
+      {loading ? <Empty text={tr('Učitavanje…', 'Loading…')} />
+        : shown.length === 0 ? <Empty text={view === 'current' ? tr('Nemate aktualnih prijava ni poslova.', 'You have no current applications or jobs.') : tr('Ovdje će biti prošli poslovi i zatvorene prijave.', 'Past jobs and closed applications will appear here.')} />
         : shown.map((r) => {
             const job = r.jobs;
             const company = one(job?.companies);
@@ -119,7 +122,7 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
                   {job ? (
                     <View style={{ alignItems: 'flex-end', flexGrow: 1 }}>
                       <Text style={{ color: C.green, fontWeight: '800', fontSize: 18, textAlign: 'right' }}>{formatPay(job.pay_amount, job.pay_unit)}</Text>
-                      {job.tips ? <Text style={{ color: C.dim, fontSize: 11 }}>+ napojnice</Text> : null}
+                      {job.tips ? <Text style={{ color: C.dim, fontSize: 11 }}>{tr('+ napojnice', '+ tips')}</Text> : null}
                     </View>
                   ) : null}
                 </View>
@@ -135,50 +138,50 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
                     crew_cabin: job.crew_cabin ?? null, food: job.food ?? null, food_allowance: job.food_allowance ?? null,
                     contract: job.contract, contract_months: job.contract_months, notes: job.notes,
                   }} />
-                ) : <Text style={{ color: C.dim, marginTop: 8 }}>Oglas više nije dostupan.</Text>}
+                ) : <Text style={{ color: C.dim, marginTop: 8 }}>{tr('Oglas više nije dostupan.', 'The job is no longer available.')}</Text>}
                 {r.status === 'closed' && (
                   <Text style={{ color: C.dim, fontSize: 12, marginTop: 4 }}>
-                    Poslodavac je popunio ili zatvorio oglas prije odluke o vašoj prijavi.
+                    {tr('Poslodavac je popunio ili zatvorio oglas prije odluke o vašoj prijavi.', 'The employer filled or closed the job before deciding on your application.')}
                   </Text>
                 )}
                 {r.status === 'pending' && job && parseTs(job.start_at) <= nowTs && (
-                  <Text style={{ color: C.dim, fontSize: 12, marginTop: 4 }}>Polazak je prošao bez odgovora poslodavca.</Text>
+                  <Text style={{ color: C.dim, fontSize: 12, marginTop: 4 }}>{tr('Polazak je prošao bez odgovora poslodavca.', 'The start date passed without a reply from the employer.')}</Text>
                 )}
                 {r.status === 'cancelled' && (
                   <Text style={{ color: C.dim, fontSize: 12, marginTop: 4 }}>
-                    Prijava je automatski otkazana jer ste u istom terminu prihvaćeni na drugom poslu.
+                    {tr('Prijava je automatski otkazana jer ste u istom terminu prihvaćeni na drugom poslu.', 'The application was cancelled automatically because you were accepted for another job at the same time.')}
                   </Text>
                 )}
                 {r.status === 'accepted' && (
                   <>
                     <IconText icon="party-popper" iconColor={C.green} color={C.green} size={12} style={{ marginTop: 6 }}>
-                      Poslodavac vas je odabrao. Javite se za dogovor oko ukrcaja:
+                      {tr('Poslodavac vas je odabrao. Javite se za dogovor oko ukrcaja:', 'The employer has chosen you. Get in touch to arrange boarding:')}
                     </IconText>
-                    <ContactBox applicationId={r.id} label="KONTAKT POSLODAVCA" />
+                    <ContactBox applicationId={r.id} label={tr('KONTAKT POSLODAVCA', 'EMPLOYER CONTACT')} />
                     {noticeOpen === r.id ? (
-                      <IconText icon="scale-balance" iconColor={C.dim} color={C.dim} size={11} style={{ marginTop: 6 }}>{WORKER_NOTICE}</IconText>
+                      <IconText icon="scale-balance" iconColor={C.dim} color={C.dim} size={11} style={{ marginTop: 6 }}>{workerNotice()}</IconText>
                     ) : null}
                     {job && parseTs(job.start_at) > nowTs && parseTs(job.start_at) - nowTs <= QUIT_LIMIT_MS ? (
                       <Text style={{ color: C.dim, fontSize: 11, marginTop: 6 }}>
-                        Do polaska je manje od 48 h. Ako ne možete doći, javite se poslodavcu telefonom.
+                        {tr('Do polaska je manje od 48 h. Ako ne možete doći, javite se poslodavcu telefonom.', 'Less than 48 h until departure. If you cannot come, call the employer.')}
                       </Text>
                     ) : null}
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
                       <Pressable onPress={() => setNoticeOpen(noticeOpen === r.id ? null : r.id)} hitSlop={10}
-                        accessibilityLabel="Pravna napomena" style={{ padding: 6, borderRadius: 999, borderWidth: 1, borderColor: noticeOpen === r.id ? C.muted : C.border }}>
+                        accessibilityLabel={tr('Pravna napomena', 'Legal notice')} style={{ padding: 6, borderRadius: 999, borderWidth: 1, borderColor: noticeOpen === r.id ? C.muted : C.border }}>
                         <Icon name="scale-balance" size={18} color={noticeOpen === r.id ? C.text : C.muted} />
                       </Pressable>
                       {job && parseTs(job.start_at) - nowTs > QUIT_LIMIT_MS ? (
-                        <Btn title="Odustani od posla" small variant="ghost" onPress={() => quit(r)} />
+                        <Btn title={tr('Odustani od posla', 'Withdraw from job')} small variant="ghost" onPress={() => quit(r)} />
                       ) : null}
                     </View>
                   </>
                 )}
                 {r.status === 'quit' && (
-                  <Text style={{ color: C.dim, fontSize: 12, marginTop: 4 }}>Odustali ste od ovog posla nakon što ste bili prihvaćeni.</Text>
+                  <Text style={{ color: C.dim, fontSize: 12, marginTop: 4 }}>{tr('Odustali ste od ovog posla nakon što ste bili prihvaćeni.', 'You withdrew from this job after being accepted.')}</Text>
                 )}
                 {r.status === 'pending' && view === 'current' && (
-                  <Btn title="Povuci prijavu" small variant="ghost" onPress={() => withdraw(r.id)} style={{ marginTop: 8, alignSelf: 'flex-end' }} />
+                  <Btn title={tr('Povuci prijavu', 'Withdraw application')} small variant="ghost" onPress={() => withdraw(r.id)} style={{ marginTop: 8, alignSelf: 'flex-end' }} />
                 )}
               </Card>
             );

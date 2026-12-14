@@ -15,4 +15,4 @@ export const INVITE_WEB_URL = 'https://nautistaff.com';
 
 // SENTRY (hvatanje rušenja, od verzije 1.1.0): DSN iz Sentry projekta (Settings -> Client Keys).
 // DSN je javni podatak (smije biti u aplikaciji). Prazno = isključeno.
-export const SENTRY_DSN = 'https://2fb4027610d07c014ea106b8cae9f736@o4512561813979136.ingest.de.sentry.io/4512561930698832';
+export const SENTRY_DSN = '';

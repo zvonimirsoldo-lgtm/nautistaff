@@ -6,6 +6,7 @@ import { ActivityIndicator, Image, Pressable, View, ViewStyle } from 'react-nati
 import { Text } from './ui';
 import { Icon } from './icons';
 import { C } from './theme';
+import { tr } from './i18n';
 import { supabase } from './supabase';
 import { pickFile } from './files';
 import { Alert } from './alert';
@@ -61,10 +62,10 @@ export function Avatar(props: { path?: string | null; name?: string | null; size
 export async function pickAndUploadPhoto(userId: string, oldPath?: string | null): Promise<string | null> {
   const f = await pickFile(TYPES);
   if (!f) return null;
-  if (f.size > MAX_MB * 1024 * 1024) throw new Error(`Slika je veća od ${MAX_MB} MB. Odaberite manju ili je smanjite.`);
+  if (f.size > MAX_MB * 1024 * 1024) throw new Error(tr(`Slika je veća od ${MAX_MB} MB. Odaberite manju ili je smanjite.`, `The image is larger than ${MAX_MB} MB. Choose a smaller one or resize it.`));
   const mime = (f.mimeType || '').toLowerCase();
   const ext = mime.includes('png') ? 'png' : mime.includes('webp') ? 'webp' : ['jpg', 'jpeg'].includes(f.ext) || mime.includes('jpeg') ? 'jpg' : '';
-  if (!ext) throw new Error('Odaberite sliku (JPG ili PNG).');
+  if (!ext) throw new Error(tr('Odaberite sliku (JPG ili PNG).', 'Choose an image (JPG or PNG).'));
   const path = `${userId}/${Date.now()}.${ext}`;
   const body = await fetch(f.uri).then((r) => r.arrayBuffer());
   const { error } = await supabase.storage.from('avatars').upload(path, body, {
@@ -95,7 +96,7 @@ export function PhotoEditor(props: {
       const p = await pickAndUploadPhoto(props.userId, props.path);
       if (p) { await props.save(p); photoListeners.forEach((f) => f()); }
     } catch (e) {
-      Alert.alert('Slika nije spremljena', errorText(e));
+      Alert.alert(tr('Slika nije spremljena', 'Image not saved'), errorText(e));
     } finally {
       setBusy(false);
     }
@@ -107,7 +108,7 @@ export function PhotoEditor(props: {
       await removePhoto(props.path);
       photoListeners.forEach((f) => f());
     } catch (e) {
-      Alert.alert('Greška', errorText(e));
+      Alert.alert(tr('Greška', 'Error'), errorText(e));
     } finally {
       setBusy(false);
     }
@@ -115,29 +116,29 @@ export function PhotoEditor(props: {
   // kružić s fotoaparatom: izmjena slike, uz pravila
   function edit() {
     if (busy) return;
-    const title = props.logo ? 'Logo tvrtke' : 'Fotografija profila';
+    const title = props.logo ? tr('Logo tvrtke', 'Company logo') : tr('Fotografija profila', 'Profile photo');
     const msg = photoRules(props.logo).map((l) => `• ${l}`).join('\n');
     if (!props.path) {
       Alert.alert(title, msg, [
-        { text: 'Odustani', style: 'cancel' },
-        { text: 'Odaberi sliku', onPress: change },
+        { text: tr('Odustani', 'Cancel'), style: 'cancel' },
+        { text: tr('Odaberi sliku', 'Choose image'), onPress: change },
       ]);
       return;
     }
     Alert.alert(title, msg, [
-      { text: 'Promijeni', onPress: change },
-      { text: 'Ukloni', style: 'destructive', onPress: remove },
-      { text: 'Odustani', style: 'cancel' },
+      { text: tr('Promijeni', 'Change'), onPress: change },
+      { text: tr('Ukloni', 'Remove'), style: 'destructive', onPress: remove },
+      { text: tr('Odustani', 'Cancel'), style: 'cancel' },
     ]);
   }
 
   return (
     <View style={{ width: size + 6, height: size + 6, alignSelf: 'center' }}>
       <Pressable onPress={props.onPreview ?? edit} hitSlop={4}
-        accessibilityLabel={props.onPreview ? 'Kako me vide drugi' : 'Promijeni sliku'}>
+        accessibilityLabel={props.onPreview ? tr('Kako me vide drugi', 'How others see me') : tr('Promijeni sliku', 'Change image')}>
         <Avatar path={props.path} name={props.name} size={size} logo={props.logo} />
       </Pressable>
-      <Pressable onPress={edit} hitSlop={10} accessibilityLabel="Promijeni sliku" style={{
+      <Pressable onPress={edit} hitSlop={10} accessibilityLabel={tr('Promijeni sliku', 'Change image')} style={{
         position: 'absolute', right: 0, bottom: 0, width: Math.max(30, size * 0.34), height: Math.max(30, size * 0.34),
         borderRadius: 999, backgroundColor: C.sky, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: C.card,
       }}>
@@ -150,6 +151,8 @@ export function PhotoEditor(props: {
 // Pravila za sliku (prikazuju se u prozoru za izmjenu)
 export function photoRules(logo?: boolean): string[] {
   return logo
-    ? ['Logo ili fotografija tvrtke', 'Bez neprimjerenog sadržaja', 'JPG ili PNG, najviše 3 MB', 'Vidi ga posada na vašim oglasima i u profilu tvrtke']
-    : ['Samo vi, lice jasno vidljivo', 'Bez drugih osoba, logotipa i neprimjerenog sadržaja', 'JPG ili PNG, najviše 3 MB', 'Vide je poslodavci kojima se prijavite'];
+    ? tr('Logo ili fotografija tvrtke|Bez neprimjerenog sadržaja|JPG ili PNG, najviše 3 MB|Vidi ga posada na vašim oglasima i u profilu tvrtke',
+      'Company logo or photo|No inappropriate content|JPG or PNG, max 3 MB|Crew see it on your jobs and in the company profile').split('|')
+    : tr('Samo vi, lice jasno vidljivo|Bez drugih osoba, logotipa i neprimjerenog sadržaja|JPG ili PNG, najviše 3 MB|Vide je poslodavci kojima se prijavite',
+      'Only you, face clearly visible|No other people, logos or inappropriate content|JPG or PNG, max 3 MB|Employers you apply to can see it').split('|');
 }

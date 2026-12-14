@@ -1,23 +1,25 @@
 import { useEffect, useState } from 'react';
+import { getLang, tr } from './i18n';
 
 // base: true = posao u bazi (bez plovila i uvjeta za posadu; ugovor na određeno / neodređeno)
-export const CATEGORIES: { id: string; name: string; base?: boolean }[] = [
-  { id: 'skipper', name: 'Skiper' },
-  { id: 'hostess', name: 'Hostesa' },
-  { id: 'chef', name: 'Kuhar' },
-  { id: 'deckhand', name: 'Mornar' },
-  { id: 'cleaner', name: 'Čistačica', base: true },
-  { id: 'mechanic', name: 'Serviser', base: true },
-  { id: 'technician', name: 'Tehničar', base: true },
-  { id: 'basemanager', name: 'Base manager', base: true },
+// name se čita na trenutnom jeziku (getter), hr je uvijek hrvatski naziv
+export const CATEGORIES: { id: string; name: string; hr: string; base?: boolean }[] = [
+  { id: 'skipper', hr: 'Skiper', get name() { return tr('Skiper', 'Skipper'); } },
+  { id: 'hostess', hr: 'Hostesa', get name() { return tr('Hostesa', 'Hostess'); } },
+  { id: 'chef', hr: 'Kuhar', get name() { return tr('Kuhar', 'Chef'); } },
+  { id: 'deckhand', hr: 'Mornar', get name() { return tr('Mornar', 'Deckhand'); } },
+  { id: 'cleaner', hr: 'Čistačica', get name() { return tr('Čistačica', 'Cleaner'); }, base: true },
+  { id: 'mechanic', hr: 'Serviser', get name() { return tr('Serviser', 'Mechanic'); }, base: true },
+  { id: 'technician', hr: 'Tehničar', get name() { return tr('Tehničar', 'Technician'); }, base: true },
+  { id: 'basemanager', hr: 'Base manager', get name() { return tr('Base manager', 'Base manager'); }, base: true },
 ];
 
 export const isBaseJob = (category: string) => !!CATEGORIES.find((c) => c.id === category)?.base;
 
 // "ugovor na određeno · 6 mj." / "ugovor na neodređeno"
 export function contractLabel(contract?: string | null, months?: number | null): string {
-  if (contract === 'permanent') return 'ugovor na neodređeno';
-  if (contract === 'fixed') return `ugovor na određeno${months ? ` · ${months} mj.` : ''}`;
+  if (contract === 'permanent') return tr('ugovor na neodređeno', 'permanent contract');
+  if (contract === 'fixed') return tr(`ugovor na određeno${months ? ` · ${months} mj.` : ''}`, `fixed-term contract${months ? ` · ${months} mo.` : ''}`);
   return '';
 }
 
@@ -25,7 +27,7 @@ export function contractLabel(contract?: string | null, months?: number | null):
 export function jobPeriodText(j: { start_at: string; end_at?: string | null; contract?: string | null; contract_months?: number | null }): string {
   if (!j.contract) return formatRange(j.start_at, j.end_at);
   const s = new Date(parseTs(j.start_at));
-  return `od ${DAYS[s.getDay()]} ${s.getDate()}.${s.getMonth() + 1}.${s.getFullYear()}. · ${contractLabel(j.contract, j.contract_months)}`;
+  return `${tr('od', 'from')} ${days()[s.getDay()]} ${s.getDate()}.${s.getMonth() + 1}.${s.getFullYear()}. · ${contractLabel(j.contract, j.contract_months)}`;
 }
 
 export const categoryName = (id: string) => CATEGORIES.find((c) => c.id === id)?.name ?? id;
@@ -37,7 +39,7 @@ export function parseTs(value: string | null | undefined): number {
 }
 
 export function formatCountdown(ms: number): string {
-  if (ms <= 0) return 'ISTEKLO';
+  if (ms <= 0) return tr('ISTEKLO', 'EXPIRED');
   const total = Math.floor(ms / 1000);
   const d = Math.floor(total / 86400);
   const h = Math.floor((total % 86400) / 3600);
@@ -49,11 +51,13 @@ export function formatCountdown(ms: number): string {
 }
 
 const DAYS = ['ned', 'pon', 'uto', 'sri', 'čet', 'pet', 'sub'];
+const DAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const days = () => (getLang() === 'en' ? DAYS_EN : DAYS);
 
 export function formatDateTime(value: string): string {
   const d = new Date(parseTs(value));
   const p = (n: number) => String(n).padStart(2, '0');
-  return `${DAYS[d.getDay()]}, ${d.getDate()}.${d.getMonth() + 1}. u ${p(d.getHours())}:${p(d.getMinutes())}`;
+  return `${days()[d.getDay()]}, ${d.getDate()}.${d.getMonth() + 1}. ${tr('u', 'at')} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
 function sameDay(a: Date, b: Date) {
@@ -64,19 +68,21 @@ function sameDay(a: Date, b: Date) {
 export function formatRange(startIso: string, endIso: string | null | undefined): string {
   const p = (n: number) => String(n).padStart(2, '0');
   const s = new Date(parseTs(startIso));
-  const part = (d: Date) => `${DAYS[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}. ${p(d.getHours())}:${p(d.getMinutes())}`;
+  const part = (d: Date) => `${days()[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}. ${p(d.getHours())}:${p(d.getMinutes())}`;
   if (!endIso) return part(s);
   const e = new Date(parseTs(endIso));
   if (sameDay(s, e)) return `${part(s)}–${p(e.getHours())}:${p(e.getMinutes())}`;
   return `${part(s)} → ${part(e)}`;
 }
 
-export function daysLabel(n: number): string {
+// lang 'hr' za tekst koji se sprema u bazu (uvijek hrvatski)
+export function daysLabel(n: number, lang = getLang()): string {
+  if (lang === 'en') return n === 1 ? '1 day' : `${n} days`;
   return n % 10 === 1 && n % 100 !== 11 ? `${n} dan` : `${n} dana`;
 }
 
 export function formatPay(amount: number, unit: string): string {
-  const label = unit === 'hour' ? '/ sat' : unit === 'week' ? '/ tjedan' : unit === 'month' ? '/ mjesečno' : '/ dan';
+  const label = unit === 'hour' ? tr('/ sat', '/ hour') : unit === 'week' ? tr('/ tjedan', '/ week') : unit === 'month' ? tr('/ mjesečno', '/ month') : tr('/ dan', '/ day');
   return `${Math.round(Number(amount))} € ${label}`;
 }
 
@@ -105,10 +111,10 @@ export function oibValid(oib: string): boolean {
 }
 
 export function errorText(e: unknown): string {
-  if (!e) return 'Nepoznata greška.';
+  if (!e) return tr('Nepoznata greška.', 'Unknown error.');
   if (typeof e === 'string') return e;
   const anyE = e as { message?: string };
-  return anyE.message ?? 'Nepoznata greška.';
+  return anyE.message ?? tr('Nepoznata greška.', 'Unknown error.');
 }
 
 // Supabase ponekad vraća povezani zapis kao objekt, a ponekad kao listu

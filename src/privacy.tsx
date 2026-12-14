@@ -12,20 +12,24 @@ import { C } from './theme';
 import { errorText } from './utils';
 import { LegalSection, PRIVACY, TERMS, TERMS_VERSION } from './legal';
 import { Icon, IconText } from './icons';
+import { getLang, tr } from './i18n';
 
 // ---------- Prikaz Uvjeta ili Politike privatnosti preko cijelog ekrana ----------
 export function LegalModal(props: { doc: 'terms' | 'privacy' | null; onClose: () => void }) {
   const sections: LegalSection[] = props.doc === 'privacy' ? PRIVACY : TERMS;
-  const title = props.doc === 'privacy' ? 'Politika privatnosti' : 'Uvjeti korištenja';
+  const title = props.doc === 'privacy' ? tr('Politika privatnosti', 'Privacy policy') : tr('Uvjeti korištenja', 'Terms of use');
   return (
     <Modal visible={!!props.doc} animationType="slide" onRequestClose={props.onClose}>
       <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'bottom']}>
         <View style={{ flexDirection: 'row', alignItems: 'center', padding: 14, borderBottomWidth: 1, borderBottomColor: C.border }}>
           <Text style={{ color: C.text, fontWeight: '900', fontSize: 17, flex: 1 }}>{title}</Text>
-          <Btn title="Zatvori" small variant="ghost" onPress={props.onClose} />
+          <Btn title={tr('Zatvori', 'Close')} small variant="ghost" onPress={props.onClose} />
         </View>
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-          <Text style={{ color: C.dim, fontSize: 11, marginBottom: 12 }}>Verzija {TERMS_VERSION}</Text>
+          <Text style={{ color: C.dim, fontSize: 11, marginBottom: 12 }}>{tr('Verzija', 'Version')} {TERMS_VERSION}</Text>
+          {getLang() === 'en' ? (
+            <Text style={{ color: C.amberLight, fontSize: 12, marginBottom: 12 }}>The legal texts are currently available in Croatian only. An English version is in preparation.</Text>
+          ) : null}
           {sections.map((sec) => (
             <View key={sec.title} style={{ marginBottom: 16 }}>
               <Text style={{ color: C.sky, fontWeight: '900', fontSize: 14, marginBottom: 6 }}>{sec.title}</Text>
@@ -70,7 +74,7 @@ export function TermsGate() {
     const { error } = await supabase.rpc('accept_terms', { p_version: TERMS_VERSION });
     if (error) {
       setBusy(false);
-      return Alert.alert('Greška', errorText(error));
+      return Alert.alert(tr('Greška', 'Error'), errorText(error));
     }
     await reloadProfile();
     setBusy(false);
@@ -83,26 +87,26 @@ export function TermsGate() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 30 }}>
       <Text style={{ color: C.text, fontWeight: '900', fontSize: 20, marginBottom: 8 }}>
-        {isUpdate ? 'Uvjeti su ažurirani' : 'Još jedan korak'}
+        {isUpdate ? tr('Uvjeti su ažurirani', 'The terms have been updated') : tr('Još jedan korak', 'One more step')}
       </Text>
       <Text style={{ color: C.muted, marginBottom: 20, lineHeight: 20 }}>
         {isUpdate
-          ? 'Promijenili smo Uvjete korištenja ili Politiku privatnosti. Za nastavak ih pročitajte i prihvatite.'
-          : 'NautiStaff Live je oglasnik koji povezuje posadu i poslodavce. Prije korištenja pročitajte kako radimo i kako štitimo vaše podatke.'}
+          ? tr('Promijenili smo Uvjete korištenja ili Politiku privatnosti. Za nastavak ih pročitajte i prihvatite.', 'We have changed the Terms of use or the Privacy policy. To continue, please read and accept them.')
+          : tr('NautiStaff Live je oglasnik koji povezuje posadu i poslodavce. Prije korištenja pročitajte kako radimo i kako štitimo vaše podatke.', 'NautiStaff Live is a job board that connects crew and employers. Before using it, please read how we work and how we protect your data.')}
       </Text>
 
       <Check checked={c1} onToggle={() => setC1(!c1)}>
-        <Text style={{ color: C.text, lineHeight: 20 }}>Pročitao/la sam i prihvaćam {link('Uvjete korištenja', 'terms')}.</Text>
+        <Text style={{ color: C.text, lineHeight: 20 }}>{tr('Pročitao/la sam i prihvaćam', 'I have read and accept the')} {link(tr('Uvjete korištenja', 'Terms of use'), 'terms')}.</Text>
       </Check>
       <Check checked={c2} onToggle={() => setC2(!c2)}>
-        <Text style={{ color: C.text, lineHeight: 20 }}>Upoznat/a sam s {link('Politikom privatnosti', 'privacy')}.</Text>
+        <Text style={{ color: C.text, lineHeight: 20 }}>{tr('Upoznat/a sam s', 'I have read the')} {link(tr('Politikom privatnosti', 'Privacy policy'), 'privacy')}.</Text>
       </Check>
       <Check checked={c3} onToggle={() => setC3(!c3)}>
-        <Text style={{ color: C.text, lineHeight: 20 }}>Imam najmanje 18 godina.</Text>
+        <Text style={{ color: C.text, lineHeight: 20 }}>{tr('Imam najmanje 18 godina.', 'I am at least 18 years old.')}</Text>
       </Check>
 
-      <Btn title="Prihvaćam i nastavljam" onPress={accept} loading={busy} disabled={!(c1 && c2 && c3)} style={{ marginTop: 8 }} />
-      <Btn title="Odjava" variant="ghost" onPress={logout} style={{ marginTop: 12 }} />
+      <Btn title={tr('Prihvaćam i nastavljam', 'Accept and continue')} onPress={accept} loading={busy} disabled={!(c1 && c2 && c3)} style={{ marginTop: 8 }} />
+      <Btn title={tr('Odjava', 'Log out')} variant="ghost" onPress={logout} style={{ marginTop: 12 }} />
       <LegalModal doc={doc} onClose={() => setDoc(null)} />
     </ScrollView>
   );
@@ -125,27 +129,27 @@ function ChangePasswordModal(props: { visible: boolean; onClose: () => void }) {
   const [busy, setBusy] = useState(false);
 
   async function save() {
-    if (p1.length < 6) return Alert.alert('Nova lozinka mora imati barem 6 znakova.');
-    if (p1 !== p2) return Alert.alert('Lozinke se ne podudaraju.');
+    if (p1.length < 6) return Alert.alert(tr('Nova lozinka mora imati barem 6 znakova.', 'The new password must be at least 6 characters long.'));
+    if (p1 !== p2) return Alert.alert(tr('Lozinke se ne podudaraju.', 'The passwords do not match.'));
     setBusy(true);
     const { error } = await supabase.auth.updateUser({ password: p1 });
     setBusy(false);
-    if (error) return Alert.alert('Lozinka nije promijenjena', errorText(error));
+    if (error) return Alert.alert(tr('Lozinka nije promijenjena', 'Password not changed'), errorText(error));
     setP1(''); setP2('');
     props.onClose();
-    toast('Lozinka je promijenjena');
+    toast(tr('Lozinka je promijenjena', 'Password changed'));
   }
 
   return (
     <Modal visible={props.visible} transparent animationType="fade" onRequestClose={props.onClose}>
       <KeyboardPad style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 16 }}>
         <View style={{ backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.border, padding: 16 }}>
-          <IconText icon="key-outline" color={C.text} size={16} bold style={{ marginBottom: 12 }}>Promijeni lozinku</IconText>
-          <Field label="Nova lozinka" value={p1} onChangeText={setP1} secureTextEntry placeholder="najmanje 6 znakova" />
-          <Field label="Ponovite novu lozinku" value={p2} onChangeText={setP2} secureTextEntry />
+          <IconText icon="key-outline" color={C.text} size={16} bold style={{ marginBottom: 12 }}>{tr('Promijeni lozinku', 'Change password')}</IconText>
+          <Field label={tr('Nova lozinka', 'New password')} value={p1} onChangeText={setP1} secureTextEntry placeholder={tr('najmanje 6 znakova', 'at least 6 characters')} />
+          <Field label={tr('Ponovite novu lozinku', 'Repeat the new password')} value={p2} onChangeText={setP2} secureTextEntry />
           <BtnRow>
-            <Btn title="Odustani" small variant="ghost" onPress={props.onClose} />
-            <Btn title="Spremi" small onPress={save} loading={busy} />
+            <Btn title={tr('Odustani', 'Cancel')} small variant="ghost" onPress={props.onClose} />
+            <Btn title={tr('Spremi', 'Save')} small onPress={save} loading={busy} />
           </BtnRow>
         </View>
       </KeyboardPad>
@@ -180,17 +184,17 @@ export function PrivacySection(props: { userId: string; role: 'worker' | 'employ
     setShareLoc(v);
     const patch = v ? { share_location: true } : { share_location: false, lat: null, lng: null };
     const { error } = await supabase.from('worker_profiles').update(patch).eq('user_id', props.userId);
-    if (error) return Alert.alert('Greška', errorText(error));
-    toast(v ? 'Lokacija uključena' : 'Lokacija isključena i spremljena lokacija obrisana');
+    if (error) return Alert.alert(tr('Greška', 'Error'), errorText(error));
+    toast(v ? tr('Lokacija uključena', 'Location on') : tr('Lokacija isključena i spremljena lokacija obrisana', 'Location off and the saved location deleted'));
     props.onLocationChanged?.();
     locationListeners.forEach((f) => f());
   }
 
   function withdrawHealth() {
-    Alert.alert('Povući privolu?', 'Sanitarna iskaznica bit će obrisana, a oznaka verifikacije će se ponovno izračunati.', [
-      { text: 'Odustani', style: 'cancel' },
+    Alert.alert(tr('Povući privolu?', 'Withdraw consent?'), tr('Sanitarna iskaznica bit će obrisana, a oznaka verifikacije će se ponovno izračunati.', 'The health card will be deleted and the verification badge recalculated.'), [
+      { text: tr('Odustani', 'Cancel'), style: 'cancel' },
       {
-        text: 'Povuci privolu', style: 'destructive', onPress: async () => {
+        text: tr('Povuci privolu', 'Withdraw consent'), style: 'destructive', onPress: async () => {
           const { data } = await supabase.from('certificates').select('id, file_path').eq('user_id', props.userId).ilike('type', '%sanitarn%');
           const rows = (data ?? []) as { id: string; file_path: string }[];
           if (rows.length) {
@@ -198,9 +202,9 @@ export function PrivacySection(props: { userId: string; role: 'worker' | 'employ
             await supabase.from('certificates').delete().in('id', rows.map((r) => r.id));
           }
           const { error } = await supabase.rpc('set_health_consent', { p_consent: false });
-          if (error) return Alert.alert('Greška', errorText(error));
+          if (error) return Alert.alert(tr('Greška', 'Error'), errorText(error));
           setHealthAt(null);
-          toast('Privola povučena, dokument obrisan');
+          toast(tr('Privola povučena, dokument obrisan', 'Consent withdrawn, document deleted'));
         },
       },
     ]);
@@ -210,7 +214,7 @@ export function PrivacySection(props: { userId: string; role: 'worker' | 'employ
     setBusy('export');
     const { data, error } = await supabase.rpc('export_my_data');
     setBusy(null);
-    if (error) return Alert.alert('Greška', errorText(error));
+    if (error) return Alert.alert(tr('Greška', 'Error'), errorText(error));
     const text = JSON.stringify(data, null, 2);
     if (Platform.OS === 'web') {
       // na PC-u podaci se preuzimaju kao datoteka
@@ -222,24 +226,24 @@ export function PrivacySection(props: { userId: string; role: 'worker' | 'employ
       setTimeout(() => URL.revokeObjectURL(url), 5000);
       return;
     }
-    await Share.share({ title: 'Moji podaci - NautiStaff Live', message: text });
+    await Share.share({ title: tr('Moji podaci - NautiStaff Live', 'My data - NautiStaff Live'), message: text });
   }
 
   function deleteAccount() {
     Alert.alert(
-      'Obrisati račun?',
+      tr('Obrisati račun?', 'Delete account?'),
       props.role === 'employer'
-        ? 'Trajno se brišu vaš račun, tvrtka, svi oglasi i prijave na njih.'
-        : 'Trajno se brišu vaš račun, profil, CV, licence, prijave i kalendar.',
+        ? tr('Trajno se brišu vaš račun, tvrtka, svi oglasi i prijave na njih.', 'Your account, company, all jobs and their applications are deleted permanently.')
+        : tr('Trajno se brišu vaš račun, profil, CV, licence, prijave i kalendar.', 'Your account, profile, CV, licences, applications and calendar are deleted permanently.'),
       [
-        { text: 'Odustani', style: 'cancel' },
+        { text: tr('Odustani', 'Cancel'), style: 'cancel' },
         {
-          text: 'Nastavi', style: 'destructive', onPress: () => Alert.alert(
-            'Jeste li sigurni?', 'Ovo se ne može poništiti.',
+          text: tr('Nastavi', 'Continue'), style: 'destructive', onPress: () => Alert.alert(
+            tr('Jeste li sigurni?', 'Are you sure?'), tr('Ovo se ne može poništiti.', 'This cannot be undone.'),
             [
-              { text: 'Ne', style: 'cancel' },
+              { text: tr('Ne', 'No'), style: 'cancel' },
               {
-                text: 'Da, obriši sve', style: 'destructive', onPress: async () => {
+                text: tr('Da, obriši sve', 'Yes, delete everything'), style: 'destructive', onPress: async () => {
                   setBusy('delete');
                   try {
                     await removeMyFiles(props.userId);
@@ -247,7 +251,7 @@ export function PrivacySection(props: { userId: string; role: 'worker' | 'employ
                     if (error) throw error;
                     await logout();
                   } catch (e) {
-                    Alert.alert('Račun nije obrisan', errorText(e));
+                    Alert.alert(tr('Račun nije obrisan', 'Account not deleted'), errorText(e));
                   } finally {
                     setBusy(null);
                   }
@@ -263,31 +267,31 @@ export function PrivacySection(props: { userId: string; role: 'worker' | 'employ
   return (
     <View>
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-        <Btn title="Uvjeti korištenja" icon="file-document-outline" small variant="ghost" onPress={() => setDoc('terms')} />
-        <Btn title="Politika privatnosti" icon="shield-lock-outline" small variant="ghost" onPress={() => setDoc('privacy')} />
+        <Btn title={tr('Uvjeti korištenja', 'Terms of use')} icon="file-document-outline" small variant="ghost" onPress={() => setDoc('terms')} />
+        <Btn title={tr('Politika privatnosti', 'Privacy policy')} icon="shield-lock-outline" small variant="ghost" onPress={() => setDoc('privacy')} />
       </View>
 
       {props.role === 'worker' ? (
         <>
-          <Toggle label="Koristi moju lokaciju za ponude u blizini" value={shareLoc} onChange={toggleLocation} />
+          <Toggle label={tr('Koristi moju lokaciju za ponude u blizini', 'Use my location for nearby offers')} value={shareLoc} onChange={toggleLocation} />
           <Text style={{ color: C.dim, fontSize: 11, marginTop: -4, marginBottom: 12 }}>
-            Pamtimo samo približnu zadnju lokaciju. Kad isključite, odmah je brišemo.
+            {tr('Pamtimo samo približnu zadnju lokaciju. Kad isključite, odmah je brišemo.', 'We only keep your approximate last location. When you turn it off, we delete it immediately.')}
           </Text>
           {/* zdravstvene dokumente više ne primamo; stara privola (ako postoji) može se povući */}
           {healthAt ? (
             <>
               <Text style={{ color: C.muted, fontSize: 12, marginBottom: 4 }}>
-                Ranije dana privola za zdravstvene podatke: {new Date(healthAt).toLocaleDateString('hr-HR')}
+                {tr('Ranije dana privola za zdravstvene podatke:', 'Earlier consent for health data:')} {new Date(healthAt).toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'hr-HR')}
               </Text>
-              <Btn title="Povuci privolu" small variant="ghost" onPress={withdrawHealth} style={{ alignSelf: 'flex-start', marginBottom: 12 }} />
+              <Btn title={tr('Povuci privolu', 'Withdraw consent')} small variant="ghost" onPress={withdrawHealth} style={{ alignSelf: 'flex-start', marginBottom: 12 }} />
             </>
           ) : null}
         </>
       ) : null}
 
-      <Btn title="Promijeni lozinku" icon="key-outline" variant="ghost" onPress={() => setPwOpen(true)} style={{ marginBottom: 8 }} />
-      <Btn title="Preuzmi moje podatke" icon="download-outline" variant="ghost" onPress={exportData} loading={busy === 'export'} style={{ marginBottom: 8 }} />
-      <Btn title="Obriši račun" icon="trash-can-outline" variant="danger" onPress={deleteAccount} loading={busy === 'delete'} />
+      <Btn title={tr('Promijeni lozinku', 'Change password')} icon="key-outline" variant="ghost" onPress={() => setPwOpen(true)} style={{ marginBottom: 8 }} />
+      <Btn title={tr('Preuzmi moje podatke', 'Download my data')} icon="download-outline" variant="ghost" onPress={exportData} loading={busy === 'export'} style={{ marginBottom: 8 }} />
+      <Btn title={tr('Obriši račun', 'Delete account')} icon="trash-can-outline" variant="danger" onPress={deleteAccount} loading={busy === 'delete'} />
 
       <ChangePasswordModal visible={pwOpen} onClose={() => setPwOpen(false)} />
       <LegalModal doc={doc} onClose={() => setDoc(null)} />

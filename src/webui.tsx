@@ -15,6 +15,7 @@ import { versionLabel } from './updates';
 import { FeedbackModal } from './feedback';
 import { COPYRIGHT } from './legal';
 import { photoListeners, photoUrl } from './avatar';
+import { getLang, LangToggle, tr } from './i18n';
 
 // web na računalu (široki prozor)
 export function useWideWeb(): boolean {
@@ -49,7 +50,7 @@ export function ProfileMenu() {
   const name = profile.full_name || session?.user?.email || '';
   const initials = (profile.full_name || session?.user?.email || '?')
     .split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
-  const roleLabel = profile.role === 'admin' ? 'Admin' : profile.role === 'employer' ? 'Poslodavac' : 'Posada';
+  const roleLabel = profile.role === 'admin' ? 'Admin' : profile.role === 'employer' ? tr('Poslodavac', 'Employer') : tr('Posada', 'Crew');
   const roleColor = profile.role === 'employer' ? C.amberLight : profile.role === 'admin' ? C.green : C.sky;
 
   const Avatar = (p: { size: number }) => (
@@ -68,7 +69,7 @@ export function ProfileMenu() {
 
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} style={{ flexDirection: 'row', alignItems: 'center' }} accessibilityLabel="Profil">
+      <Pressable onPress={() => setOpen(true)} style={{ flexDirection: 'row', alignItems: 'center' }} accessibilityLabel={tr('Profil', 'Profile')}>
         <Avatar size={34} />
         {Platform.OS === 'web' ? <Icon name="chevron-down" size={18} color={C.muted} style={{ marginLeft: 4 }} /> : null}
       </Pressable>
@@ -84,11 +85,19 @@ export function ProfileMenu() {
                 <Text style={{ color: roleColor, fontSize: 12, fontWeight: '700', marginTop: 3 }}>{roleLabel}</Text>
               </View>
             </View>
-            <Item icon="shield-account-outline" text="Privatnost i račun" onPress={() => { setOpen(false); setPrivacy(true); }} />
-            {profile.role !== 'admin' ? <Item icon="message-alert-outline" text="Pošalji dojam / prijavi grešku" onPress={() => { setOpen(false); setFeedback(true); }} /> : null}
-            <Item icon="logout" text="Odjava" onPress={() => { setOpen(false); logout(); }} />
+            {/* jezik: posada uvijek; poslodavac i admin samo ako su već na engleskom (da se mogu vratiti na HR) dok se ne prevedu njihovi ekrani */}
+            {profile.role === 'worker' || getLang() === 'en' ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.cardAlt }}>
+                <Icon name="web" size={18} color={C.muted} style={{ marginRight: 10 }} />
+                <Text style={{ color: C.text, fontSize: 14, flex: 1 }}>Jezik / Language</Text>
+                <LangToggle small />
+              </View>
+            ) : null}
+            <Item icon="shield-account-outline" text={tr('Privatnost i račun', 'Privacy and account')} onPress={() => { setOpen(false); setPrivacy(true); }} />
+            {profile.role !== 'admin' ? <Item icon="message-alert-outline" text={tr('Pošalji dojam / prijavi grešku', 'Send feedback / report a problem')} onPress={() => { setOpen(false); setFeedback(true); }} /> : null}
+            <Item icon="logout" text={tr('Odjava', 'Log out')} onPress={() => { setOpen(false); logout(); }} />
             <Text style={{ color: C.dim, fontSize: 11, paddingHorizontal: 16, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.cardAlt }}>
-              Verzija aplikacije: {versionLabel()}{'\n'}{COPYRIGHT}
+              {tr('Verzija aplikacije:', 'App version:')} {versionLabel()}{'\n'}{COPYRIGHT}
             </Text>
           </Pressable>
         </Pressable>
@@ -101,7 +110,7 @@ export function ProfileMenu() {
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderBottomWidth: 1, borderBottomColor: C.border }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Icon name="shield-account-outline" size={20} color={C.sky} style={{ marginRight: 8 }} />
-                <Text style={{ color: C.text, fontWeight: '700', fontSize: 16 }}>Privatnost i račun</Text>
+                <Text style={{ color: C.text, fontWeight: '700', fontSize: 16 }}>{tr('Privatnost i račun', 'Privacy and account')}</Text>
               </View>
               <Pressable onPress={() => setPrivacy(false)} hitSlop={10}><Icon name="close" size={22} color={C.muted} /></Pressable>
             </View>

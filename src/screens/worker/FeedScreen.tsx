@@ -8,14 +8,15 @@ import { LatLng } from '../../location';
 import { C } from '../../theme';
 import { CATEGORIES, errorText, parseTs, useNow } from '../../utils';
 import JobCard, { FeedJob } from '../JobCard';
+import { tr } from '../../i18n';
 import ReportModal, { ReportTarget } from '../../report';
 import { IconText } from '../../icons';
 
-const RADII = [
-  { value: 0, label: 'Cijeli Jadran' },
-  { value: 30, label: 'do 30 km' },
-  { value: 60, label: 'do 60 km' },
-  { value: 100, label: 'do 100 km' },
+const RADII = () => [
+  { value: 0, label: tr('Cijeli Jadran', 'Whole Adriatic') },
+  { value: 30, label: tr('do 30 km', 'up to 30 km') },
+  { value: 60, label: tr('do 60 km', 'up to 60 km') },
+  { value: 100, label: tr('do 100 km', 'up to 100 km') },
 ];
 
 export default function FeedScreen(props: {
@@ -40,7 +41,7 @@ export default function FeedScreen(props: {
     });
     setLoading(false);
     if (error) {
-      toast('Greška pri učitavanju: ' + error.message);
+      toast(tr('Greška pri učitavanju: ', 'Loading error: ') + error.message);
       return [];
     }
     const list = (data ?? []) as FeedJob[];
@@ -58,7 +59,7 @@ export default function FeedScreen(props: {
         const list = await load();
         // javimo samo za ponude koje su u mom krugu i ne preklapaju se s mojim zauzetim terminom
         const job = list.find((x) => x.id === id);
-        if (job && !job.conflict) toast(`Nova ponuda: ${job.title} (${job.location_name})`);
+        if (job && !job.conflict) toast(tr(`Nova ponuda: ${job.title} (${job.location_name})`, `New offer: ${job.title} (${job.location_name})`));
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'jobs' }, () => load())
       .subscribe();
@@ -73,8 +74,8 @@ export default function FeedScreen(props: {
     setApplying(job.id);
     const { error } = await supabase.rpc('apply_to_job', { p_job_id: job.id });
     setApplying(null);
-    if (error) Alert.alert('Prijava nije uspjela', errorText(error));
-    else toast(`Prijava poslana: ${job.title}`);
+    if (error) Alert.alert(tr('Prijava nije uspjela', 'Application failed'), errorText(error));
+    else toast(tr(`Prijava poslana: ${job.title}`, `Application sent: ${job.title}`));
     load();
   }
 
@@ -85,29 +86,30 @@ export default function FeedScreen(props: {
   return (
     <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }}>
       <Chips
-        options={[{ value: 'all', label: 'Sva zanimanja' }, ...CATEGORIES.map((c) => ({ value: c.id, label: c.name }))]}
+        options={[{ value: 'all', label: tr('Sva zanimanja', 'All jobs') }, ...CATEGORIES.map((c) => ({ value: c.id, label: c.name }))]}
         value={cat}
         onChange={setCat}
       />
       {loc ? (
-        <Chips options={RADII} value={radius} onChange={setRadius} />
+        <Chips options={RADII()} value={radius} onChange={setRadius} />
       ) : props.locAsked ? (
         <Pressable onPress={props.onRequestLocation} style={{ marginBottom: 10 }}>
           <IconText icon="map-marker-off-outline" iconColor={C.amberLight} color={C.amberLight} size={12}>
-            Lokacija nije uključena, pa ne možemo filtrirati po udaljenosti. Uključite je u Profil → Privatnost i račun, ili dodirnite za ponovni pokušaj.
+            {tr('Lokacija nije uključena, pa ne možemo filtrirati po udaljenosti. Uključite je u Profil → Privatnost i račun, ili dodirnite za ponovni pokušaj.',
+              'Location is off, so we cannot filter by distance. Turn it on under Profile → Privacy and account, or tap to try again.')}
           </IconText>
         </Pressable>
       ) : null}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-        <IconText icon="access-point" iconColor={C.red} color={C.text} size={15} bold>Live ponude</IconText>
-        <Text style={{ color: C.sky, fontSize: 12, fontWeight: '700' }}>{activeCount} aktivnih</Text>
+        <IconText icon="access-point" iconColor={C.red} color={C.text} size={15} bold>{tr('Live ponude', 'Live offers')}</IconText>
+        <Text style={{ color: C.sky, fontSize: 12, fontWeight: '700' }}>{activeCount} {tr('aktivnih', 'active')}</Text>
       </View>
-      {loading ? <Empty text="Učitavanje…" />
-        : visible.length === 0 ? <Empty text={radius > 0 ? `Nema ponuda u krugu ${radius} km. Probajte veći krug.` : 'Trenutno nema aktivnih ponuda. Nove stižu automatski.'} />
+      {loading ? <Empty text={tr('Učitavanje…', 'Loading…')} />
+        : visible.length === 0 ? <Empty text={radius > 0 ? tr(`Nema ponuda u krugu ${radius} km. Probajte veći krug.`, `No offers within ${radius} km. Try a larger radius.`) : tr('Trenutno nema aktivnih ponuda. Nove stižu automatski.', 'No active offers right now. New ones arrive automatically.')} />
         : visible.map((j) => (
             <JobCard
               key={j.id} job={j} now={now} applying={applying === j.id} onApply={() => apply(j)}
-              onReport={() => setReport({ jobId: j.id, label: `Oglas: ${j.title} (${j.company_name})` })}
+              onReport={() => setReport({ jobId: j.id, label: `${tr('Oglas', 'Job')}: ${j.title} (${j.company_name})` })}
             />
           ))}
       <ReportModal target={report} onClose={() => setReport(null)} />

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { supabase } from '../../supabase';
+import { tr } from '../../i18n';
 import { TabBar, useToast } from '../../components';
 import { getMyLocation, LatLng } from '../../location';
 import { locationListeners } from '../../privacy';
@@ -52,10 +53,10 @@ export default function WorkerApp(props: { userId: string }) {
         (payload) => {
           const status = (payload.new as { status?: string }).status;
           if (status === 'accepted') {
-            toast('Prihvaćeni ste! Kontakt poslodavca je pod „Prijave".');
+            toast(tr('Prihvaćeni ste! Kontakt poslodavca je pod „Prijave".', 'You have been accepted! The employer’s contact is under “Applications”.'));
             setNews((n) => n + 1);
           } else if (status === 'rejected') {
-            toast('Poslodavac je odabrao drugog kandidata.');
+            toast(tr('Poslodavac je odabrao drugog kandidata.', 'The employer chose another candidate.'));
           }
           setRefreshKey((k) => k + 1);
         })
@@ -73,10 +74,10 @@ export default function WorkerApp(props: { userId: string }) {
       </View>
       <TabBar
         tabs={[
-          { id: 'apps', label: 'Prijave', icon: 'compass-outline', badge: news },
-          { id: 'feed', label: 'Ponude', icon: 'lighthouse', center: 'sky' },
-          { id: 'licences', label: 'Dokumenti', icon: 'certificate-outline' },
-          { id: 'profile', label: 'Profil', icon: 'anchor' },
+          { id: 'apps', label: tr('Prijave', 'Applications'), icon: 'compass-outline', badge: news },
+          { id: 'feed', label: tr('Ponude', 'Offers'), icon: 'lighthouse', center: 'sky' },
+          { id: 'licences', label: tr('Dokumenti', 'Documents'), icon: 'certificate-outline' },
+          { id: 'profile', label: tr('Profil', 'Profile'), icon: 'anchor' },
         ]}
         active={tab}
         onChange={(t) => { setTab(t); if (t === 'apps') setNews(0); }}

@@ -15,6 +15,7 @@ import { Alert } from './alert';
 import { categoryName, errorText } from './utils';
 import ReportModal, { ReportTarget } from './report';
 import { KeyboardPad } from './keyboard';
+import { getLang, tr } from './i18n';
 
 export type Direction = 'worker_to_company' | 'company_to_worker';
 
@@ -24,10 +25,18 @@ export const TAGS: Record<Direction, string[]> = {
   worker_to_company: ['Isplata na vrijeme', 'Dobri uvjeti', 'Korektan odnos', 'Dobra organizacija', 'Uredan brod', 'Preporučujem'],
   company_to_worker: ['Točan', 'Pouzdan', 'Stručan', 'Timski igrač', 'Ljubazan s gostima', 'Preporučujem'],
 };
-const STAR_TEXT = ['', 'Loše', 'Slabo', 'Dobro', 'Vrlo dobro', 'Odlično'];
+const STAR_TEXT = () => tr('|Loše|Slabo|Dobro|Vrlo dobro|Odlično', '|Poor|Weak|Good|Very good|Excellent').split('|');
+// oznake se u bazu spremaju na hrvatskom; ovo je samo prikaz na engleskom
+const TAG_EN: Record<string, string> = {
+  'Isplata na vrijeme': 'Paid on time', 'Dobri uvjeti': 'Good conditions', 'Korektan odnos': 'Fair treatment',
+  'Dobra organizacija': 'Well organised', 'Uredan brod': 'Tidy boat', 'Preporučujem': 'Recommended',
+  'Točan': 'Punctual', 'Pouzdan': 'Reliable', 'Stručan': 'Skilled', 'Timski igrač': 'Team player', 'Ljubazan s gostima': 'Friendly with guests',
+};
+export const tagLabel = (t: string) => tr(t, TAG_EN[t] ?? t);
 
 // 1 ocjena, 2-4 ocjene, 5+ ocjena (21 ocjena, 22 ocjene…)
 export function ocjenaWord(n: number): string {
+  if (getLang() === 'en') return n === 1 ? 'rating' : 'ratings';
   const d = n % 10, h = n % 100;
   if (d === 1 && h !== 11) return 'ocjena';
   if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return 'ocjene';
@@ -36,7 +45,7 @@ export function ocjenaWord(n: number): string {
 
 const fmt1 = (n: number) => n.toFixed(1).replace('.', ',');
 const monthYear = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleDateString('hr-HR', { month: 'long', year: 'numeric' }) : '';
+  iso ? new Date(iso).toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'hr-HR', { month: 'long', year: 'numeric' }) : '';
 
 export function Stars(props: { value: number; size?: number }) {
   const size = props.size ?? 14;
@@ -61,7 +70,7 @@ export function RatingLine(props: { rating?: number | null; count?: number | nul
     </View>
   ) : (
     <View style={{ borderWidth: 1, borderColor: C.border, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 1, alignSelf: 'flex-start' }}>
-      <Text style={{ color: C.muted, fontSize: size - 1 }}>{props.company ? 'Novi poslodavac' : 'Nova posada'}</Text>
+      <Text style={{ color: C.muted, fontSize: size - 1 }}>{props.company ? tr('Novi poslodavac', 'New employer') : tr('Nova posada', 'New crew')}</Text>
     </View>
   );
   if (!props.onPress) return body;
@@ -103,14 +112,14 @@ export function RateModal(props: { item: PendingRating | null; onClose: () => vo
 
   async function send() {
     if (!it) return;
-    if (!stars) return Alert.alert('Ocjena', 'Odaberite broj zvjezdica.');
+    if (!stars) return Alert.alert(tr('Ocjena', 'Rating'), tr('Odaberite broj zvjezdica.', 'Choose the number of stars.'));
     setBusy(true);
     const { error } = await supabase.rpc('submit_rating', {
       p_application: it.application_id, p_stars: stars, p_tags: tags, p_comment: comment.trim(),
     });
     setBusy(false);
-    if (error) return Alert.alert('Ocjena nije poslana', errorText(error));
-    toast('Hvala! Ocjena je poslana.');
+    if (error) return Alert.alert(tr('Ocjena nije poslana', 'Rating not sent'), errorText(error));
+    toast(tr('Hvala! Ocjena je poslana.', 'Thank you! Your rating has been sent.'));
     props.onDone();
   }
 
@@ -123,7 +132,7 @@ export function RateModal(props: { item: PendingRating | null; onClose: () => vo
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <Avatar path={it.other_photo} name={it.other_name} size={48} logo={toCompany} />
               <View style={{ flex: 1 }}>
-                <Text style={{ color: C.text, fontWeight: '800', fontSize: 17 }}>Ocijenite suradnju</Text>
+                <Text style={{ color: C.text, fontWeight: '800', fontSize: 17 }}>{tr('Ocijenite suradnju', 'Rate the collaboration')}</Text>
                 <Text style={{ color: C.muted, fontSize: 13 }} numberOfLines={2}>
                   {it.other_name} · {categoryName(it.category)} · {it.job_title}
                 </Text>
@@ -137,22 +146,22 @@ export function RateModal(props: { item: PendingRating | null; onClose: () => vo
                 </Pressable>
               ))}
             </View>
-            <Text style={{ color: C.muted, textAlign: 'center', marginTop: 2 }}>{stars ? STAR_TEXT[stars] : 'Dodirnite zvjezdice'}</Text>
+            <Text style={{ color: C.muted, textAlign: 'center', marginTop: 2 }}>{stars ? STAR_TEXT()[stars] : tr('Dodirnite zvjezdice', 'Tap the stars')}</Text>
 
             <Text style={{ color: C.muted, fontSize: 13, marginTop: 14 }}>
-              {toCompany ? 'Što je bilo dobro?' : 'Kakav je bio/la?'} (neobavezno)
+              {toCompany ? tr('Što je bilo dobro?', 'What was good?') : tr('Kakav je bio/la?', 'How were they?')} {tr('(neobavezno)', '(optional)')}
             </Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
               {TAGS[it.direction].map((t) => (
-                <Tag key={t} text={t} on={tags.includes(t)}
+                <Tag key={t} text={tagLabel(t)} on={tags.includes(t)}
                   onPress={() => setTags((x) => (x.includes(t) ? x.filter((y) => y !== t) : [...x, t]))} />
               ))}
             </View>
 
-            <Text style={{ color: C.muted, fontSize: 13, marginTop: 14, marginBottom: 6 }}>Komentar (neobavezno)</Text>
+            <Text style={{ color: C.muted, fontSize: 13, marginTop: 14, marginBottom: 6 }}>{tr('Komentar (neobavezno)', 'Comment (optional)')}</Text>
             <TextInput
               value={comment} onChangeText={setComment} maxLength={300} multiline
-              placeholder={toCompany ? 'npr. Sve dogovoreno je ispoštovano.' : 'npr. Odličan s gostima, uvijek točan.'}
+              placeholder={toCompany ? tr('npr. Sve dogovoreno je ispoštovano.', 'e.g. Everything agreed was respected.') : tr('npr. Odličan s gostima, uvijek točan.', 'e.g. Great with guests, always on time.')}
               placeholderTextColor={C.dim}
               style={{ minHeight: 70, borderWidth: 1, borderColor: C.border, borderRadius: 10, padding: 10, color: C.text, backgroundColor: C.bg, textAlignVertical: 'top', fontSize: 15 }}
             />
@@ -161,12 +170,13 @@ export function RateModal(props: { item: PendingRating | null; onClose: () => vo
             <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
               <Icon name="eye-off-outline" size={14} color={C.dim} />
               <Text style={{ color: C.dim, fontSize: 12, flex: 1 }}>
-                Ocjena se prikazuje kad ocijenite oboje ili nakon 14 dana. Pišite o suradnji – bez uvreda i osobnih podataka. Poslanu ocjenu nije moguće mijenjati.
+                {tr('Ocjena se prikazuje kad ocijenite oboje ili nakon 14 dana. Pišite o suradnji – bez uvreda i osobnih podataka. Poslanu ocjenu nije moguće mijenjati.',
+                  'The rating is shown once you have both rated or after 14 days. Write about the collaboration – no insults or personal data. A sent rating cannot be changed.')}
               </Text>
             </View>
 
-            <Btn title="Pošalji ocjenu" onPress={send} loading={busy} style={{ marginTop: 14 }} />
-            <Btn title="Kasnije" variant="ghost" onPress={props.onClose} style={{ marginTop: 8 }} />
+            <Btn title={tr('Pošalji ocjenu', 'Send rating')} onPress={send} loading={busy} style={{ marginTop: 14 }} />
+            <Btn title={tr('Kasnije', 'Later')} variant="ghost" onPress={props.onClose} style={{ marginTop: 8 }} />
           </ScrollView>
         </View>
       </KeyboardPad>
@@ -198,17 +208,17 @@ export function PendingRatings(props: { refreshKey?: number }) {
               <Avatar path={it.other_photo} name={it.other_name} size={40} logo={toCompany} />
               <View style={{ flex: 1 }}>
                 <Text style={{ color: C.text, fontWeight: '800' }}>
-                  {toCompany ? `Kako je bilo kod ${it.other_name}?` : `Kako je bilo raditi s ${it.other_name}?`}
+                  {toCompany ? tr(`Kako je bilo kod ${it.other_name}?`, `How was it at ${it.other_name}?`) : tr(`Kako je bilo raditi s ${it.other_name}?`, `How was it working with ${it.other_name}?`)}
                 </Text>
                 <Text style={{ color: C.muted, fontSize: 13 }} numberOfLines={1}>
                   {categoryName(it.category)} · {it.job_title}
                 </Text>
                 <Text style={{ color: C.dim, fontSize: 11 }}>
-                  Ocijenite do {new Date(it.rate_until).toLocaleDateString('hr-HR')}
+                  {tr('Ocijenite do', 'Rate by')} {new Date(it.rate_until).toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'hr-HR')}
                 </Text>
               </View>
             </View>
-            <Btn title="Ocijeni" icon="star-outline" variant="gold" small onPress={() => setOpen(it)} style={{ marginTop: 10 }} />
+            <Btn title={tr('Ocijeni', 'Rate')} icon="star-outline" variant="gold" small onPress={() => setOpen(it)} style={{ marginTop: 10 }} />
           </Card>
         );
       })}
@@ -237,10 +247,10 @@ export function RatingsList(props: { userId: string; company?: boolean; emptyTex
     return () => { live = false; };
   }, [props.userId]);
 
-  if (rows === null) return <Text style={{ color: C.dim, marginVertical: 8 }}>Učitavanje ocjena…</Text>;
+  if (rows === null) return <Text style={{ color: C.dim, marginVertical: 8 }}>{tr('Učitavanje ocjena…', 'Loading ratings…')}</Text>;
   const mine = rows.filter((r) => r.direction === (props.company ? 'worker_to_company' : 'company_to_worker'));
   if (!mine.length) {
-    return <Text style={{ color: C.dim, marginVertical: 8 }}>{props.emptyText ?? 'Još nema ocjena.'}</Text>;
+    return <Text style={{ color: C.dim, marginVertical: 8 }}>{props.emptyText ?? tr('Još nema ocjena.', 'No ratings yet.')}</Text>;
   }
   const avg = mine.reduce((a, r) => a + r.stars, 0) / mine.length;
   const tagCount = new Map<string, number>();
@@ -255,12 +265,12 @@ export function RatingsList(props: { userId: string; company?: boolean; emptyTex
           : null}
         <Text style={{ color: C.muted }}>
           {mine.length} {ocjenaWord(mine.length)}
-          {mine.length < MIN_RATINGS ? ` · prosjek se prikazuje od ${MIN_RATINGS} ocjene` : ''}
+          {mine.length < MIN_RATINGS ? tr(` · prosjek se prikazuje od ${MIN_RATINGS} ocjene`, ` · the average is shown from ${MIN_RATINGS} ratings`) : ''}
         </Text>
       </View>
       {topTags.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 8 }}>
-          {topTags.map(([t, n]) => <Tag key={t} text={`${t} ×${n}`} />)}
+          {topTags.map(([t, n]) => <Tag key={t} text={`${tagLabel(t)} ×${n}`} />)}
         </View>
       ) : null}
 
@@ -278,13 +288,13 @@ export function RatingsList(props: { userId: string; company?: boolean; emptyTex
           </View>
           {r.comment ? <Text style={{ color: C.text, marginTop: 8 }}>„{r.comment}”</Text> : null}
           {r.tags?.length ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{r.tags.map((t) => <Tag key={t} text={t} />)}</View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{r.tags.map((t) => <Tag key={t} text={tagLabel(t)} />)}</View>
           ) : null}
           {props.canReport !== false ? (
-            <Pressable onPress={() => setReport({ ratingId: r.id, label: `ocjenu od ${r.rater_name}` })} hitSlop={6}
+            <Pressable onPress={() => setReport({ ratingId: r.id, label: tr(`ocjenu od ${r.rater_name}`, `rating from ${r.rater_name}`) })} hitSlop={6}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end', marginTop: 6 }}>
               <Icon name="flag-outline" size={13} color={C.dim} />
-              <Text style={{ color: C.dim, fontSize: 12 }}>Prijavi ocjenu</Text>
+              <Text style={{ color: C.dim, fontSize: 12 }}>{tr('Prijavi ocjenu', 'Report rating')}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -307,7 +317,7 @@ export function RatingsModal(props: { user: { id: string; name: string; photo?: 
             <Pressable onPress={props.onClose} hitSlop={10}><Icon name="close" size={22} color={C.muted} /></Pressable>
           </View>
           <ScrollView contentContainerStyle={{ padding: 14 }}>
-            {u ? <RatingsList userId={u.id} company={u.company} emptyText={u.company ? 'Ovaj poslodavac još nema ocjena.' : 'Još nema ocjena – nova posada.'} /> : null}
+            {u ? <RatingsList userId={u.id} company={u.company} emptyText={u.company ? tr('Ovaj poslodavac još nema ocjena.', 'This employer has no ratings yet.') : tr('Još nema ocjena – nova posada.', 'No ratings yet – new crew.')} /> : null}
           </ScrollView>
         </View>
       </View>

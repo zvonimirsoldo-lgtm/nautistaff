@@ -11,6 +11,7 @@ import { Avatar } from './avatar';
 import { RatingLine, RatingsList } from './ratings';
 import { HelmVerified, VerifiedBadge } from './components';
 import { CATEGORIES } from './utils';
+import { tr } from './i18n';
 
 export type WorkerBrief = {
   id: string;
@@ -29,11 +30,12 @@ export type WorkerBrief = {
 };
 
 const MONTHS = ['siječnja', 'veljače', 'ožujka', 'travnja', 'svibnja', 'lipnja', 'srpnja', 'kolovoza', 'rujna', 'listopada', 'studenog', 'prosinca'];
+const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 function since(iso?: string | null): string | null {
   if (!iso) return null;
   const d = new Date(iso);
   if (isNaN(d.getTime())) return null;
-  return `Na NautiStaffu od ${MONTHS[d.getMonth()]} ${d.getFullYear()}.`;
+  return tr(`Na NautiStaffu od ${MONTHS[d.getMonth()]} ${d.getFullYear()}.`, `On NautiStaff since ${MONTHS_EN[d.getMonth()]} ${d.getFullYear()}`);
 }
 
 // zajednički okvir prozora
@@ -42,7 +44,7 @@ function Sheet(props: { visible: boolean; onClose: () => void; children: React.R
     <Modal visible={props.visible} transparent animationType="fade" onRequestClose={props.onClose}>
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'center', padding: 14 }}>
         <View style={{ width: '100%', maxWidth: 560, maxHeight: '92%', alignSelf: 'center', backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.border }}>
-          <Pressable onPress={props.onClose} hitSlop={12} style={{ position: 'absolute', top: 12, right: 12, zIndex: 2 }} accessibilityLabel="Zatvori">
+          <Pressable onPress={props.onClose} hitSlop={12} style={{ position: 'absolute', top: 12, right: 12, zIndex: 2 }} accessibilityLabel={tr('Zatvori', 'Close')}>
             <Icon name="close" size={24} color={C.muted} />
           </Pressable>
           <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 22 }}>{props.children}</ScrollView>
@@ -71,8 +73,8 @@ export function WorkerProfileModal(props: { worker: WorkerBrief | null; onClose:
               {w.verified ? <VerifiedBadge small /> : null}
             </View>
             <Text style={{ color: C.muted, marginTop: 2, textAlign: 'center' }}>
-              {w.title || 'Profil nije ispunjen'}
-              {w.experience_years != null ? ` · ${w.experience_years} god. iskustva` : ''}
+              {w.title || tr('Profil nije ispunjen', 'Profile not filled in')}
+              {w.experience_years != null ? tr(` · ${w.experience_years} god. iskustva`, ` · ${w.experience_years} yrs experience`) : ''}
             </Text>
             <View style={{ marginTop: 6 }}>
               <RatingLine rating={w.rating} count={w.rating_count ?? 0} size={13} />
@@ -85,19 +87,19 @@ export function WorkerProfileModal(props: { worker: WorkerBrief | null; onClose:
             {w.vessels ? <IconText icon="sail-boat" size={13}>{w.vessels}</IconText> : null}
             {w.quit_count ? (
               <IconText icon="alert-outline" iconColor={C.amberLight} color={C.amberLight} size={13} bold>
-                Odustao od prihvaćenog posla: {w.quit_count}×
+                {tr('Odustao od prihvaćenog posla:', 'Withdrew from an accepted job:')} {w.quit_count}×
               </IconText>
             ) : null}
           </View>
           {w.bio ? (
             <>
-              <Heading text="O MENI" />
+              <Heading text={tr('O MENI', 'ABOUT ME')} />
               <Text style={{ color: C.text, lineHeight: 21 }}>{w.bio}</Text>
             </>
           ) : null}
 
-          <Heading text="OCJENE POSLODAVACA" />
-          <RatingsList userId={w.id} emptyText="Još nema ocjena – nova posada." />
+          <Heading text={tr('OCJENE POSLODAVACA', 'EMPLOYER RATINGS')} />
+          <RatingsList userId={w.id} emptyText={tr('Još nema ocjena – nova posada.', 'No ratings yet – new crew.')} />
         </>
       ) : null}
     </Sheet>
@@ -126,8 +128,8 @@ export function CompanyProfileModal(props: { companyId: string | null; onClose: 
 
   return (
     <Sheet visible={!!props.companyId} onClose={props.onClose}>
-      {err ? <Text style={{ color: C.dim, marginVertical: 20, textAlign: 'center' }}>Profil poslodavca trenutno nije dostupan.</Text>
-        : !c ? <Text style={{ color: C.dim, marginVertical: 20, textAlign: 'center' }}>Učitavanje…</Text>
+      {err ? <Text style={{ color: C.dim, marginVertical: 20, textAlign: 'center' }}>{tr('Profil poslodavca trenutno nije dostupan.', 'The employer profile is not available right now.')}</Text>
+        : !c ? <Text style={{ color: C.dim, marginVertical: 20, textAlign: 'center' }}>{tr('Učitavanje…', 'Loading…')}</Text>
         : (
           <>
             <View style={{ alignItems: 'center' }}>
@@ -137,8 +139,8 @@ export function CompanyProfileModal(props: { companyId: string | null; onClose: 
                 {c.verified
                   ? <HelmVerified size={13} />
                   : c.registry_ok
-                  ? <IconText icon="bank-outline" iconColor={C.green} color={C.green} size={13} bold>Provjereno u sudskom registru</IconText>
-                  : <Text style={{ color: C.dim, fontSize: 13 }}>Neverificiran poslodavac</Text>}
+                  ? <IconText icon="bank-outline" iconColor={C.green} color={C.green} size={13} bold>{tr('Provjereno u sudskom registru', 'Checked in the Court Register')}</IconText>
+                  : <Text style={{ color: C.dim, fontSize: 13 }}>{tr('Neverificiran poslodavac', 'Unverified employer')}</Text>}
               </View>
               <View style={{ marginTop: 6 }}>
                 <RatingLine company rating={c.rating} count={c.rating_count ?? 0} size={13} />
@@ -148,8 +150,8 @@ export function CompanyProfileModal(props: { companyId: string | null; onClose: 
               {c.base ? <IconText icon="map-marker-outline" size={13}>{c.base}</IconText> : null}
               {since(c.created_at) ? <IconText icon="calendar-month-outline" size={13}>{since(c.created_at)}</IconText> : null}
             </View>
-            <Heading text="OCJENE POSADE" />
-            <RatingsList userId={c.owner_id} company emptyText="Ovaj poslodavac još nema ocjena." />
+            <Heading text={tr('OCJENE POSADE', 'CREW RATINGS')} />
+            <RatingsList userId={c.owner_id} company emptyText={tr('Ovaj poslodavac još nema ocjena.', 'This employer has no ratings yet.')} />
           </>
         )}
     </Sheet>
@@ -163,7 +165,7 @@ export function CompanyLogoButton(props: { companyId?: string | null; logo?: str
   if (!props.companyId) return logo;
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} hitSlop={6} accessibilityLabel={`Profil poslodavca ${props.name ?? ''}`}>
+      <Pressable onPress={() => setOpen(true)} hitSlop={6} accessibilityLabel={`${tr('Profil poslodavca', 'Employer profile')} ${props.name ?? ''}`}>
         {logo}
       </Pressable>
       {open ? <CompanyProfileModal companyId={props.companyId} onClose={() => setOpen(false)} /> : null}

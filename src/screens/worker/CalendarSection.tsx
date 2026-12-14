@@ -5,11 +5,14 @@ import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
 import { Btn, useToast } from '../../components';
 import { C } from '../../theme';
+import { getLang, tr } from '../../i18n';
 import { errorText, formatRange, one, parseTs } from '../../utils';
 import { IconText } from '../../icons';
 
-const MONTHS = ['Siječanj', 'Veljača', 'Ožujak', 'Travanj', 'Svibanj', 'Lipanj', 'Srpanj', 'Kolovoz', 'Rujan', 'Listopad', 'Studeni', 'Prosinac'];
-const WEEKDAYS = ['Pon', 'Uto', 'Sri', 'Čet', 'Pet', 'Sub', 'Ned'];
+const MONTHS_HR = ['Siječanj', 'Veljača', 'Ožujak', 'Travanj', 'Svibanj', 'Lipanj', 'Srpanj', 'Kolovoz', 'Rujan', 'Listopad', 'Studeni', 'Prosinac'];
+const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const WEEKDAYS_HR = ['Pon', 'Uto', 'Sri', 'Čet', 'Pet', 'Sub', 'Ned'];
+const WEEKDAYS_EN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 type Booking = {
   id: string;
@@ -86,10 +89,10 @@ export default function CalendarSection(props: { userId: string; refreshKey?: nu
       ? await supabase.from('worker_unavailability').delete().eq('user_id', props.userId).eq('day', key)
       : await supabase.from('worker_unavailability').insert({ user_id: props.userId, day: key });
     if (res.error) {
-      Alert.alert('Greška', errorText(res.error));
+      Alert.alert(tr('Greška', 'Error'), errorText(res.error));
       load();
     } else {
-      toast(isBlocked ? 'Dan je ponovno slobodan' : 'Dan označen kao nedostupan. Za njega nećete dobivati ponude.');
+      toast(isBlocked ? tr('Dan je ponovno slobodan', 'The day is free again') : tr('Dan označen kao nedostupan. Za njega nećete dobivati ponude.', 'Day marked as unavailable. You will not get offers for it.'));
     }
   }
 
@@ -121,12 +124,12 @@ export default function CalendarSection(props: { userId: string; refreshKey?: nu
       {/* zaglavlje s mjesecom */}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
         <Btn title="" icon="chevron-left" small variant="ghost" onPress={() => changeMonth(-1)} />
-        <Text style={{ color: C.text, fontWeight: '900', fontSize: 15 }}>{MONTHS[month]} {year}.</Text>
+        <Text style={{ color: C.text, fontWeight: '900', fontSize: 15 }}>{(getLang() === 'en' ? MONTHS_EN : MONTHS_HR)[month]} {year}{getLang() === 'en' ? '' : '.'}</Text>
         <Btn title="" icon="chevron-right" small variant="ghost" onPress={() => changeMonth(1)} />
       </View>
 
       <View style={{ flexDirection: 'row' }}>
-        {WEEKDAYS.map((w) => (
+        {(getLang() === 'en' ? WEEKDAYS_EN : WEEKDAYS_HR).map((w) => (
           <Text key={w} style={{ width: `${100 / 7}%`, textAlign: 'center', color: C.dim, fontSize: 11, fontWeight: '700', marginBottom: 4 }}>{w}</Text>
         ))}
       </View>
@@ -173,13 +176,14 @@ export default function CalendarSection(props: { userId: string; refreshKey?: nu
 
       {/* legenda */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>
-        <Legend color="rgba(248,113,113,0.85)" text="Zauzeto (prihvaćen posao)" />
-        <Legend color="transparent" border={C.sky} text="Prijava na čekanju" />
-        <Legend color="#334155" text="Nedostupan (moj odabir)" />
-        <Legend color="transparent" border={C.amber} text="Danas" />
+        <Legend color="rgba(248,113,113,0.85)" text={tr('Zauzeto (prihvaćen posao)', 'Busy (accepted job)')} />
+        <Legend color="transparent" border={C.sky} text={tr('Prijava na čekanju', 'Pending application')} />
+        <Legend color="#334155" text={tr('Nedostupan (moj odabir)', 'Unavailable (my choice)')} />
+        <Legend color="transparent" border={C.amber} text={tr('Danas', 'Today')} />
       </View>
       <Text style={{ color: C.dim, fontSize: 11, marginTop: 4 }}>
-        Dodirnite slobodan dan da ga označite kao nedostupan (ili ponovno slobodan). Za zauzete dane ne primate ponude i prijava nije moguća.
+        {tr('Dodirnite slobodan dan da ga označite kao nedostupan (ili ponovno slobodan). Za zauzete dane ne primate ponude i prijava nije moguća.',
+          'Tap a free day to mark it as unavailable (or free again). On busy days you get no offers and cannot apply.')}
       </Text>
 
       {selectedJobs.length > 0 ? (
@@ -191,16 +195,16 @@ export default function CalendarSection(props: { userId: string; refreshKey?: nu
                 {b.title}
               </IconText>
               <Text style={{ color: C.muted, fontSize: 12 }}>
-                {b.company} · {formatRange(b.startIso, b.endIso)}{b.status === 'pending' ? ' · čeka odgovor' : ''}
+                {b.company} · {formatRange(b.startIso, b.endIso)}{b.status === 'pending' ? tr(' · čeka odgovor', ' · awaiting reply') : ''}
               </Text>
             </View>
           ))}
         </View>
       ) : null}
 
-      <Text style={{ color: C.text, fontWeight: '800', marginTop: 14, marginBottom: 6 }}>Nadolazeći poslovi</Text>
+      <Text style={{ color: C.text, fontWeight: '800', marginTop: 14, marginBottom: 6 }}>{tr('Nadolazeći poslovi', 'Upcoming jobs')}</Text>
       {upcoming.length === 0
-        ? <Text style={{ color: C.dim, fontSize: 12 }}>Nemate rezerviranih poslova.</Text>
+        ? <Text style={{ color: C.dim, fontSize: 12 }}>{tr('Nemate rezerviranih poslova.', 'You have no booked jobs.')}</Text>
         : upcoming.map((b) => (
             <View key={b.id} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.red, marginRight: 8 }} />

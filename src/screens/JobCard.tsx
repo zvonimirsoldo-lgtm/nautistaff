@@ -6,7 +6,8 @@ import { Badge, Btn, Card, CondRow, HelmVerified } from '../components';
 import { jobVesselText, jobVesselType, vesselTypeLabel } from '../vessel';
 import { Icon, IconName, IconText } from '../icons';
 import { C } from '../theme';
-import { formatCountdown, formatPay, formatRange, jobPeriodText, parseTs } from '../utils';
+import { getLang, tr } from '../i18n';
+import { daysLabel, formatCountdown, formatPay, formatRange, jobPeriodText, parseTs } from '../utils';
 import { CompanyLogoButton } from '../profileView';
 import { MIN_RATINGS, RatingLine } from '../ratings';
 
@@ -73,14 +74,14 @@ export default function JobCard(props: {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', rowGap: 6 }}>
         <View style={{ marginRight: 8 }}>
           {isFilled
-            ? <Badge text="Popunjeno" icon="anchor" color={C.sky} />
+            ? <Badge text={tr('Popunjeno', 'Filled')} icon="anchor" color={C.sky} />
             : j.is_vip
-            ? <Badge text="VIP partner" icon="crown-outline" color={C.bg} bg={C.amber} />
-            : j.is_live ? <Badge text="LIVE · HITNO" icon="lightning-bolt" color={C.red} /> : <Badge text="Oglas" color={C.muted} />}
+            ? <Badge text={tr('VIP partner', 'VIP partner')} icon="crown-outline" color={C.bg} bg={C.amber} />
+            : j.is_live ? <Badge text={tr('LIVE · HITNO', 'LIVE · URGENT')} icon="lightning-bolt" color={C.red} /> : <Badge text={tr('Oglas', 'Job')} color={C.muted} />}
         </View>
         <View style={{ alignItems: 'flex-end', flexGrow: 1 }}>
           <Text style={{ color: C.green, fontWeight: '800', fontSize: 18, textAlign: 'right' }}>{formatPay(j.pay_amount, j.pay_unit)}</Text>
-          {j.tips ? <Text style={{ color: C.dim, fontSize: 11 }}>+ napojnice</Text> : null}
+          {j.tips ? <Text style={{ color: C.dim, fontSize: 11 }}>{tr('+ napojnice', '+ tips')}</Text> : null}
         </View>
       </View>
 
@@ -89,13 +90,13 @@ export default function JobCard(props: {
       {/* 4. preklapanje termina: suptilno narančasto upozorenje umjesto crvene barijere */}
       {busy ? (
         <View style={{ marginTop: 10, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10, backgroundColor: 'rgba(251,146,60,0.08)', borderLeftWidth: 3, borderLeftColor: C.orange }}>
-          <IconText icon="alert-outline" iconColor={C.orange} color={C.orange} size={12} bold>Preklapa se s: {j.conflict}</IconText>
+          <IconText icon="alert-outline" iconColor={C.orange} color={C.orange} size={12} bold>{tr('Preklapa se s:', 'Overlaps with:')} {j.conflict}</IconText>
         </View>
       ) : null}
 
       {isFilled ? (
         <Text style={{ color: C.sky, fontSize: 12, marginTop: 10 }}>
-          Posada je pronađena{j.closed_at ? ` prije ${agoText(props.now - parseTs(j.closed_at))}` : ''}. Prijave su zatvorene.
+          {tr('Posada je pronađena', 'Crew found')}{j.closed_at ? tr(` prije ${agoText(props.now - parseTs(j.closed_at))}`, ` ${agoText(props.now - parseTs(j.closed_at))} ago`) : ''}. {tr('Prijave su zatvorene.', 'Applications are closed.')}
         </Text>
       ) : null}
 
@@ -107,30 +108,30 @@ export default function JobCard(props: {
             iconColor={urgent ? C.red : soon ? C.amberLight : C.muted}
             color={urgent ? C.red : soon ? C.amberLight : C.muted} bold={urgent || soon}
           >
-            Istječe za {shortCountdown(left)}
+            {tr('Istječe za', 'Expires in')} {shortCountdown(left)}
           </IconText>
         ) : <View />}
         {props.preview ? (
             <Text style={{ color: j.job_status === 'active' ? C.green : C.dim, fontWeight: '700' }}>
-              {j.job_status === 'active' ? 'Aktivan' : j.job_status === 'filled' ? 'Popunjen' : 'Zatvoren'}
+              {j.job_status === 'active' ? tr('Aktivan', 'Active') : j.job_status === 'filled' ? tr('Popunjen', 'Filled') : tr('Zatvoren', 'Closed')}
             </Text>
           )
-          : st === 'pending' ? <IconText icon="send-check-outline" color={C.sky} bold>Prijava poslana</IconText>
-          : st === 'accepted' ? <IconText icon="check-circle-outline" iconColor={C.green} color={C.green} bold>Prihvaćeni ste!</IconText>
-          : st === 'rejected' ? <Text style={{ color: C.dim, fontWeight: '600' }}>Nije odabrano</Text>
-          : st === 'quit' ? <Text style={{ color: C.dim, fontWeight: '600' }}>Odustali ste</Text>
-          : isFilled ? <Text style={{ color: C.dim, fontWeight: '600' }}>Popunjeno</Text>
+          : st === 'pending' ? <IconText icon="send-check-outline" color={C.sky} bold>{tr('Prijava poslana', 'Application sent')}</IconText>
+          : st === 'accepted' ? <IconText icon="check-circle-outline" iconColor={C.green} color={C.green} bold>{tr('Prihvaćeni ste!', 'You are accepted!')}</IconText>
+          : st === 'rejected' ? <Text style={{ color: C.dim, fontWeight: '600' }}>{tr('Nije odabrano', 'Not selected')}</Text>
+          : st === 'quit' ? <Text style={{ color: C.dim, fontWeight: '600' }}>{tr('Odustali ste', 'You withdrew')}</Text>
+          : isFilled ? <Text style={{ color: C.dim, fontWeight: '600' }}>{tr('Popunjeno', 'Filled')}</Text>
           : busy ? (
             <Btn
-              title="Zauzeto" icon="lock-outline" small variant="ghost"
-              onPress={() => Alert.alert('Termin je zauzet', `Ovaj posao se vremenski preklapa s ${j.conflict}. Prijava nije moguća.`)}
+              title={tr('Zauzeto', 'Busy')} icon="lock-outline" small variant="ghost"
+              onPress={() => Alert.alert(tr('Termin je zauzet', 'Dates are taken'), tr(`Ovaj posao se vremenski preklapa s ${j.conflict}. Prijava nije moguća.`, `This job overlaps with ${j.conflict}. You cannot apply.`))}
             />
           )
-          : <Btn title="Prijavi se →" small variant={j.is_vip ? 'gold' : 'primary'} loading={props.applying} onPress={props.onApply} />}
+          : <Btn title={tr('Prijavi se →', 'Apply →')} small variant={j.is_vip ? 'gold' : 'primary'} loading={props.applying} onPress={props.onApply} />}
       </View>
       {props.onReport ? (
         <Pressable onPress={props.onReport} hitSlop={8} style={{ marginTop: 8, alignSelf: 'flex-end' }}>
-          <IconText icon="flag-outline" iconColor={C.dim} color={C.dim} size={11}>Prijavi oglas</IconText>
+          <IconText icon="flag-outline" iconColor={C.dim} color={C.dim} size={11}>{tr('Prijavi oglas', 'Report job')}</IconText>
         </Pressable>
       ) : null}
     </Card>
@@ -146,7 +147,7 @@ export type JobInfoData = Pick<FeedJob, 'company_name' | 'company_verified' | 'c
 export function JobInfo(props: { job: JobInfoData; hideSpots?: boolean }) {
   const j = props.job;
   const spotsLeft = j.spots - j.filled;
-  const spotsText = spotsLeft <= 0 || j.job_status === 'filled' ? `Popunjeno ${j.filled}/${j.spots}` : `${spotsLeft} ${spotsLeft === 1 ? 'mjesto' : 'mjesta'}`;
+  const spotsText = spotsLeft <= 0 || j.job_status === 'filled' ? `${tr('Popunjeno', 'Filled')} ${j.filled}/${j.spots}` : `${spotsLeft} ${spotsLeft === 1 ? tr('mjesto', 'spot') : tr('mjesta', 'spots')}`;
   const reqText = [props.hideSpots ? '' : spotsText, j.licence || ''].filter(Boolean).join('  ·  ');
   return (
     <>
@@ -160,8 +161,8 @@ export function JobInfo(props: { job: JobInfoData; hideSpots?: boolean }) {
           {j.company_verified
             ? <HelmVerified size={12} />
             : j.company_registry
-            ? <IconText icon="bank-outline" iconColor={C.green} color={C.green} size={12} bold>Sudski registar</IconText>
-            : <Text style={{ color: C.dim, fontSize: 12 }}>neverificiran</Text>}
+            ? <IconText icon="bank-outline" iconColor={C.green} color={C.green} size={12} bold>{tr('Sudski registar', 'Court Register')}</IconText>
+            : <Text style={{ color: C.dim, fontSize: 12 }}>{tr('neverificiran', 'unverified')}</Text>}
         </View>
         {(j.company_rating_count ?? 0) >= MIN_RATINGS ? (
           <View style={{ marginTop: 2 }}><RatingLine company rating={j.company_rating} count={j.company_rating_count} size={12} /></View>
@@ -173,8 +174,8 @@ export function JobInfo(props: { job: JobInfoData; hideSpots?: boolean }) {
     <View style={{ marginTop: 10, gap: 4 }}>
       {jobVesselText(j) ? <Meta icon={vesselTypeLabel(jobVesselType(j.vessel_type, j.vessel))?.icon ?? 'boat:sailboat'} text={jobVesselText(j)} /> : null}
       <Meta icon="map-marker-outline" text={`${j.location_name}${j.distance_km != null ? `  ·  ${Math.round(j.distance_km)} km` : ''}`} />
-      {j.contract ? <Meta icon="office-building-marker-outline" text="Rad u bazi" /> : null}
-      <Meta icon="calendar-month-outline" text={j.contract ? jobPeriodText(j) : `${formatRange(j.start_at, j.end_at)}${j.duration ? `  ·  ${j.duration}` : ''}`} />
+      {j.contract ? <Meta icon="office-building-marker-outline" text={tr('Rad u bazi', 'Base job')} /> : null}
+      <Meta icon="calendar-month-outline" text={j.contract ? jobPeriodText(j) : `${formatRange(j.start_at, j.end_at)}${j.duration ? `  ·  ${durationText(j.duration)}` : ''}`} />
       {reqText ? <Meta icon={props.hideSpots ? 'card-account-details-outline' : 'account-group-outline'} text={reqText} /> : null}
     </View>
 
@@ -184,6 +185,16 @@ export function JobInfo(props: { job: JobInfoData; hideSpots?: boolean }) {
     {j.notes ? <Text style={{ color: C.muted, fontSize: 13, marginTop: 10, lineHeight: 19 }}>{j.notes}</Text> : null}
     </>
   );
+}
+
+// trajanje je spremljeno kao hrvatski tekst ("7 dana") -> na engleskom "7 days"
+function durationText(d: string): string {
+  const t = d.trim();
+  const m = /^(\d+)\s*dan/.exec(t);
+  if (m) return daysLabel(Number(m[1]));
+  const mo = /^(\d+)\s*mj\.?$/.exec(t);
+  if (mo) return tr(t, `${mo[1]} mo.`);
+  return t === 'neodređeno' ? tr(t, 'permanent') : t;
 }
 
 function Meta(props: { icon: IconName; text: string }) {
@@ -204,5 +215,6 @@ function agoText(ms: number): string {
   const min = Math.max(1, Math.round(ms / 60000));
   if (min < 60) return `${min} min`;
   const h = Math.floor(min / 60);
+  if (getLang() === 'en') return h === 1 ? '1 hour' : `${h} hours`;
   return h === 1 ? '1 sat' : h < 5 ? `${h} sata` : `${h} sati`;
 }
