@@ -18,6 +18,7 @@ import { TermsGate } from './src/privacy';
 import { TERMS_VERSION } from './src/legal';
 import { C } from './src/theme';
 import AuthScreen from './src/screens/AuthScreen';
+import { loadLang } from './src/i18n';
 import WorkerApp from './src/screens/worker/WorkerApp';
 import EmployerApp from './src/screens/employer/EmployerApp';
 import AdminApp from './src/screens/admin/AdminApp';
@@ -31,7 +32,7 @@ export default function App() {
   const [fontsDone, setFontsDone] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setFontsDone(true), 2500);
-    loadFonts().finally(() => { clearTimeout(t); setFontsDone(true); });
+    Promise.all([loadFonts(), loadLang()]).finally(() => { clearTimeout(t); setFontsDone(true); });
     return () => clearTimeout(t);
   }, []);
   if (!fontsDone) {

@@ -437,3 +437,25 @@ Napomena: certificates već ima expires_on; withdraw_application radi samo za pe
 - WorkerProfileScreen: dodir na fotografiju -> WorkerProfileModal (podaci iz obrasca, kategorije, ocjene); gumb "Spremi profil" -> "Spremi podatke".
 - EmployerApp (Tvrtka): dodir na logo -> CompanyProfileModal (kako ga vidi posada).
 - Ikona za strane jezike: 'translate' -> 'web' (globus) u profileView i MyJobsScreen.
+
+## SKALIRANJE – PLAN (dogovor 14.12.2026, NE raditi dok korisnik ne kaže)
+Supabase je na FREE planu: 500 MB baza, 1 GB datoteke, 5 GB promet/mj., pauza nakon 7 dana neaktivnosti.
+Brzina nije problem (svaki korisnik učitava samo svoje + aktivne oglase). Prvo se puni prostor za DATOTEKE
+(procjena 3–6 MB po korisniku s CV-om/certifikatima -> 1 GB oko 200–300 korisnika s dokumentima), zatim promet.
+Koraci kad dođe vrijeme (postupno, kako raste broj korisnika):
+1. Pratiti Supabase -> Organization -> Usage (jednom tjedno).
+2. SQL: bucketi cv i certificates limit 50 MB -> 5 MB (+ dozvoljeni tipovi PDF/JPG/PNG).
+3. Sljedeći BUILD: smanjivanje fotografija prije uploada (~200 KB), kamera + izrezivanje (expo-image-manipulator / image-picker).
+4. Prijelaz na Pro ($25/mj.: 8 GB baza, 100 GB datoteke, 250 GB promet, bez pauziranja) prije nego se dosegne 1 GB datoteka.
+5. Admin "Korisnici": učitavanje po stranicama kad korisnika bude puno (sada učitava sve odjednom).
+
+## v2.37 – FAZA A: POČETNI EKRAN + HR/EN (14.12.2026, poslano, čeka test)
+Plan jezika (dogovor 14.12.): A) početni ekran + temelj prijevoda + prijava/registracija/lozinka; B) posada; C) poslodavac (+admin po želji);
+D) obavijesti i poruke iz baze na jeziku korisnika (SQL, jezik u profiles), engleski Uvjeti/Politika (Lea odobrava);
+E) gumb "Prevedi" za korisničke upise (DeepL API Free 500k znakova/mj., edge funkcija + tablica s pamćenjem prijevoda, ključ samo u Supabase secrets, navesti u Politici privatnosti).
+Prekidač u izborniku gore desno ("Jezik / Language") dodaje se tek kad je posada prevedena (nakon B).
+- NOVO src/i18n.tsx: tr('hr','en'), useLang(), setLang(), loadLang() (AsyncStorage 'nautistaff.lang'), LangToggle. Zadani jezik UVIJEK hr (i kad je mobitel na engleskom).
+- App.tsx: loadLang() uz loadFonts() prije prvog prikaza.
+- AuthScreen: početni ekran (veliki logo, opis, Prijava / Registracija, HR|EN gore desno) -> obrazac s "Natrag", HR|EN, poveznica Prijava<->Registracija. Svi tekstovi i poruke HR/EN.
+- ResetPasswordScreen: HR/EN + prekidač.
+- Pravilo za prijevod: tr('Hrvatski', 'English') izravno u kodu; komponenta koja prikazuje tekst poziva useLang().
