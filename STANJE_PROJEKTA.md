@@ -478,6 +478,26 @@ Prekidač u izborniku gore desno ("Jezik / Language") dodaje se tek kad je posad
 - Izbornik gore desno: prekidač jezika za posadu i poslodavca; admin samo ako je već na EN. ADMIN EKRANI OSTAJU NA HRVATSKOM (odluka 14.12.).
 - Sljedeće: FAZA D (obavijesti i poruke iz baze na jeziku korisnika – SQL: profiles.lang; engleski Uvjeti/Politika nakon Leine potvrde), FAZA E (gumb Prevedi).
 
-## v2.40 – OZNAKA "GLAVNI KONTAKT" NA ENGLESKOM (14.12.2026, poslano)
+## v2.40 – OZNAKA "GLAVNI KONTAKT" NA ENGLESKOM (14.12.2026, objavljeno)
 - contact.tsx: export contactLabel(); koristi se i u PostJob (odabir kontakta za oglas) i Tvrtka (prikaz kontakata). Polje za uređivanje oznake ostaje kako je upisano (korisnikov tekst).
 - NAPOMENA ZA PROVJERU: tsc filter u /tmp/tc9 NE SMIJE skrivati TS2304 (Cannot find name) – tako se hvata zaboravljeni import (npr. tr, contactLabel). Jedina očekivana TS2304 je __DEV__ u sentry.native.ts.
+
+## DOGOVOR 14.12. navečer
+- Testeri nekoliko dana testiraju HR/EN, zatim šalju popis boljih prijevoda / grešaka. Faza D (obavijesti iz baze + engleski pravni tekstovi uz Leinu potvrdu) i E (Prevedi) tek nakon toga, na poziv.
+
+## PODSJETNIK – NAKON TESTIRANJA JEZIKA (korisnik izričito tražio 14.12.): REDOSLIJED
+1. Popis boljih prijevoda / grešaka od testera -> ispraviti.
+2. Engleski opis za Google Play (Store listing -> Add translation -> English): pripremiti kratki i dugi opis.
+3. NAPOMENUTI FAZU D:
+   a) Obavijesti i poruke iz baze na jeziku korisnika (SQL: jezik u profiles, aplikacija ga sprema pri promjeni; send_push / ratings_daily / poruke grešaka HR+EN). Radi Claude.
+   b) Engleski Uvjeti korištenja i Politika privatnosti (aplikacija + nautistaff.com stranice). Prijevod priprema Claude, LEA MORA PROČITATI I ODOBRITI prije objave. U istom krugu Lea odobrava i kratke EN napomene (notices.ts, components.tsx – Verificiran).
+4. Faza E (gumb "Prevedi", DeepL) – na poziv.
+
+## v2.41 – JEZICI S RAZINOM ZNANJA (19.12.2026, poslano, čeka test)
+- SQL 16_nadogradnja_jezici.sql (dodano i u 00): worker_profiles.lang_levels jsonb [{c,l}], jobs.lang_req jsonb [{c,l,req}], provjera lang_list_valid(), live_feed vraća lang_req. REDOSLIJED: SQL PRIJE eas update (MyJobs select traži lang_req/lang_levels).
+- Razine: 1 = A1–A2 (●○○), 2 = B1–B2 (●●○), 3 = C1–C2 (●●●), 4 = izvorni (ikona star). Korisnik odabrao varijantu D (točkice). SVE VEKTORSKI – bez emojija i tekstualnih znakova (korisnik izričito traži).
+- NOVO src/languages.tsx: LANGS (31 jezik, hr/en naziv), QUICK_LANGS (hr,en,de,it,fr,cs,pl), LevelDots, LangCode, LangChips, LangLevelsEditor (posada), LangReqEditor (poslodavac, Obavezno/Poželjno), JobLangBox (oglas, usporedba s mojim jezicima), CandidateLangMatch (kandidat), useMyLangs, levelsToText.
+- Posada: Profil → Osobni podaci → "Jezici koje govorim"; stari tekst prikazan kao "Ranije upisano" dok ne odabere; pri spremanju languages = levelsToText (hrvatski tekst za stare verzije i admina).
+- Poslodavac: Objava → "Traženi jezici" (iznad licenci; placeholder licenci više ne spominje jezik); ponovna objava prenosi lang_req.
+- Oglas (Ponude i Moje prijave): okvir JEZICI s kvačicom/uskličnikom; prijava NIJE blokirana.
+- Kandidati (na čekanju): "Ispunjava obavezne jezike" / "Nedostaje: …"; oznake EN ●●○ umjesto teksta; kratki profil posade isto.

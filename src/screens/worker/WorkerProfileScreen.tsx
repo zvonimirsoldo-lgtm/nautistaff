@@ -9,6 +9,7 @@ import { useAuth } from '../../auth';
 import { openStored, pickFile, uploadFile } from '../../files';
 import { C } from '../../theme';
 import { tr } from '../../i18n';
+import { asLevels, LangLevel, LangLevelsEditor, levelsToText } from '../../languages';
 import { CATEGORIES, errorText } from '../../utils';
 import { IconText } from '../../icons';
 import InviteButton from '../../invite';
@@ -26,6 +27,8 @@ export default function WorkerProfileScreen(props: { userId: string; refreshKey?
   const [verified, setVerified] = useState(false);
   const [rating, setRating] = useState<number | null>(null);
   const [ratingCount, setRatingCount] = useState(0);
+  const [langs, setLangs] = useState<LangLevel[]>([]);
+  const [hasLangCol, setHasLangCol] = useState(false);
   const [preview, setPreview] = useState(false);   // "kako me vide drugi"
   const [photo, setPhoto] = useState<string | null>(null);
   const [cvPath, setCvPath] = useState<string | null>(null);
@@ -49,6 +52,8 @@ export default function WorkerProfileScreen(props: { userId: string; refreshKey?
         phone: pc?.phone ?? '',
       });
       setCategories(wp?.categories ?? []);
+      setLangs(asLevels(wp?.lang_levels));
+      setHasLangCol(!!wp && 'lang_levels' in wp);   // prije SQL nadogradnje 16 stupca nema
       setAvailable(wp?.available ?? true);
       setVerified(!!wp?.verified);
       setRating(wp?.rating ?? null);
@@ -68,7 +73,10 @@ export default function WorkerProfileScreen(props: { userId: string; refreshKey?
       const p1 = await supabase.from('profiles').update({ full_name: form.full_name.trim() }).eq('id', props.userId);
       if (p1.error) throw p1.error;
       const p2 = await supabase.from('worker_profiles').update({
-        title: form.title.trim(), experience_years: years, languages: form.languages.trim(),
+        title: form.title.trim(), experience_years: years,
+        // odabrani jezici; stari tekst ostaje dok korisnik ne odabere jezike s popisa
+        ...(hasLangCol ? { lang_levels: langs } : {}),
+        languages: hasLangCol && langs.length ? levelsToText(langs) : form.languages.trim(),
         vessels: form.vessels.trim(), bio: form.bio.trim(), categories, available,
       }).eq('user_id', props.userId);
       if (p2.error) throw p2.error;
@@ -127,7 +135,7 @@ export default function WorkerProfileScreen(props: { userId: string; refreshKey?
       {/* dodir na fotografiju: profil kako ga vidi poslodavac */}
       <WorkerProfileModal onClose={() => setPreview(false)} worker={preview ? {
         id: props.userId, name: form.full_name || tr('Moj profil', 'My profile'), photo, title: form.title, verified,
-        experience_years: form.years ? Number(form.years) : null, languages: form.languages, vessels: form.vessels,
+        experience_years: form.years ? Number(form.years) : null, languages: langs.length ? '' : form.languages, lang_levels: langs, vessels: form.vessels,
         bio: form.bio, categories, rating, rating_count: ratingCount,
       } : null} />
 
@@ -155,7 +163,9 @@ export default function WorkerProfileScreen(props: { userId: string; refreshKey?
         <Field label={tr('Ime i prezime', 'Full name')} value={form.full_name} onChangeText={set('full_name')} />
         <Field label={tr('Zanimanje / titula', 'Occupation / title')} value={form.title} onChangeText={set('title')} placeholder={tr('npr. Skiper na katamaranima', 'e.g. Catamaran skipper')} />
         <Field label={tr('Godine iskustva', 'Years of experience')} value={form.years} onChangeText={set('years')} keyboardType="number-pad" maxLength={2} placeholder={tr('npr. 6', 'e.g. 6')} />
-        <Field label={tr('Strani jezici', 'Languages')} value={form.languages} onChangeText={set('languages')} placeholder={tr('npr. engleski C1, talijanski B2', 'e.g. English C1, Italian B2')} />
+        {hasLangCol
+          ? <LangLevelsEditor value={langs} onChange={setLangs} legacy={form.languages} />
+          : <Field label={tr('Strani jezici', 'Languages')} value={form.languages} onChangeText={set('languages')} placeholder={tr('npr. engleski C1, talijanski B2', 'e.g. English C1, Italian B2')} />}
         <Field label={tr('Brodovi i flote', 'Boats and fleets')} value={form.vessels} onChangeText={set('vessels')} placeholder={tr('npr. Lagoon 450, Bavaria C45', 'e.g. Lagoon 450, Bavaria C45')} />
         <Field label={tr('O meni', 'About me')} value={form.bio} onChangeText={set('bio')} multiline style={{ minHeight: 80, textAlignVertical: 'top' }} />
 

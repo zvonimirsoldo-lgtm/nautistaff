@@ -9,6 +9,7 @@ import { C } from '../../theme';
 import { CATEGORIES, errorText, parseTs, useNow } from '../../utils';
 import JobCard, { FeedJob } from '../JobCard';
 import { tr } from '../../i18n';
+import { useMyLangs } from '../../languages';
 import ReportModal, { ReportTarget } from '../../report';
 import { IconText } from '../../icons';
 
@@ -23,6 +24,7 @@ export default function FeedScreen(props: {
   userId: string; loc: LatLng | null; locAsked: boolean; onRequestLocation: () => void;
 }) {
   const [jobs, setJobs] = useState<FeedJob[]>([]);
+  const myLangs = useMyLangs(props.userId);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [cat, setCat] = useState('all');
@@ -108,7 +110,7 @@ export default function FeedScreen(props: {
         : visible.length === 0 ? <Empty text={radius > 0 ? tr(`Nema ponuda u krugu ${radius} km. Probajte veći krug.`, `No offers within ${radius} km. Try a larger radius.`) : tr('Trenutno nema aktivnih ponuda. Nove stižu automatski.', 'No active offers right now. New ones arrive automatically.')} />
         : visible.map((j) => (
             <JobCard
-              key={j.id} job={j} now={now} applying={applying === j.id} onApply={() => apply(j)}
+              key={j.id} job={j} now={now} applying={applying === j.id} onApply={() => apply(j)} myLangs={myLangs}
               onReport={() => setReport({ jobId: j.id, label: `${tr('Oglas', 'Job')}: ${j.title} (${j.company_name})` })}
             />
           ))}

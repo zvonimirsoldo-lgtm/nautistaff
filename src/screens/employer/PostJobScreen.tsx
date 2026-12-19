@@ -11,6 +11,7 @@ import { CATEGORIES, daysLabel, errorText, formatRange, isBaseJob, parseTs } fro
 import { employerNotice } from '../../notices';
 import { tr } from '../../i18n';
 import { contactLabel } from '../../contact';
+import { asReqs, LangReq, LangReqEditor } from '../../languages';
 import DatePickerModal from '../../datePicker';
 import { GPS, PlaceField, PlacePickerModal } from '../../placePicker';
 import { CREW_CABINS, CrewCabin, Food, FOODS, jobVesselType, splitVessel, VESSEL_TYPES, VesselType, vesselDisplay, vesselLine } from '../../vessel';
@@ -48,6 +49,7 @@ export type RepostData = {
   vessel_id?: string | null; vessel_type?: string | null; vessel_length?: number | null; vessel_guests?: number | null;
   crew_cabin?: string | null; food?: string | null; food_allowance?: number | null; contact_id?: string | null;
   contract?: string | null; contract_months?: number | null; notes?: string | null;
+  lang_req?: unknown;
 };
 
 type CompanyContact = { id: string; label: string; phone: string; is_main: boolean };
@@ -115,6 +117,7 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
   const [days, setDays] = useState(String(preDays));   // trajanje u danima (za kalendar i provjeru preklapanja)
   const [spots, setSpots] = useState(String(pre?.spots ?? 1));
   const [pay, setPay] = useState(pre ? String(Math.round(Number(pre.pay_amount))) : '');
+  const [langReq, setLangReq] = useState<LangReq[]>(asReqs(pre?.lang_req));
   const [payUnit, setPayUnit] = useState(pre?.pay_unit ?? 'day');
   const [licence, setLicence] = useState(pre?.licence ?? '');
   const [tips, setTips] = useState(pre?.tips ?? true);
@@ -254,6 +257,7 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
       end_at: end.toISOString(),
       duration: base ? (contract === 'fixed' ? `${months} mj.` : 'neodređeno') : daysLabel(daysNum, 'hr'),
       licence: licence.trim(),
+      ...(langReq.length ? { lang_req: langReq } : {}),
       spots: spotsNum,
       pay_amount: payNum,
       pay_unit: payUnit,
@@ -399,7 +403,8 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
               : [{ value: 'day', label: tr('danu', 'day') }, { value: 'week', label: tr('tjednu', 'week') }, { value: 'month', label: tr('mjesecu', 'month') }]} />
         </View>
       </View>
-      <Field label={tr('Tražene licence / uvjeti (neobavezno)', 'Required licences / requirements (optional)')} value={licence} onChangeText={setLicence} placeholder={base ? tr('npr. vozačka B, iskustvo s motorima, engleski', 'e.g. driving licence B, engine experience, English') : tr('npr. voditelj brodice, engleski B2', 'e.g. skipper licence, English B2')} />
+      <LangReqEditor value={langReq} onChange={setLangReq} />
+      <Field label={tr('Tražene licence / uvjeti (neobavezno)', 'Required licences / requirements (optional)')} value={licence} onChangeText={setLicence} placeholder={base ? tr('npr. vozačka B, iskustvo s motorima', 'e.g. driving licence B, engine experience') : tr('npr. voditelj brodice B', 'e.g. skipper licence B')} />
       {contacts.length ? (
         <Chips
           label={tr('Kontakt za ovaj oglas (vidi ga samo prihvaćeni kandidat)', 'Contact for this job (only the accepted candidate sees it)')}

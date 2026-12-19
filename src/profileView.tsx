@@ -12,6 +12,7 @@ import { RatingLine, RatingsList } from './ratings';
 import { HelmVerified, VerifiedBadge } from './components';
 import { CATEGORIES } from './utils';
 import { tr } from './i18n';
+import { LangChips, LangLevel } from './languages';
 
 export type WorkerBrief = {
   id: string;
@@ -21,6 +22,7 @@ export type WorkerBrief = {
   verified?: boolean;
   experience_years?: number | null;
   languages?: string | null;
+  lang_levels?: LangLevel[] | null;
   vessels?: string | null;
   bio?: string | null;
   categories?: string[] | null;
@@ -83,7 +85,12 @@ export function WorkerProfileModal(props: { worker: WorkerBrief | null; onClose:
 
           <View style={{ marginTop: 14, gap: 4 }}>
             {cats.length ? <IconText icon="briefcase-outline" size={13}>{cats.join(', ')}</IconText> : null}
-            {w.languages ? <IconText icon="web" size={13}>{w.languages}</IconText> : null}
+            {w.lang_levels?.length ? (
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+                <Icon name="web" size={16} color={C.sky} style={{ marginTop: 4 }} />
+                <View style={{ flex: 1 }}><LangChips list={w.lang_levels} /></View>
+              </View>
+            ) : w.languages ? <IconText icon="web" size={13}>{w.languages}</IconText> : null}
             {w.vessels ? <IconText icon="sail-boat" size={13}>{w.vessels}</IconText> : null}
             {w.quit_count ? (
               <IconText icon="alert-outline" iconColor={C.amberLight} color={C.amberLight} size={13} bold>

@@ -19,6 +19,7 @@ import { PendingRatings, RatingLine } from '../../ratings';
 import { WorkerBrief, WorkerProfileModal } from '../../profileView';
 import { employerNotice } from '../../notices';
 import { tr } from '../../i18n';
+import { asLevels, asReqs, CandidateLangMatch, LangChips } from '../../languages';
 
 type Applicant = {
   id: string;
@@ -31,7 +32,7 @@ type Applicant = {
     worker_profiles: WP | WP[] | null;
   } | null;
 };
-type WP = { title: string; rating: number | null; rating_count?: number | null; verified: boolean; languages: string; experience_years: number | null; cv_path: string | null; quit_count: number | null;
+type WP = { title: string; rating: number | null; rating_count?: number | null; verified: boolean; languages: string; lang_levels?: unknown; experience_years: number | null; cv_path: string | null; quit_count: number | null;
   vessels?: string | null; bio?: string | null; categories?: string[] | null };
 
 type Job = RepostData & {
@@ -116,8 +117,8 @@ export default function MyJobsScreen(props: {
       .select(`id, title, category, vessel, location_name, lat, lng, start_at, end_at, duration, licence, tips, is_live,
                pay_amount, pay_unit, spots, filled, status, expires_at, is_vip,
                vessel_id, vessel_type, vessel_length, vessel_guests, crew_cabin, food, food_allowance, contact_id,
-               contract, contract_months, notes,
-               applications(id, worker_id, status, created_at, profiles(full_name, avatar_path, worker_profiles(title, rating, rating_count, verified, languages, experience_years, cv_path, quit_count, vessels, bio, categories)))`)
+               contract, contract_months, notes, lang_req,
+               applications(id, worker_id, status, created_at, profiles(full_name, avatar_path, worker_profiles(title, rating, rating_count, verified, languages, lang_levels, experience_years, cv_path, quit_count, vessels, bio, categories)))`)
       .eq('company_id', props.companyId)
       .order('start_at', { ascending: true });
     if (error) Alert.alert(tr('Greška pri učitavanju', 'Loading error'), error.message);
@@ -168,7 +169,7 @@ export default function MyJobsScreen(props: {
         <Text style={head}>{active ? `${tr('KANDIDATI', 'CANDIDATES')} (${cur.length})` : tr('ANGAŽIRANA POSADA', 'HIRED CREW')}</Text>
         {cur.length === 0
           ? <Text style={{ color: C.dim, fontSize: 12, marginBottom: 4 }}>{active && open ? tr('Čekamo nove kandidate… stižu automatski.', 'Waiting for new candidates… they arrive automatically.') : active ? tr('Nema aktualnih prijava.', 'No current applications.') : tr('Nema angažirane posade.', 'No hired crew.')}</Text>
-          : cur.map((a) => renderApplicant(a, open))}
+          : cur.map((a) => renderApplicant(a, open, job))}
         {old.length ? (
           <Pressable onPress={() => setOldOpen((m) => ({ ...m, [job.id]: !shown }))} hitSlop={6}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingVertical: 6 }}>
@@ -178,18 +179,18 @@ export default function MyJobsScreen(props: {
             </Text>
           </Pressable>
         ) : null}
-        {shown ? old.map((a) => renderApplicant(a, open)) : null}
+        {shown ? old.map((a) => renderApplicant(a, open, job)) : null}
       </>
     );
   }
 
   // jedna kartica kandidata (isto na mobitelu i u bočnoj ploči na računalu)
-  function renderApplicant(a: Applicant, open: boolean) {
+  function renderApplicant(a: Applicant, open: boolean, job?: Job) {
     const wp = one(a.profiles?.worker_profiles);
     const dim = isOld(a);
     const showProfile = () => setProfileOf({
       id: a.worker_id, name: a.profiles?.full_name || tr('Kandidat', 'Candidate'), photo: a.profiles?.avatar_path,
-      title: wp?.title, verified: wp?.verified, experience_years: wp?.experience_years, languages: wp?.languages,
+      title: wp?.title, verified: wp?.verified, experience_years: wp?.experience_years, languages: asLevels(wp?.lang_levels).length ? '' : wp?.languages, lang_levels: asLevels(wp?.lang_levels),
       vessels: wp?.vessels, bio: wp?.bio, categories: wp?.categories, rating: wp?.rating, rating_count: wp?.rating_count, quit_count: wp?.quit_count,
     });
     return (
@@ -218,7 +219,10 @@ export default function MyJobsScreen(props: {
             </View>
           </View>
         </View>
-        {wp?.languages ? <IconText icon="web" iconColor={C.dim} color={C.dim} size={12}>{wp.languages}</IconText> : null}
+        {asLevels(wp?.lang_levels).length
+          ? <View style={{ marginTop: 6 }}><LangChips list={asLevels(wp?.lang_levels)} /></View>
+          : wp?.languages ? <IconText icon="web" iconColor={C.dim} color={C.dim} size={12}>{wp.languages}</IconText> : null}
+        {job && a.status === 'pending' ? <CandidateLangMatch req={asReqs(job.lang_req)} have={asLevels(wp?.lang_levels)} /> : null}
         {wp?.quit_count ? (
           <IconText icon="alert-outline" iconColor={C.amberLight} color={C.amberLight} size={12} bold>
             {tr('Odustao od prihvaćenog posla:', 'Withdrew from an accepted job:')} {wp.quit_count}×

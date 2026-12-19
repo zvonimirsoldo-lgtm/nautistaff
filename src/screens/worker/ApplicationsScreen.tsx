@@ -9,6 +9,7 @@ import { errorText, formatPay, one, parseTs } from '../../utils';
 import ContactBox from '../../contact';
 import { workerNotice } from '../../notices';
 import { tr } from '../../i18n';
+import { useMyLangs } from '../../languages';
 import { Icon, IconText } from '../../icons';
 import { JobInfo } from '../JobCard';
 import { PendingRatings } from '../../ratings';
@@ -22,7 +23,7 @@ type Row = {
     title: string; location_name: string; start_at: string; end_at: string; pay_amount: number; pay_unit: string; contract?: string | null; contract_months?: number | null;
     company_id?: string | null; vessel?: string | null; vessel_type?: string | null; vessel_length?: number | null; vessel_guests?: number | null;
     duration?: string | null; licence?: string | null; spots?: number; filled?: number; tips?: boolean; is_vip?: boolean; status?: string;
-    crew_cabin?: string | null; food?: string | null; food_allowance?: number | null; notes?: string | null;
+    crew_cabin?: string | null; food?: string | null; food_allowance?: number | null; notes?: string | null; lang_req?: unknown;
     companies: Co | Co[] | null;
   } | null;
 };
@@ -49,7 +50,7 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
   const load = useCallback(async () => {
     const { data, error } = await supabase
       .from('applications')
-      .select('id, status, created_at, jobs(title, location_name, start_at, end_at, pay_amount, pay_unit, contract, contract_months, company_id, vessel, vessel_type, vessel_length, vessel_guests, duration, licence, spots, filled, tips, is_vip, status, crew_cabin, food, food_allowance, notes, companies(id, name, logo_path, verified, registry_ok, rating, rating_count))')
+      .select('id, status, created_at, jobs(title, location_name, start_at, end_at, pay_amount, pay_unit, contract, contract_months, company_id, vessel, vessel_type, vessel_length, vessel_guests, duration, licence, spots, filled, tips, is_vip, status, crew_cabin, food, food_allowance, notes, lang_req, companies(id, name, logo_path, verified, registry_ok, rating, rating_count))')
       .eq('worker_id', props.userId)
       .neq('status', 'withdrawn')
       .order('created_at', { ascending: false });
@@ -60,6 +61,7 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
   useEffect(() => { load(); }, [load, props.refreshKey]);
   const [rk, setRk] = useState(0);   // osvježavanje kartica "Ocijeni"
   const [noticeOpen, setNoticeOpen] = useState<string | null>(null);   // pravna napomena (vaga)
+  const myLangs = useMyLangs(props.userId);
 
   async function withdraw(id: string) {
     const { error } = await supabase.rpc('withdraw_application', { p_application_id: id });
@@ -127,7 +129,7 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
                   ) : null}
                 </View>
                 {job ? (
-                  <JobInfo hideSpots job={{
+                  <JobInfo hideSpots myLangs={myLangs} job={{
                     company_id: company?.id ?? job.company_id, company_name: company?.name ?? '', company_logo: company?.logo_path,
                     company_verified: !!company?.verified, company_registry: !!company?.registry_ok,
                     company_rating: company?.rating ?? null, company_rating_count: company?.rating_count ?? 0,
@@ -136,7 +138,7 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
                     is_vip: !!job.is_vip, job_status: (job.status as any) ?? 'active',
                     vessel_type: job.vessel_type ?? null, vessel_length: job.vessel_length ?? null, vessel_guests: job.vessel_guests ?? null,
                     crew_cabin: job.crew_cabin ?? null, food: job.food ?? null, food_allowance: job.food_allowance ?? null,
-                    contract: job.contract, contract_months: job.contract_months, notes: job.notes,
+                    contract: job.contract, contract_months: job.contract_months, notes: job.notes, lang_req: job.lang_req,
                   }} />
                 ) : <Text style={{ color: C.dim, marginTop: 8 }}>{tr('Oglas više nije dostupan.', 'The job is no longer available.')}</Text>}
                 {r.status === 'closed' && (

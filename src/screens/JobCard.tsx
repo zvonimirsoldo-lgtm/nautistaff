@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { Text } from '../ui';
 import { Alert } from '../alert';
 import { Badge, Btn, Card, CondRow, HelmVerified } from '../components';
+import { asReqs, JobLangBox, LangLevel } from '../languages';
 import { jobVesselText, jobVesselType, vesselTypeLabel } from '../vessel';
 import { Icon, IconName, IconText } from '../icons';
 import { C } from '../theme';
@@ -49,12 +50,14 @@ export type FeedJob = {
   contract?: string | null;
   contract_months?: number | null;
   notes?: string | null;
+  lang_req?: unknown;
   food_allowance: number | null;
 };
 
 export default function JobCard(props: {
   job: FeedJob; now: number; applying: boolean; onApply: () => void; onReport?: () => void;
   preview?: boolean; // admin pregled: bez gumba za prijavu
+  myLangs?: LangLevel[] | null;   // jezici posade (usporedba s traženim)
 }) {
   const j = props.job;
   const left = parseTs(j.expires_at) - props.now;
@@ -85,7 +88,7 @@ export default function JobCard(props: {
         </View>
       </View>
 
-      <JobInfo job={j} />
+      <JobInfo job={j} myLangs={props.myLangs} />
 
       {/* 4. preklapanje termina: suptilno narančasto upozorenje umjesto crvene barijere */}
       {busy ? (
@@ -142,9 +145,9 @@ export default function JobCard(props: {
 export type JobInfoData = Pick<FeedJob, 'company_name' | 'company_verified' | 'company_registry' | 'title' | 'vessel' | 'location_name' |
   'start_at' | 'end_at' | 'duration' | 'licence' | 'spots' | 'filled' | 'is_vip' | 'job_status' | 'vessel_type' | 'vessel_length' |
   'vessel_guests' | 'crew_cabin' | 'food' | 'food_allowance'> &
-  Partial<Pick<FeedJob, 'company_id' | 'company_logo' | 'company_rating' | 'company_rating_count' | 'distance_km' | 'contract' | 'contract_months' | 'notes'>>;
+  Partial<Pick<FeedJob, 'company_id' | 'company_logo' | 'company_rating' | 'company_rating_count' | 'distance_km' | 'contract' | 'contract_months' | 'notes' | 'lang_req'>>;
 
-export function JobInfo(props: { job: JobInfoData; hideSpots?: boolean }) {
+export function JobInfo(props: { job: JobInfoData; hideSpots?: boolean; myLangs?: LangLevel[] | null }) {
   const j = props.job;
   const spotsLeft = j.spots - j.filled;
   const spotsText = spotsLeft <= 0 || j.job_status === 'filled' ? `${tr('Popunjeno', 'Filled')} ${j.filled}/${j.spots}` : `${spotsLeft} ${spotsLeft === 1 ? tr('mjesto', 'spot') : tr('mjesta', 'spots')}`;
@@ -181,6 +184,7 @@ export function JobInfo(props: { job: JobInfoData; hideSpots?: boolean }) {
 
     {/* uvjeti za posadu (smještaj, prehrana) */}
     <CondRow cabin={j.crew_cabin} food={j.food} allowance={j.food_allowance} />
+    <JobLangBox req={asReqs(j.lang_req)} mine={props.myLangs} />
     {/* posao u bazi: napomena / opis posla */}
     {j.notes ? <Text style={{ color: C.muted, fontSize: 13, marginTop: 10, lineHeight: 19 }}>{j.notes}</Text> : null}
     </>
