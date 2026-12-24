@@ -58,6 +58,7 @@ export default function JobCard(props: {
   job: FeedJob; now: number; applying: boolean; onApply: () => void; onReport?: () => void;
   preview?: boolean; // admin pregled: bez gumba za prijavu
   myLangs?: LangLevel[] | null;   // jezici posade (usporedba s traženim)
+  highlight?: boolean;   // otvoreno dodirom na obavijest
 }) {
   const j = props.job;
   const left = parseTs(j.expires_at) - props.now;
@@ -67,7 +68,8 @@ export default function JobCard(props: {
   const busy = !!j.conflict && st !== 'pending' && st !== 'accepted' && st !== 'quit';
   const isFilled = j.job_status === 'filled';
 
-  const frame = isFilled ? { opacity: 0.55 }
+  const frame = props.highlight ? { borderColor: C.sky, borderWidth: 2 }
+    : isFilled ? { opacity: 0.55 }
     : j.is_vip ? { borderColor: C.amber, borderWidth: 2 }
     : j.is_live ? { borderColor: 'rgba(56,189,248,0.45)' } : {};
 

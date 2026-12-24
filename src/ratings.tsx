@@ -187,17 +187,34 @@ export function RateModal(props: { item: PendingRating | null; onClose: () => vo
 // ---------------------------------------------------------------------
 // SURADNJE KOJE ČEKAJU OCJENU (kartice na vrhu Prijava / Oglasa)
 // ---------------------------------------------------------------------
-export function PendingRatings(props: { refreshKey?: number }) {
+type Given = {
+  id: string; application_id: string; direction: Direction; stars: number; created_at: string;
+  reveal_at: string; other_name: string; other_photo: string | null; job_title: string | null;
+};
+const dayMonth = (iso: string) => new Date(iso).toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'hr-HR', { day: 'numeric', month: 'numeric', year: 'numeric' });
+
+// openId: dodir na obavijest "Ocijenite suradnju" odmah otvara prozor za tu suradnju
+export function PendingRatings(props: { refreshKey?: number; openId?: string | null }) {
   const [items, setItems] = useState<PendingRating[]>([]);
+  const [given, setGiven] = useState<Given[]>([]);
   const [open, setOpen] = useState<PendingRating | null>(null);
+  const [loaded, setLoaded] = useState(false);
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.rpc('my_pending_ratings');
-    setItems(error ? [] : ((data ?? []) as PendingRating[]));   // bez SQL nadogradnje: ništa ne prikazuj
+    const [p, g] = await Promise.all([supabase.rpc('my_pending_ratings'), supabase.rpc('my_given_ratings')]);
+    setItems(p.error ? [] : ((p.data ?? []) as PendingRating[]));   // bez SQL nadogradnje: ništa ne prikazuj
+    setGiven(g.error ? [] : ((g.data ?? []) as Given[]));
+    setLoaded(true);
   }, []);
   useEffect(() => { load(); }, [load, props.refreshKey]);
+  useEffect(() => {
+    if (!loaded || !props.openId) return;
+    const it = items.find((x) => x.application_id === props.openId);
+    if (it) setOpen(it);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, props.openId]);
 
-  if (!items.length) return null;
+  if (!items.length && !given.length) return null;
   return (
     <View>
       {items.map((it) => {
@@ -222,6 +239,24 @@ export function PendingRatings(props: { refreshKey?: number }) {
           </Card>
         );
       })}
+      {given.map((g) => (
+        <View key={g.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: C.border, borderRadius: 12, padding: 10, marginBottom: 10 }}>
+          <Avatar path={g.other_photo} name={g.other_name} size={32} logo={g.direction === 'worker_to_company'} />
+          <View style={{ flex: 1 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Text style={{ color: C.text, fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>{g.other_name}</Text>
+              <Stars value={g.stars} size={12} />
+            </View>
+            <View style={{ flexDirection: 'row', gap: 5, marginTop: 2 }}>
+              <Icon name="eye-off-outline" size={13} color={C.dim} style={{ marginTop: 1 }} />
+              <Text style={{ color: C.dim, fontSize: 12, flex: 1 }}>
+                {tr(`Vaša ocjena je spremljena. Prikazat će se kad ${g.other_name} ocijeni vas, a najkasnije ${dayMonth(g.reveal_at)}.`,
+                  `Your rating is saved. It will be shown once ${g.other_name} rates you, or on ${dayMonth(g.reveal_at)} at the latest.`)}
+              </Text>
+            </View>
+          </View>
+        </View>
+      ))}
       <RateModal item={open} onClose={() => setOpen(null)} onDone={() => { setOpen(null); load(); }} />
     </View>
   );

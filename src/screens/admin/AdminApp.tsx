@@ -3,6 +3,7 @@ import { Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../../ui';
 import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
+import { Stars } from '../../ratings';
 import { Badge, Btn, Card, Empty, Screen, TabBar, Title, useToast } from '../../components';
 import { openStored } from '../../files';
 import { C } from '../../theme';
@@ -176,7 +177,7 @@ export default function AdminApp() {
                 </Text>
                 {r.rating_id && r.ratings ? (
                   <View style={{ borderLeftWidth: 3, borderLeftColor: C.amberLight, paddingLeft: 8, marginTop: 6 }}>
-                    <Text style={{ color: C.amberLight }}>{'★'.repeat(r.ratings.stars)}{'☆'.repeat(5 - r.ratings.stars)}{r.ratings.hidden ? '  (sakrivena)' : ''}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Stars value={r.ratings.stars} size={13} />{r.ratings.hidden ? <Text style={{ color: C.dim, fontSize: 12 }}>(sakrivena)</Text> : null}</View>
                     {r.ratings.comment ? <Text style={{ color: C.text, marginTop: 2 }}>„{r.ratings.comment}”</Text> : null}
                     {r.ratings.tags?.length ? <Text style={{ color: C.muted, fontSize: 12 }}>{r.ratings.tags.join(' · ')}</Text> : null}
                   </View>

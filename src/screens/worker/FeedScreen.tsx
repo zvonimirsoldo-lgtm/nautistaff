@@ -21,7 +21,7 @@ const RADII = () => [
 ];
 
 export default function FeedScreen(props: {
-  userId: string; loc: LatLng | null; locAsked: boolean; onRequestLocation: () => void;
+  userId: string; loc: LatLng | null; locAsked: boolean; onRequestLocation: () => void; focusJob?: string | null;
 }) {
   const [jobs, setJobs] = useState<FeedJob[]>([]);
   const myLangs = useMyLangs(props.userId);
@@ -82,7 +82,16 @@ export default function FeedScreen(props: {
   }
 
   // aktivne ponude (dok traje rok) + nedavno popunjene (prigušene, na dnu)
-  const visible = jobs.filter((j) => (j.job_status === 'filled' || parseTs(j.expires_at) > now) && (cat === 'all' || j.category === cat));
+  const missingShown = React.useRef(false);
+  useEffect(() => {
+    if (loading || !props.focusJob || missingShown.current) return;
+    missingShown.current = true;
+    if (!jobs.some((j) => j.id === props.focusJob)) toast(tr('Taj oglas više nije aktivan.', 'That job is no longer active.'));
+  }, [loading, jobs, props.focusJob, toast]);
+  const filtered = jobs.filter((j) => (j.job_status === 'filled' || parseTs(j.expires_at) > now) && (cat === 'all' || j.category === cat));
+  // otvoreno dodirom na obavijest: taj oglas ide na vrh i istaknut je
+  const focused = props.focusJob ? jobs.find((j) => j.id === props.focusJob) : undefined;
+  const visible = focused ? [focused, ...filtered.filter((j) => j.id !== focused.id)] : filtered;
   const activeCount = visible.filter((j) => j.job_status !== 'filled').length;
 
   return (
@@ -110,7 +119,7 @@ export default function FeedScreen(props: {
         : visible.length === 0 ? <Empty text={radius > 0 ? tr(`Nema ponuda u krugu ${radius} km. Probajte veći krug.`, `No offers within ${radius} km. Try a larger radius.`) : tr('Trenutno nema aktivnih ponuda. Nove stižu automatski.', 'No active offers right now. New ones arrive automatically.')} />
         : visible.map((j) => (
             <JobCard
-              key={j.id} job={j} now={now} applying={applying === j.id} onApply={() => apply(j)} myLangs={myLangs}
+              key={j.id} job={j} highlight={j.id === props.focusJob} now={now} applying={applying === j.id} onApply={() => apply(j)} myLangs={myLangs}
               onReport={() => setReport({ jobId: j.id, label: `${tr('Oglas', 'Job')}: ${j.title} (${j.company_name})` })}
             />
           ))}

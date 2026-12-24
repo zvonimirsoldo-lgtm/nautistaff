@@ -6,6 +6,7 @@ import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
 import { tr } from '../../i18n';
 import { contactLabel } from '../../contact';
+import { useNotificationTap } from '../../push';
 import { Btn, Card, Field, Screen, TabBar, Title, useToast, BtnRow } from '../../components';
 import { C } from '../../theme';
 import { errorText } from '../../utils';
@@ -36,6 +37,14 @@ export default function EmployerApp(props: { userId: string }) {
   const [repost, setRepost] = useState<{ data: RepostData; n: number } | null>(null);
   const [preVessel, setPreVessel] = useState<{ id: string; n: number } | null>(null);   // "+ Oglas" iz tablice flote (web)
   const toast = useToast();
+  // dodir na obavijest (novi kandidat, odustajanje, ocjena): otvori Oglase i taj oglas
+  const [focus, setFocus] = useState<{ job?: string; rating?: string; n: number } | null>(null);
+  useNotificationTap((d) => {
+    if (d.type === 'application' || d.type === 'quit' || d.type === 'rating') {
+      setFocus((f) => ({ job: d.job_id, rating: d.type === 'rating' ? d.application_id : undefined, n: (f?.n ?? 0) + 1 }));
+      setTab('jobs'); setNews(0);
+    }
+  });
 
   const loadCompany = useCallback(async () => {
     const { data } = await supabase.from('companies').select('*').eq('owner_id', props.userId).maybeSingle();
@@ -73,6 +82,9 @@ export default function EmployerApp(props: { userId: string }) {
       <View style={{ flex: 1 }}>
         {tab === 'jobs' && (
           <MyJobsScreen
+            key={`jobs-${focus?.n ?? 0}`}
+            focusJob={focus?.job}
+            focusRating={focus?.rating}
             companyId={company.id}
             companyName={company.name}
             refreshKey={refreshKey}
@@ -105,7 +117,7 @@ export default function EmployerApp(props: { userId: string }) {
           { id: 'company', label: tr('Tvrtka', 'Company'), icon: 'ship-wheel' },
         ]}
         active={tab}
-        onChange={(t) => { setTab(t); if (t === 'jobs') setNews(0); if (t === 'post') { setRepost(null); setPreVessel(null); } }}
+        onChange={(t) => { setTab(t); setFocus((f) => (f ? { n: f.n } : null)); if (t === 'jobs') setNews(0); if (t === 'post') { setRepost(null); setPreVessel(null); } }}
       />
     </View>
   );

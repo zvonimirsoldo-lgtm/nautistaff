@@ -9,6 +9,9 @@ import FeedScreen from './FeedScreen';
 import ApplicationsScreen from './ApplicationsScreen';
 import LicencesScreen from './LicencesScreen';
 import WorkerProfileScreen from './WorkerProfileScreen';
+import { useNotificationTap } from '../../push';
+
+export type Focus = { id: string; n: number } | null;
 
 type Tab = 'feed' | 'apps' | 'licences' | 'profile';
 
@@ -19,6 +22,27 @@ export default function WorkerApp(props: { userId: string }) {
   const [loc, setLoc] = useState<LatLng | null>(null);
   const [locAsked, setLocAsked] = useState(false);
   const toast = useToast();
+  // dodir na obavijest: otvori karticu i stavku na koju se obavijest odnosi
+  const [focusJob, setFocusJob] = useState<Focus>(null);
+  const [focusRating, setFocusRating] = useState<Focus>(null);
+  const [tapN, setTapN] = useState(0);
+  useNotificationTap((d) => {
+    const n = tapN + 1;
+    setTapN(n);
+    if (d.type === 'job' || d.type === 'reopened') {
+      setFocusJob(d.job_id ? { id: d.job_id, n } : null);
+      setTab('feed');
+    } else if (d.type === 'accepted' || d.type === 'rejected' || d.type === 'closed') {
+      setFocusJob(d.job_id ? { id: d.job_id, n } : null);
+      setTab('apps'); setNews(0);
+    } else if (d.type === 'rating') {
+      setFocusJob(d.job_id ? { id: d.job_id, n } : null);
+      setFocusRating(d.application_id ? { id: d.application_id, n } : null);
+      setTab('apps'); setNews(0);
+    } else if (d.type === 'doc_expired' || d.type === 'doc_expiring') {
+      setTab('licences');
+    }
+  });
 
   // LOKACIJA: spremamo zadnju poznatu lokaciju da obavijesti stižu za ponude u krugu 30 km
   const updateLocation = useCallback(async () => {
@@ -67,8 +91,8 @@ export default function WorkerApp(props: { userId: string }) {
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>
-        {tab === 'feed' && <FeedScreen userId={props.userId} loc={loc} locAsked={locAsked} onRequestLocation={updateLocation} />}
-        {tab === 'apps' && <ApplicationsScreen userId={props.userId} refreshKey={refreshKey} />}
+        {tab === 'feed' && <FeedScreen key={`feed-${tapN}`} focusJob={focusJob?.id} userId={props.userId} loc={loc} locAsked={locAsked} onRequestLocation={updateLocation} />}
+        {tab === 'apps' && <ApplicationsScreen key={`apps-${tapN}`} userId={props.userId} refreshKey={refreshKey} focusJob={focusJob?.id} focusRating={focusRating?.id} />}
         {tab === 'licences' && <LicencesScreen userId={props.userId} />}
         {tab === 'profile' && <WorkerProfileScreen userId={props.userId} refreshKey={refreshKey} onLocationChanged={updateLocation} />}
       </View>
@@ -80,7 +104,7 @@ export default function WorkerApp(props: { userId: string }) {
           { id: 'profile', label: tr('Profil', 'Profile'), icon: 'anchor' },
         ]}
         active={tab}
-        onChange={(t) => { setTab(t); if (t === 'apps') setNews(0); }}
+        onChange={(t) => { setTab(t); setFocusJob(null); setFocusRating(null); if (t === 'apps') setNews(0); }}
       />
     </View>
   );

@@ -493,7 +493,7 @@ Prekidač u izborniku gore desno ("Jezik / Language") dodaje se tek kad je posad
    b) Engleski Uvjeti korištenja i Politika privatnosti (aplikacija + nautistaff.com stranice). Prijevod priprema Claude, LEA MORA PROČITATI I ODOBRITI prije objave. U istom krugu Lea odobrava i kratke EN napomene (notices.ts, components.tsx – Verificiran).
 4. Faza E (gumb "Prevedi", DeepL) – na poziv.
 
-## v2.41 – JEZICI S RAZINOM ZNANJA (19.12.2026, poslano, čeka test)
+## v2.41 – JEZICI S RAZINOM ZNANJA (19.12.2026, objavljeno, testirano do 24.12.)
 - SQL 16_nadogradnja_jezici.sql (dodano i u 00): worker_profiles.lang_levels jsonb [{c,l}], jobs.lang_req jsonb [{c,l,req}], provjera lang_list_valid(), live_feed vraća lang_req. REDOSLIJED: SQL PRIJE eas update (MyJobs select traži lang_req/lang_levels).
 - Razine: 1 = A1–A2 (●○○), 2 = B1–B2 (●●○), 3 = C1–C2 (●●●), 4 = izvorni (ikona star). Korisnik odabrao varijantu D (točkice). SVE VEKTORSKI – bez emojija i tekstualnih znakova (korisnik izričito traži).
 - NOVO src/languages.tsx: LANGS (31 jezik, hr/en naziv), QUICK_LANGS (hr,en,de,it,fr,cs,pl), LevelDots, LangCode, LangChips, LangLevelsEditor (posada), LangReqEditor (poslodavac, Obavezno/Poželjno), JobLangBox (oglas, usporedba s mojim jezicima), CandidateLangMatch (kandidat), useMyLangs, levelsToText.
@@ -501,3 +501,31 @@ Prekidač u izborniku gore desno ("Jezik / Language") dodaje se tek kad je posad
 - Poslodavac: Objava → "Traženi jezici" (iznad licenci; placeholder licenci više ne spominje jezik); ponovna objava prenosi lang_req.
 - Oglas (Ponude i Moje prijave): okvir JEZICI s kvačicom/uskličnikom; prijava NIJE blokirana.
 - Kandidati (na čekanju): "Ispunjava obavezne jezike" / "Nedostaje: …"; oznake EN ●●○ umjesto teksta; kratki profil posade isto.
+
+## VPN (napomena 19.12.2026)
+- Službeni VPN blokira `eas update` (api.expo.dev GraphQL). SQL u pregledniku radi uvijek. Kad zatreba: EAS Workflows / GitHub Actions na git push, ili proxy/split tunneling dogovoriti s IT-om. NE savjetovati zaobilaženje sigurnosti tvrtke.
+
+## TESTIRANJE 19.–24.12.2026 – PRIMJEDBE
+- "Ocjene se ne vide na nekim profilima": NIJE greška – ocjene su naslijepo (vide se kad ocijene oboje ili nakon 14 dana). Korisnik potvrdio. Dogovoreno: napomena uz spremljenu, još neobjavljenu ocjenu.
+- Push kad se otvori ocjenjivanje + svaki push otvara stavku na koju se odnosi.
+- Admin ne vidi ocjene korisnika.
+
+## v2.42 – OBAVIJESTI OTVARAJU STAVKU, OCJENE (24.12.2026, poslano, čeka test)
+- SQL 17_nadogradnja_obavijesti_ocjene.sql (dodano i u 00; testirano lokalno, 2x pokretanje OK):
+  - applications.rating_notified_at; ratings_daily() sad svakih sat vremena (cron 'nautistaff-ocjene' '5 * * * *'): obavijest "Ocijenite suradnju" unutar sata od otvaranja, jednom po suradnji, samo strani koja još nije ocijenila; payload {type:'rating', application_id, job_id}. Suradnje otvorene prije >7 dana označene kao obaviještene (bez hrpe starih obavijesti).
+  - Prije: jednom dnevno u 9:00 i samo za suradnje otvorene u zadnja 24 h -> lako se propusti (npr. posao upisan s prošlim datumom).
+  - my_given_ratings(): moje dane, još neobjavljene ocjene (reveal_at = created_at + 14 dana).
+  - admin_user_ratings(p_user): sve primljene i dane ocjene (i neobjavljene, sakrivene); samo admin.
+- push.ts: addNotificationResponseReceivedListener + getLastNotificationResponseAsync (hladno pokretanje, samo dodir mlađi od 10 min), useNotificationTap(handler). Bez novog builda (expo-notifications već u buildu).
+- Posada: job/reopened -> Ponude, oglas na vrhu i istaknut (plavi okvir; ako ga nema: "Taj oglas više nije aktivan"); accepted/rejected/closed -> Prijave (Aktualne/Prošle po potrebi), prijava na vrhu i istaknuta; rating -> Prijave + odmah otvara prozor za ocjenu; doc_* -> Dokumenti.
+- Poslodavac: application/quit/rating -> Oglasi, prava skupina (Aktivni/Popunjeni/Arhiva), oglas na vrhu i istaknut (na PC-u otvorena bočna ploča), zatvorene prijave otvorene; rating -> odmah prozor za ocjenu.
+- PendingRatings: ispod kartica "Ocijeni" napomena za svaku spremljenu neobjavljenu ocjenu ("Vaša ocjena je spremljena. Prikazat će se kad X ocijeni vas, a najkasnije dd.mm.gggg.").
+- Admin → Korisnici → detalji: odjeljak OCJENE (Primljene / Dane), zvjezdice, komentar, oznake, status Objavljena / Čeka objavu (datum) / Sakrivena, gumb Sakrij / Vrati. Red "Prosjek (objavljene ocjene)". Admin → Prijave: zvjezdice sad vektorske (Stars) umjesto ★☆.
+- Provjera tipova: tsc sa zamjenskim deklaracijama (/tmp/tc), TS2304 NE filtrirati (uhvatio je nowTs).
+
+## SLJEDEĆE (dogovor 24.12.)
+1. Svijetla tema + ekran "Postavke" (Jezik, Tema: Tamna / Svijetla / Prema mobitelu) – PRVO vizualni prijedlog.
+2. Faza D (a: obavijesti iz baze na jeziku korisnika – profiles.language već postoji, default 'hr'; b: EN Uvjeti i Politika – Lea odobrava, i EN napomene).
+3. Faza E: gumb "Prevedi" (DeepL) – na poziv.
+4. Pripremiti odgovore za Google Play upitnik za produkciju (oko 24.–25.12.; ≥12 testera 14 dana).
+5. Kasnije: EAS Workflows; skaliranje kad se pohrana približi ~500 MB; brzi pregled profila na webu za poslodavca.

@@ -17,6 +17,7 @@ import { PendingRatings } from '../../ratings';
 type Co = { id: string; name: string; logo_path?: string | null; verified?: boolean; registry_ok?: boolean; rating?: number | null; rating_count?: number | null };
 type Row = {
   id: string;
+  job_id?: string;
   status: 'pending' | 'accepted' | 'rejected' | 'withdrawn' | 'cancelled' | 'closed' | 'quit';
   created_at: string;
   jobs: {
@@ -38,10 +39,17 @@ const STATUS = {
   quit: { get text() { return tr('Odustali ste', 'You withdrew'); }, color: C.amberLight },
 };
 
+// Aktualno = prijava još čeka (polazak nije prošao) ili posao na koji ste prihvaćeni još nije završio
+function isCurrentRow(r: Row) {
+  const nowTs = Date.now();
+  return (r.status === 'pending' && !!r.jobs && parseTs(r.jobs.start_at) > nowTs)
+    || (r.status === 'accepted' && !!r.jobs && parseTs(r.jobs.end_at) > nowTs);
+}
+
 // odustati od prihvaćenog posla može se najkasnije 48 h prije polaska
 const QUIT_LIMIT_MS = 48 * 3600 * 1000;
 
-export default function ApplicationsScreen(props: { userId: string; refreshKey: number }) {
+export default function ApplicationsScreen(props: { userId: string; refreshKey: number; focusJob?: string | null; focusRating?: string | null }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -50,7 +58,7 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
   const load = useCallback(async () => {
     const { data, error } = await supabase
       .from('applications')
-      .select('id, status, created_at, jobs(title, location_name, start_at, end_at, pay_amount, pay_unit, contract, contract_months, company_id, vessel, vessel_type, vessel_length, vessel_guests, duration, licence, spots, filled, tips, is_vip, status, crew_cabin, food, food_allowance, notes, lang_req, companies(id, name, logo_path, verified, registry_ok, rating, rating_count))')
+      .select('id, job_id, status, created_at, jobs(title, location_name, start_at, end_at, pay_amount, pay_unit, contract, contract_months, company_id, vessel, vessel_type, vessel_length, vessel_guests, duration, licence, spots, filled, tips, is_vip, status, crew_cabin, food, food_allowance, notes, lang_req, companies(id, name, logo_path, verified, registry_ok, rating, rating_count))')
       .eq('worker_id', props.userId)
       .neq('status', 'withdrawn')
       .order('created_at', { ascending: false });
@@ -59,6 +67,14 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
   }, [props.userId]);
 
   useEffect(() => { load(); }, [load, props.refreshKey]);
+  // obavijest se odnosi na prošli posao (npr. ocjenjivanje) -> otvori "Prošle"
+  const focusDone = React.useRef(false);
+  useEffect(() => {
+    if (loading || focusDone.current || !props.focusJob) return;
+    focusDone.current = true;
+    const r = rows.find((x) => x.job_id === props.focusJob);
+    if (r) setView(isCurrentRow(r) ? 'current' : 'past');
+  }, [loading, rows, props.focusJob]);
   const [rk, setRk] = useState(0);   // osvježavanje kartica "Ocijeni"
   const [noticeOpen, setNoticeOpen] = useState<string | null>(null);   // pravna napomena (vaga)
   const myLangs = useMyLangs(props.userId);
@@ -89,18 +105,18 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
     );
   }
 
-  // Aktualno = prijava još čeka (polazak nije prošao) ili posao na koji ste prihvaćeni još nije završio
   const nowTs = Date.now();
-  const isCurrent = (r: Row) =>
-    (r.status === 'pending' && !!r.jobs && parseTs(r.jobs.start_at) > nowTs)
-    || (r.status === 'accepted' && !!r.jobs && parseTs(r.jobs.end_at) > nowTs);
+  const isCurrent = isCurrentRow;
   const current = rows.filter(isCurrent);
   const past = rows.filter((r) => !isCurrent(r));
-  const shown = view === 'current' ? current : past;
+  // otvoreno dodirom na obavijest: prijava za taj oglas ide na vrh i istaknuta je
+  const focused = props.focusJob ? rows.find((r) => r.job_id === props.focusJob) : undefined;
+  const list = view === 'current' ? current : past;
+  const shown = focused && list.includes(focused) ? [focused, ...list.filter((r) => r !== focused)] : list;
 
   return (
     <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRk((k) => k + 1); setRefreshing(false); }}>
-      <PendingRatings refreshKey={props.refreshKey + rk} />
+      <PendingRatings refreshKey={props.refreshKey + rk} openId={props.focusRating} />
       <Title>{tr('Moje prijave', 'My applications')}</Title>
       <Chips
         options={[
@@ -117,7 +133,7 @@ export default function ApplicationsScreen(props: { userId: string; refreshKey: 
             const company = one(job?.companies);
             const st = STATUS[r.status];
             return (
-              <Card key={r.id} style={r.status === 'accepted' ? { borderColor: C.green } : {}}>
+              <Card key={r.id} style={r === focused ? { borderColor: C.sky, borderWidth: 2 } : r.status === 'accepted' ? { borderColor: C.green } : {}}>
                 {/* vrh kao na oglasu: status prijave + plaća */}
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', rowGap: 6 }}>
                   <View style={{ marginRight: 8 }}><Badge text={st.text} color={st.color} /></View>

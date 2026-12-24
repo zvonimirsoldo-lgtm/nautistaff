@@ -58,6 +58,13 @@ function phaseOf(job: Job, now: number): Phase {
   return 'active';
 }
 
+function groupOfJob(job: Job, now: number): Group {
+  const phase = phaseOf(job, now);
+  return phase === 'active' || phase === 'deciding' ? 'active'
+    : phase === 'filled' && parseTs(job.end_at) > now ? 'filled'
+    : 'archive';
+}
+
 const PHASE = {
   active: { get text() { return tr('Aktivan', 'Active'); }, color: C.green, icon: 'access-point' as IconName },
   deciding: { get text() { return tr('Odaberite kandidata', 'Choose a candidate'); }, color: C.amberLight, icon: 'timer-sand' as IconName },
@@ -86,6 +93,7 @@ const shortDate = (iso: string) => { const d = new Date(parseTs(iso)); return `$
 
 export default function MyJobsScreen(props: {
   companyId: string; companyName: string; refreshKey: number; onRepost: (job: RepostData) => void;
+  focusJob?: string | null; focusRating?: string | null;   // dodir na obavijest
 }) {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
@@ -127,6 +135,17 @@ export default function MyJobsScreen(props: {
   }, [props.companyId]);
 
   useEffect(() => { load(); }, [load, props.refreshKey]);
+  // dodir na obavijest: prebaci na skupinu u kojoj je oglas i otvori ga
+  const focusDone = React.useRef(false);
+  useEffect(() => {
+    if (loading || focusDone.current || !props.focusJob) return;
+    focusDone.current = true;
+    const j = jobs.find((x) => x.id === props.focusJob);
+    if (!j) return;
+    setView(groupOfJob(j, Date.now()));
+    setSelId(j.id);
+    setOldOpen((o) => ({ ...o, [j.id]: true }));
+  }, [loading, jobs, props.focusJob]);
 
   async function decide(appId: string, accept: boolean) {
     setBusy(appId);
@@ -268,10 +287,7 @@ export default function MyJobsScreen(props: {
   //  Popunjeni = sva mjesta popunjena, posao još nije završio (ako netko odustane, vraća se u Aktivne)
   //  Arhiva   = otkazani, istekli bez popune i završeni poslovi
   const withPhase = jobs.map((j) => ({ job: j, phase: phaseOf(j, now) }));
-  const groupOf = (x: { job: Job; phase: Phase }): Group =>
-    x.phase === 'active' || x.phase === 'deciding' ? 'active'
-      : x.phase === 'filled' && parseTs(x.job.end_at) > now ? 'filled'
-      : 'archive';
+  const groupOf = (x: { job: Job; phase: Phase }): Group => groupOfJob(x.job, now);
   const active = withPhase.filter((x) => groupOf(x) === 'active');
   const filledJobs = withPhase.filter((x) => groupOf(x) === 'filled');
   const archive = withPhase.filter((x) => groupOf(x) === 'archive').reverse(); // najnoviji prvi
@@ -339,7 +355,7 @@ export default function MyJobsScreen(props: {
       <View style={{ flex: 1, flexDirection: 'row' }}>
         <View style={{ flex: 1 }}>
           <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }}>
-            <PendingRatings refreshKey={props.refreshKey} />
+            <PendingRatings refreshKey={props.refreshKey} openId={props.focusRating} />
             <Title icon="radar">{tr('Moji oglasi', 'My jobs')} · {props.companyName}</Title>
             {segTabs}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 10, marginBottom: 10 }}>
@@ -436,7 +452,7 @@ export default function MyJobsScreen(props: {
 
   return (
     <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }}>
-      <PendingRatings refreshKey={props.refreshKey} />
+      <PendingRatings refreshKey={props.refreshKey} openId={props.focusRating} />
       <Title>{tr('Moji oglasi', 'My jobs')} · {props.companyName}</Title>
       {segTabs}
 
@@ -448,7 +464,7 @@ export default function MyJobsScreen(props: {
             ? tr('Nema popunjenih oglasa. Kad prihvatite posadu za sva mjesta, oglas se seli ovamo do kraja posla.', 'No filled jobs. When you hire crew for all spots, the job moves here until the work ends.')
             : tr('Arhiva je prazna. Ovdje dolaze otkazani oglasi, oglasi koji su istekli bez popune i završeni poslovi.', 'The archive is empty. Cancelled jobs, jobs that expired unfilled and finished jobs go here.')} />
         )
-        : list.map(({ job, phase }) => {
+        : (props.focusJob ? [...list.filter((x) => x.job.id === props.focusJob), ...list.filter((x) => x.job.id !== props.focusJob)] : list).map(({ job, phase }) => {
             const ph = PHASE[phase];
             const open = phase === 'active' || phase === 'deciding';
             const apps = (job.applications ?? [])
@@ -458,7 +474,7 @@ export default function MyJobsScreen(props: {
             const total = (job.applications ?? []).filter((a) => a.status !== 'withdrawn').length;
 
             return (
-              <Card key={job.id} style={[job.is_vip && open ? { borderColor: C.amber, borderWidth: 2 } : {}, view === 'archive' ? { opacity: 0.9 } : {}]}>
+              <Card key={job.id} style={[job.is_vip && open ? { borderColor: C.amber, borderWidth: 2 } : {}, view === 'archive' ? { opacity: 0.9 } : {}, job.id === props.focusJob ? { borderColor: C.sky, borderWidth: 2 } : {}]}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Text style={{ color: C.text, fontWeight: '900', flex: 1, marginRight: 8 }}>{job.title}</Text>
                   <Badge text={ph.text} icon={ph.icon} color={ph.color} />

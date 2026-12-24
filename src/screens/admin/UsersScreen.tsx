@@ -9,6 +9,7 @@ import { Btn, useToast, s } from '../../components';
 import { C } from '../../theme';
 import { Icon, IconName } from '../../icons';
 import { errorText } from '../../utils';
+import { Stars } from '../../ratings';
 
 // ADMIN: upravljanje korisnicima. Na PC-u (web) tablica + ploča s detaljima,
 // na mobitelu kartice + detalji preko cijelog ekrana.
@@ -428,8 +429,9 @@ function Detail(props: { u: AdminUser; wide: boolean; onClose: () => void; onVer
         </>
       ) : null}
       {u.role !== 'admin' ? (
-        <Row k="Ocjena" v={u.rating_count ? `★ ${Number(u.rating ?? 0).toFixed(1).replace('.', ',')} (${u.rating_count})` : 'još nema'} />
+        <Row k="Prosjek (objavljene ocjene)" v={u.rating_count ? `${Number(u.rating ?? 0).toFixed(1).replace('.', ',')} (${u.rating_count})` : 'još nema'} />
       ) : null}
+      {u.role !== 'admin' ? <AdminRatings userId={u.id} /> : null}
       <Row k="Prijave protiv korisnika" v={u.reports_against} color={u.reports_against ? C.red : undefined} />
       <Row k="Email potvrđen" v={u.email_confirmed ? 'da' : 'ne'} color={u.email_confirmed ? undefined : C.orange} />
       <Row k="Registriran" v={new Date(u.created_at).toLocaleString('hr-HR')} />
@@ -454,6 +456,90 @@ function Detail(props: { u: AdminUser; wide: boolean; onClose: () => void; onVer
         </View>
       ) : <Text style={{ color: C.dim, fontSize: 12, marginTop: 20 }}>Administratorski račun se ovdje ne može blokirati ni brisati.</Text>}
     </ScrollView>
+  );
+}
+
+// ---------- ocjene korisnika (admin vidi sve: i neobjavljene i sakrivene) ----------
+type AdminRating = {
+  id: string; received: boolean; direction: string; stars: number; tags: string[]; comment: string;
+  created_at: string; revealed_at: string | null; reveal_at: string; hidden: boolean; other_name: string; job_title: string | null;
+};
+function AdminRatings(props: { userId: string }) {
+  const [rows, setRows] = useState<AdminRating[] | null>(null);
+  const [err, setErr] = useState('');
+  const [tab, setTab] = useState<'in' | 'out'>('in');
+  const [busy, setBusy] = useState<string | null>(null);
+  const toast = useToast();
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.rpc('admin_user_ratings', { p_user: props.userId });
+    if (error) { setErr(errorText(error)); setRows([]); } else { setErr(''); setRows((data ?? []) as AdminRating[]); }
+  }, [props.userId]);
+  useEffect(() => { setRows(null); setTab('in'); load(); }, [load]);
+
+  async function setHidden(r: AdminRating, hidden: boolean) {
+    setBusy(r.id);
+    const { error } = await supabase.rpc('admin_set_rating_hidden', { p_rating: r.id, p_hidden: hidden, p_reason: 'iz pregleda korisnika' });
+    setBusy(null);
+    if (error) return Alert.alert('Greška', errorText(error));
+    toast(hidden ? 'Ocjena je sakrivena' : 'Ocjena je vraćena');
+    load();
+  }
+
+  const d = (iso: string) => new Date(iso).toLocaleDateString('hr-HR');
+  const received = (rows ?? []).filter((r) => r.received);
+  const given = (rows ?? []).filter((r) => !r.received);
+  const shown = tab === 'in' ? received : given;
+  const TabBtn = ({ id, label }: { id: 'in' | 'out'; label: string }) => (
+    <Pressable onPress={() => setTab(id)} style={{ flex: 1, paddingVertical: 6, borderRadius: 8, alignItems: 'center', backgroundColor: tab === id ? C.cardAlt : 'transparent', borderWidth: 1, borderColor: tab === id ? C.muted : C.border }}>
+      <Text style={{ color: tab === id ? C.text : C.muted, fontSize: 12, fontWeight: '700' }}>{label}</Text>
+    </Pressable>
+  );
+  return (
+    <View style={{ marginTop: 14 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+        <Icon name="star-outline" size={14} color={C.dim} style={{ marginRight: 6 }} />
+        <Text style={{ color: C.dim, fontSize: 11, fontWeight: '700', letterSpacing: 0.5 }}>OCJENE</Text>
+      </View>
+      {rows === null ? <Text style={{ color: C.dim, fontSize: 12 }}>Učitavanje…</Text>
+        : err ? <Text style={{ color: C.orange, fontSize: 12 }}>Ocjene nisu dostupne (pokrenite SQL nadogradnju 17). {err}</Text>
+        : (
+          <>
+            <View style={{ flexDirection: 'row', gap: 6, marginBottom: 6 }}>
+              <TabBtn id="in" label={`Primljene (${received.length})`} />
+              <TabBtn id="out" label={`Dane (${given.length})`} />
+            </View>
+            {shown.length === 0 ? <Text style={{ color: C.dim, fontSize: 12 }}>{tab === 'in' ? 'Korisnik još nije ocijenjen.' : 'Korisnik još nikoga nije ocijenio.'}</Text> : null}
+            {shown.map((r) => {
+              const status = r.hidden ? { t: 'Sakrivena', c: C.red, i: 'eye-off-outline' as IconName }
+                : r.revealed_at ? { t: 'Objavljena', c: C.green, i: 'eye-outline' as IconName }
+                : { t: `Čeka objavu (najkasnije ${d(r.reveal_at)})`, c: C.amberLight, i: 'timer-sand' as IconName };
+              return (
+                <View key={r.id} style={{ borderWidth: 1, borderColor: C.border, borderRadius: 10, padding: 10, marginTop: 6, opacity: r.hidden ? 0.75 : 1 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Text style={{ color: C.text, fontWeight: '700', fontSize: 13, flex: 1 }} numberOfLines={1}>
+                      {tab === 'in' ? 'od: ' : 'za: '}{r.other_name}
+                    </Text>
+                    <Stars value={r.stars} size={13} />
+                  </View>
+                  <Text style={{ color: C.dim, fontSize: 11, marginTop: 2 }} numberOfLines={1}>{[r.job_title, d(r.created_at)].filter(Boolean).join(' · ')}</Text>
+                  {r.comment ? <Text style={{ color: C.text, fontSize: 13, marginTop: 4 }}>„{r.comment}”</Text> : null}
+                  {r.tags?.length ? <Text style={{ color: C.muted, fontSize: 12, marginTop: 2 }}>{r.tags.join(' · ')}</Text> : null}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }}>
+                      <Icon name={status.i} size={13} color={status.c} style={{ marginRight: 4 }} />
+                      <Text style={{ color: status.c, fontSize: 11, fontWeight: '700', flexShrink: 1 }}>{status.t}</Text>
+                    </View>
+                    <Pressable onPress={() => setHidden(r, !r.hidden)} disabled={busy === r.id} hitSlop={6}
+                      style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: r.hidden ? C.green : C.red, opacity: busy === r.id ? 0.5 : 1 }}>
+                      <Text style={{ color: r.hidden ? C.green : C.red, fontSize: 11, fontWeight: '700' }}>{r.hidden ? 'Vrati' : 'Sakrij'}</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              );
+            })}
+          </>
+        )}
+    </View>
   );
 }
 
