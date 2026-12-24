@@ -15,7 +15,8 @@ import { useWideWeb } from './webui';
 
 type Company = RegistryInfo & { id: string; name: string; verified: boolean };
 
-export default function CompanyBadge(props: { ownerId: string }) {
+// controlled: bez oznake, samo donji prozor s podacima (otvara se iz izbornika profila na mobitelu)
+export default function CompanyBadge(props: { ownerId: string; controlled?: boolean; open?: boolean; onClose?: () => void }) {
   const wide = useWideWeb();
   const { width } = useWindowDimensions();
   // na mobitelu oznaka ne smije potisnuti naziv aplikacije (uži ekrani -> uža oznaka)
@@ -32,7 +33,9 @@ export default function CompanyBadge(props: { ownerId: string }) {
     setC((data as Company) ?? null);
   }, [props.ownerId]);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { if (props.controlled && props.open) load(); }, [props.controlled, props.open, load]);
 
+  if (props.controlled && !c) return null;
   // tvrtka još nije upisana (prvi koraci) -> samo natpis uloge
   if (!c) return <Text style={{ color: C.amberLight, fontSize: 11, fontWeight: '800' }}>{tr('POSLODAVAC', 'EMPLOYER')}</Text>;
 
@@ -60,6 +63,25 @@ export default function CompanyBadge(props: { ownerId: string }) {
       </View>
     </View>
   );
+
+  if (props.controlled) {
+    const close = () => props.onClose?.();
+    return (
+      <Modal visible={!!props.open} transparent animationType="slide" onRequestClose={close}>
+        <Pressable onPress={close} style={{ flex: 1, backgroundColor: 'rgba(2,6,23,0.55)' }} />
+        <View style={{ backgroundColor: C.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, borderTopWidth: 1, borderColor: C.border, maxHeight: '85%' }}>
+          <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
+            <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: '#334155', alignSelf: 'center', marginBottom: 12 }} />
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <Text style={{ color: C.text, fontWeight: '800', fontSize: 16 }}>{c.name}</Text>
+              <Pressable onPress={close} hitSlop={10}><Icon name="close" size={22} color={C.muted} /></Pressable>
+            </View>
+            {content}
+          </ScrollView>
+        </View>
+      </Modal>
+    );
+  }
 
   return (
     <>

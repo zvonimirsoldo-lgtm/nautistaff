@@ -16,6 +16,7 @@ import { FeedbackModal } from './feedback';
 import { COPYRIGHT } from './legal';
 import { photoListeners, photoUrl } from './avatar';
 import { getLang, LangToggle, tr } from './i18n';
+import CompanyBadge from './companyBadge';
 
 // web na računalu (široki prozor)
 export function useWideWeb(): boolean {
@@ -24,9 +25,15 @@ export function useWideWeb(): boolean {
 }
 
 // ---------- PROFIL GORE DESNO ----------
-export function ProfileMenu() {
+// onStats: Statistika (samo vlasnici/admin) je u izborniku
+// zlatni okvir s kormilom oko slike = verificiran poslodavac / verificirana posada
+export function ProfileMenu(props: { onStats?: () => void }) {
   const { profile, session } = useAuth();
   const [open, setOpen] = useState(false);
+  const [verified, setVerified] = useState(false);
+  const [company, setCompany] = useState<string | null>(null);
+  const [companyOpen, setCompanyOpen] = useState(false);
+  const wideWeb = useWideWeb();
   const [privacy, setPrivacy] = useState(false);
   const [feedback, setFeedback] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
@@ -35,10 +42,15 @@ export function ProfileMenu() {
     const loadPhoto = async () => {
       const { data } = await supabase.from('profiles').select('avatar_path').eq('id', profile.id).maybeSingle();
       let p: string | null = (data as any)?.avatar_path ?? null;   // prije SQL nadogradnje 15: nema fotografije
-      // poslodavac nema osobnu fotografiju -> u krugu je logo tvrtke
-      if (!p && profile.role === 'employer') {
-        const { data: co } = await supabase.from('companies').select('logo_path').eq('owner_id', profile.id).maybeSingle();
-        p = (co as any)?.logo_path ?? null;
+      if (profile.role === 'employer') {
+        const { data: co } = await supabase.from('companies').select('name, logo_path, verified').eq('owner_id', profile.id).maybeSingle();
+        // poslodavac nema osobnu fotografiju -> u krugu je logo tvrtke
+        if (!p) p = (co as any)?.logo_path ?? null;
+        setVerified(!!(co as any)?.verified);
+        setCompany((co as any)?.name ?? null);
+      } else if (profile.role === 'worker') {
+        const { data: w } = await supabase.from('worker_profiles').select('verified').eq('user_id', profile.id).maybeSingle();
+        setVerified(!!(w as any)?.verified);
       }
       setPhoto(p);
     };
@@ -53,13 +65,23 @@ export function ProfileMenu() {
   const roleLabel = profile.role === 'admin' ? 'Admin' : profile.role === 'employer' ? tr('Poslodavac', 'Employer') : tr('Posada', 'Crew');
   const roleColor = profile.role === 'employer' ? C.amberLight : profile.role === 'admin' ? C.green : C.sky;
 
-  const Avatar = (p: { size: number }) => (
-    <View style={{ width: p.size, height: p.size, borderRadius: p.size / 2, backgroundColor: C.skyDark, borderWidth: 2, borderColor: C.sky, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-      {photo
-        ? <Image source={{ uri: photoUrl(photo)! }} style={{ width: p.size, height: p.size }} resizeMode="cover" />
-        : <Text style={{ color: C.bg, fontWeight: '700', fontSize: p.size * 0.38 }}>{initials}</Text>}
-    </View>
-  );
+  const Avatar = (p: { size: number }) => {
+    const badge = Math.round(p.size * 0.5);
+    return (
+      <View style={{ width: p.size, height: p.size }}>
+        <View style={{ width: p.size, height: p.size, borderRadius: p.size / 2, backgroundColor: C.skyDark, borderWidth: verified ? 2.5 : 2, borderColor: verified ? C.amberLight : C.sky, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+          {photo
+            ? <Image source={{ uri: photoUrl(photo)! }} style={{ width: p.size, height: p.size }} resizeMode="cover" />
+            : <Text style={{ color: C.bg, fontWeight: '700', fontSize: p.size * 0.38 }}>{initials}</Text>}
+        </View>
+        {verified ? (
+          <View style={{ position: 'absolute', right: -4, bottom: -4, width: badge, height: badge, borderRadius: badge / 2, backgroundColor: C.bg, borderWidth: 1.5, borderColor: C.amberLight, alignItems: 'center', justifyContent: 'center' }}>
+            <Image source={require('../assets/helm.png')} style={{ width: badge * 0.68, height: badge * 0.68 }} />
+          </View>
+        ) : null}
+      </View>
+    );
+  };
   const Item = (p: { icon: IconName; text: string; onPress: () => void }) => (
     <Pressable onPress={p.onPress} style={({ hovered }: { hovered?: boolean }) => ({ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, borderTopColor: C.cardAlt, backgroundColor: hovered ? 'rgba(255,255,255,0.03)' : 'transparent' })}>
       <Icon name={p.icon} size={18} color={C.muted} style={{ marginRight: 10 }} />
@@ -82,9 +104,20 @@ export function ProfileMenu() {
               <View style={{ marginLeft: 12, flex: 1 }}>
                 <Text style={{ color: C.text, fontWeight: '700' }} numberOfLines={1}>{name}</Text>
                 {profile.full_name ? <Text style={{ color: C.muted, fontSize: 12 }} numberOfLines={1}>{session?.user?.email}</Text> : null}
-                <Text style={{ color: roleColor, fontSize: 12, fontWeight: '700', marginTop: 3 }}>{roleLabel}</Text>
+                <Text style={{ color: roleColor, fontSize: 12, fontWeight: '700', marginTop: 3 }}>
+                  {verified ? (profile.role === 'employer' ? tr('Verificiran poslodavac', 'Verified employer') : tr('Verificirana posada', 'Verified crew')) : roleLabel}
+                </Text>
               </View>
             </View>
+            {/* tvrtka (mobitel): podaci iz Sudskog registra; na računalu je oznaka tvrtke u zaglavlju */}
+            {profile.role === 'employer' && company && !wideWeb ? (
+              <Pressable onPress={() => { setOpen(false); setCompanyOpen(true); }} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, borderTopColor: C.cardAlt }}>
+                {verified ? <Image source={require('../assets/helm.png')} style={{ width: 18, height: 18, marginRight: 10 }} /> : <Icon name="office-building-outline" size={18} color={C.muted} style={{ marginRight: 10 }} />}
+                <Text style={{ color: C.text, fontSize: 14, flex: 1 }} numberOfLines={1}>{company}</Text>
+                <Icon name="chevron-right" size={18} color={C.dim} />
+              </Pressable>
+            ) : null}
+            {props.onStats ? <Item icon="chart-bar" text={tr('Statistika', 'Statistics')} onPress={() => { setOpen(false); props.onStats?.(); }} /> : null}
             {/* jezik: posada i poslodavac; admin samo ako je već na engleskom (admin ekrani ostaju na hrvatskom) */}
             {profile.role !== 'admin' || getLang() === 'en' ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.cardAlt }}>
@@ -104,6 +137,7 @@ export function ProfileMenu() {
       </Modal>
 
       <FeedbackModal visible={feedback} onClose={() => setFeedback(false)} />
+      {profile.role === 'employer' && !wideWeb ? <CompanyBadge ownerId={profile.id} controlled open={companyOpen} onClose={() => setCompanyOpen(false)} /> : null}
       <Modal visible={privacy} transparent animationType="fade" onRequestClose={() => setPrivacy(false)}>
         <View style={{ flex: 1, backgroundColor: 'rgba(2,6,23,0.75)', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
           <View style={{ width: '100%', maxWidth: 620, maxHeight: '90%', backgroundColor: C.bg, borderWidth: 1, borderColor: C.border, borderRadius: 16, overflow: 'hidden' }}>

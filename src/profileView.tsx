@@ -40,6 +40,17 @@ function since(iso?: string | null): string | null {
   return tr(`Na NautiStaffu od ${MONTHS[d.getMonth()]} ${d.getFullYear()}.`, `On NautiStaff since ${MONTHS_EN[d.getMonth()]} ${d.getFullYear()}`);
 }
 
+// kratki profil posade po ID-u (npr. dodir na sliku u ocjeni)
+export async function loadWorkerBrief(id: string): Promise<WorkerBrief | null> {
+  const { data } = await supabase.from('profiles')
+    .select('id, full_name, avatar_path, worker_profiles(title, verified, experience_years, languages, lang_levels, vessels, bio, categories, rating, rating_count, quit_count)')
+    .eq('id', id).maybeSingle();
+  if (!data) return null;
+  const d = data as any;
+  const wp = Array.isArray(d.worker_profiles) ? d.worker_profiles[0] : d.worker_profiles;
+  return { id: d.id, name: d.full_name || tr('Bivši korisnik', 'Former user'), photo: d.avatar_path ?? null, ...(wp ?? {}) };
+}
+
 // zajednički okvir prozora
 function Sheet(props: { visible: boolean; onClose: () => void; children: React.ReactNode }) {
   return (

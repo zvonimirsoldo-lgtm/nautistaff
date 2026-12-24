@@ -25,6 +25,11 @@ function dispatchTap(id: string, data: PushData | undefined) {
   else pendingTap = data;
 }
 
+// dodir na obavijest u popisu pod zvoncem: isto kao dodir na push obavijest
+export function openNotificationTarget(data: PushData) {
+  if (tapListeners.size) tapListeners.forEach((f) => f(data));
+}
+
 // ekran se prijavi za dodire; ako je dodir stigao ranije, odmah ga dobije
 export function useNotificationTap(handler: (d: PushData) => void) {
   const ref = React.useRef(handler);

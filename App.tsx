@@ -10,6 +10,7 @@ import { initSentry, sentryRole } from './src/sentry';
 import { Btn, ToastProvider } from './src/components';
 import { WebDialogHost } from './src/alert';
 import { APK_URL } from './src/config';
+import { NotificationsBell } from './src/notifications';
 import { logout, registerForPush } from './src/push';
 import { useAutoUpdate, versionLabel } from './src/updates';
 import StatsModal from './src/screens/StatsScreen';
@@ -101,16 +102,17 @@ function Header() {
         <Text numberOfLines={1} style={{ color: C.text, fontWeight: '800', fontSize: 17, flexShrink: 1 }}>NautiStaff <Text style={{ color: C.sky }}>Live</Text></Text>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        {/* poslodavac: ime tvrtke + OIB, klik = podaci iz Sudskog registra */}
+        {/* računalo (web): oznaka tvrtke i statistika gore; mobitel: obje u izborniku profila */}
         {profile.role === 'employer' && wide ? <View style={{ marginRight: 10 }}><CompanyBadge ownerId={profile.id} /></View> : null}
-        {canStats ? (
+        {canStats && wide ? (
           <Pressable onPress={() => setStatsOpen(true)} style={{ paddingHorizontal: 10, paddingVertical: 4, marginRight: 8, borderRadius: 10, borderWidth: 1, borderColor: C.border }}>
             <Icon name="chart-bar" size={18} color={C.sky} />
           </Pressable>
         ) : null}
-        {profile.role === 'employer' && !wide ? <View style={{ marginRight: 8, flexShrink: 1 }}><CompanyBadge ownerId={profile.id} /></View> : null}
+        {/* zvonce: popis obavijesti (posada i poslodavac) */}
+        {profile.role !== 'admin' ? <NotificationsBell userId={profile.id} /> : null}
         {/* profil gore desno za sve uloge: Privatnost i račun, dojmovi, Odjava, verzija */}
-        <ProfileMenu />
+        <ProfileMenu onStats={canStats && !wide ? () => setStatsOpen(true) : undefined} />
       </View>
       {canStats ? <StatsModal visible={statsOpen} onClose={() => setStatsOpen(false)} /> : null}
     </View>

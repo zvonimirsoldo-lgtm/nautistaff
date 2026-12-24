@@ -16,20 +16,24 @@ import { categoryName, errorText } from './utils';
 import ReportModal, { ReportTarget } from './report';
 import { KeyboardPad } from './keyboard';
 import { getLang, tr } from './i18n';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CompanyProfileModal, WorkerProfileModal, WorkerBrief, loadWorkerBrief } from './profileView';
 
 export type Direction = 'worker_to_company' | 'company_to_worker';
 
 export const MIN_RATINGS = 3;
 
 export const TAGS: Record<Direction, string[]> = {
-  worker_to_company: ['Isplata na vrijeme', 'Dobri uvjeti', 'Korektan odnos', 'Dobra organizacija', 'Uredan brod', 'Preporučujem'],
-  company_to_worker: ['Točan', 'Pouzdan', 'Stručan', 'Timski igrač', 'Ljubazan s gostima', 'Preporučujem'],
+  worker_to_company: ['Isplata na vrijeme', 'Dogovoreno ispoštovano', 'Korektan odnos', 'Dobra organizacija', 'Uredan i ispravan brod', 'Dobar smještaj posade'],
+  company_to_worker: ['Točan', 'Pouzdan', 'Stručan', 'Timski igrač', 'Ljubazan s gostima', 'Uredan i samostalan'],
 };
 const STAR_TEXT = () => tr('|Loše|Slabo|Dobro|Vrlo dobro|Odlično', '|Poor|Weak|Good|Very good|Excellent').split('|');
 // oznake se u bazu spremaju na hrvatskom; ovo je samo prikaz na engleskom
 const TAG_EN: Record<string, string> = {
   'Isplata na vrijeme': 'Paid on time', 'Dobri uvjeti': 'Good conditions', 'Korektan odnos': 'Fair treatment',
   'Dobra organizacija': 'Well organised', 'Uredan brod': 'Tidy boat', 'Preporučujem': 'Recommended',
+  'Dogovoreno ispoštovano': 'Kept the agreement', 'Uredan i ispravan brod': 'Tidy, well-kept boat', 'Dobar smještaj posade': 'Good crew accommodation',
+  'Uredan i samostalan': 'Tidy and independent',
   'Točan': 'Punctual', 'Pouzdan': 'Reliable', 'Stručan': 'Skilled', 'Timski igrač': 'Team player', 'Ljubazan s gostima': 'Friendly with guests',
 };
 export const tagLabel = (t: string) => tr(t, TAG_EN[t] ?? t);
@@ -100,6 +104,7 @@ export type PendingRating = {
 
 export function RateModal(props: { item: PendingRating | null; onClose: () => void; onDone: () => void }) {
   const toast = useToast();
+  const insets = useSafeAreaInsets();   // gumb "Kasnije" ne smije ući pod donju traku mobitela
   const [stars, setStars] = useState(0);
   const [tags, setTags] = useState<string[]>([]);
   const [comment, setComment] = useState('');
@@ -127,7 +132,7 @@ export function RateModal(props: { item: PendingRating | null; onClose: () => vo
     <Modal visible transparent animationType="slide" onRequestClose={props.onClose}>
       <KeyboardPad style={{ backgroundColor: 'rgba(2,6,23,0.65)', justifyContent: 'flex-end' }}>
         <View style={{ backgroundColor: C.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, borderWidth: 1, borderColor: C.border, maxHeight: '92%', width: '100%', maxWidth: 640, alignSelf: 'center' }}>
-          <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
+          <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 16 + Math.max(insets.bottom, 24) }} keyboardShouldPersistTaps="handled">
             <View style={{ width: 40, height: 4, backgroundColor: '#334155', borderRadius: 2, alignSelf: 'center', marginBottom: 12 }} />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <Avatar path={it.other_photo} name={it.other_name} size={48} logo={toCompany} />
@@ -187,23 +192,20 @@ export function RateModal(props: { item: PendingRating | null; onClose: () => vo
 // ---------------------------------------------------------------------
 // SURADNJE KOJE ČEKAJU OCJENU (kartice na vrhu Prijava / Oglasa)
 // ---------------------------------------------------------------------
-type Given = {
+export type GivenRating = {
   id: string; application_id: string; direction: Direction; stars: number; created_at: string;
   reveal_at: string; other_name: string; other_photo: string | null; job_title: string | null;
 };
-const dayMonth = (iso: string) => new Date(iso).toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'hr-HR', { day: 'numeric', month: 'numeric', year: 'numeric' });
 
 // openId: dodir na obavijest "Ocijenite suradnju" odmah otvara prozor za tu suradnju
 export function PendingRatings(props: { refreshKey?: number; openId?: string | null }) {
   const [items, setItems] = useState<PendingRating[]>([]);
-  const [given, setGiven] = useState<Given[]>([]);
   const [open, setOpen] = useState<PendingRating | null>(null);
   const [loaded, setLoaded] = useState(false);
 
   const load = useCallback(async () => {
-    const [p, g] = await Promise.all([supabase.rpc('my_pending_ratings'), supabase.rpc('my_given_ratings')]);
+    const p = await supabase.rpc('my_pending_ratings');
     setItems(p.error ? [] : ((p.data ?? []) as PendingRating[]));   // bez SQL nadogradnje: ništa ne prikazuj
-    setGiven(g.error ? [] : ((g.data ?? []) as Given[]));
     setLoaded(true);
   }, []);
   useEffect(() => { load(); }, [load, props.refreshKey]);
@@ -214,7 +216,7 @@ export function PendingRatings(props: { refreshKey?: number; openId?: string | n
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, props.openId]);
 
-  if (!items.length && !given.length) return null;
+  if (!items.length) return null;
   return (
     <View>
       {items.map((it) => {
@@ -239,24 +241,6 @@ export function PendingRatings(props: { refreshKey?: number; openId?: string | n
           </Card>
         );
       })}
-      {given.map((g) => (
-        <View key={g.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: C.border, borderRadius: 12, padding: 10, marginBottom: 10 }}>
-          <Avatar path={g.other_photo} name={g.other_name} size={32} logo={g.direction === 'worker_to_company'} />
-          <View style={{ flex: 1 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Text style={{ color: C.text, fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>{g.other_name}</Text>
-              <Stars value={g.stars} size={12} />
-            </View>
-            <View style={{ flexDirection: 'row', gap: 5, marginTop: 2 }}>
-              <Icon name="eye-off-outline" size={13} color={C.dim} style={{ marginTop: 1 }} />
-              <Text style={{ color: C.dim, fontSize: 12, flex: 1 }}>
-                {tr(`Vaša ocjena je spremljena. Prikazat će se kad ${g.other_name} ocijeni vas, a najkasnije ${dayMonth(g.reveal_at)}.`,
-                  `Your rating is saved. It will be shown once ${g.other_name} rates you, or on ${dayMonth(g.reveal_at)} at the latest.`)}
-              </Text>
-            </View>
-          </View>
-        </View>
-      ))}
       <RateModal item={open} onClose={() => setOpen(null)} onDone={() => { setOpen(null); load(); }} />
     </View>
   );
@@ -268,11 +252,22 @@ export function PendingRatings(props: { refreshKey?: number; openId?: string | n
 type Received = {
   id: string; direction: Direction; stars: number; tags: string[]; comment: string; created_at: string;
   job_title: string | null; category: string | null; job_end: string | null; rater_name: string; rater_photo: string | null;
+  rater_id?: string | null; company_id?: string | null;
 };
 
 export function RatingsList(props: { userId: string; company?: boolean; emptyText?: string; canReport?: boolean }) {
   const [rows, setRows] = useState<Received[] | null>(null);
   const [report, setReport] = useState<ReportTarget>(null);
+  const [worker, setWorker] = useState<WorkerBrief | null>(null);
+  const [companyId, setCompanyId] = useState<string | null>(null);
+
+  // dodir na sliku/ime: posada -> kratki profil posade, poslodavac -> profil tvrtke
+  async function openRater(r: Received) {
+    if (r.direction === 'company_to_worker') { if (r.company_id) setCompanyId(r.company_id); return; }
+    if (!r.rater_id) return;
+    const w = await loadWorkerBrief(r.rater_id);
+    if (w) setWorker(w);
+  }
 
   useEffect(() => {
     let live = true;
@@ -312,13 +307,15 @@ export function RatingsList(props: { userId: string; company?: boolean; emptyTex
       {mine.map((r) => (
         <View key={r.id} style={{ borderWidth: 1, borderColor: C.border, borderRadius: 12, padding: 12, marginTop: 8, backgroundColor: C.bg }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Avatar path={r.rater_photo} name={r.rater_name} size={34} logo={r.direction === 'company_to_worker'} />
-            <View style={{ flex: 1 }}>
+            <Pressable onPress={() => openRater(r)} hitSlop={6} disabled={!(r.rater_id || r.company_id)} accessibilityLabel={tr('Otvori profil', 'Open profile')}>
+              <Avatar path={r.rater_photo} name={r.rater_name} size={34} logo={r.direction === 'company_to_worker'} />
+            </Pressable>
+            <Pressable onPress={() => openRater(r)} disabled={!(r.rater_id || r.company_id)} style={{ flex: 1 }}>
               <Text style={{ color: C.text, fontWeight: '700' }} numberOfLines={1}>{r.rater_name}</Text>
               <Text style={{ color: C.dim, fontSize: 12 }} numberOfLines={1}>
                 {[r.category ? categoryName(r.category) : null, monthYear(r.job_end)].filter(Boolean).join(' · ')}
               </Text>
-            </View>
+            </Pressable>
             <Stars value={r.stars} />
           </View>
           {r.comment ? <Text style={{ color: C.text, marginTop: 8 }}>„{r.comment}”</Text> : null}
@@ -335,6 +332,8 @@ export function RatingsList(props: { userId: string; company?: boolean; emptyTex
         </View>
       ))}
       <ReportModal target={report} onClose={() => setReport(null)} />
+      <WorkerProfileModal worker={worker} onClose={() => setWorker(null)} />
+      <CompanyProfileModal companyId={companyId} onClose={() => setCompanyId(null)} />
     </View>
   );
 }

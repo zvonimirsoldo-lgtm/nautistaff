@@ -510,7 +510,7 @@ Prekidač u izborniku gore desno ("Jezik / Language") dodaje se tek kad je posad
 - Push kad se otvori ocjenjivanje + svaki push otvara stavku na koju se odnosi.
 - Admin ne vidi ocjene korisnika.
 
-## v2.42 – OBAVIJESTI OTVARAJU STAVKU, OCJENE (24.12.2026, poslano, čeka test)
+## v2.42 – OBAVIJESTI OTVARAJU STAVKU, OCJENE (24.12.2026, objavljeno)
 - SQL 17_nadogradnja_obavijesti_ocjene.sql (dodano i u 00; testirano lokalno, 2x pokretanje OK):
   - applications.rating_notified_at; ratings_daily() sad svakih sat vremena (cron 'nautistaff-ocjene' '5 * * * *'): obavijest "Ocijenite suradnju" unutar sata od otvaranja, jednom po suradnji, samo strani koja još nije ocijenila; payload {type:'rating', application_id, job_id}. Suradnje otvorene prije >7 dana označene kao obaviještene (bez hrpe starih obavijesti).
   - Prije: jednom dnevno u 9:00 i samo za suradnje otvorene u zadnja 24 h -> lako se propusti (npr. posao upisan s prošlim datumom).
@@ -522,6 +522,17 @@ Prekidač u izborniku gore desno ("Jezik / Language") dodaje se tek kad je posad
 - PendingRatings: ispod kartica "Ocijeni" napomena za svaku spremljenu neobjavljenu ocjenu ("Vaša ocjena je spremljena. Prikazat će se kad X ocijeni vas, a najkasnije dd.mm.gggg.").
 - Admin → Korisnici → detalji: odjeljak OCJENE (Primljene / Dane), zvjezdice, komentar, oznake, status Objavljena / Čeka objavu (datum) / Sakrivena, gumb Sakrij / Vrati. Red "Prosjek (objavljene ocjene)". Admin → Prijave: zvjezdice sad vektorske (Stars) umjesto ★☆.
 - Provjera tipova: tsc sa zamjenskim deklaracijama (/tmp/tc), TS2304 NE filtrirati (uhvatio je nowTs).
+
+## v2.43 – ZVONCE, ZAGLAVLJE, OCJENE (24.12.2026, poslano, čeka test)
+- Dogovor (mockup odobren): zaglavlje mobitel = logo + puni naziv "NautiStaff Live" + ZVONCE + slika profila. Statistika i oznaka tvrtke s mobilne trake u izbornik profila (na računalu ostaju gore + zvonce). Zlatni okvir + kormilo (helm.png) oko slike = verificiran poslodavac / verificirana posada (varijanta 3).
+- SQL 18_nadogradnja_zvonce.sql (dodano i u 00; testirano lokalno): tablica notifications (RLS: vidi samo svoje; realtime), send_push() SPREMA svaku obavijest pa šalje push, mark_notifications_read(p_ids|null), cleanup_notifications() cron 'nautistaff-ciscenje-obavijesti' 02:30 UTC (briše >60 dana), ratings_for() vraća i rater_id, company_id (DROP + CREATE jer se mijenja povratni tip).
+- NOVO src/notifications.tsx: NotificationsBell (broj nepročitanih, realtime + povratak u aplikaciju), popis (mobitel cijeli ekran, web padajući prozor): "Vaše ocjene čekaju objavu (n)" sklopivo (my_given_ratings) + obavijesti (ikona po tipu, prigušene pročitane, "Označi sve pročitano"); dodir = openNotificationTarget(data) (push.ts) -> isti put kao dodir na push.
+- Napomene o spremljenim ocjenama MAKNUTE s vrha Oglasa/Prijava (sad pod zvoncem). Kartice "Ocijeni" ostaju.
+- Ocjene: oznake bez "Preporučujem" (posada→poslodavac: Isplata na vrijeme, Dogovoreno ispoštovano, Korektan odnos, Dobra organizacija, Uredan i ispravan brod, Dobar smještaj posade; poslodavac→posada: Točan, Pouzdan, Stručan, Timski igrač, Ljubazan s gostima, Uredan i samostalan). Stare oznake se i dalje prikazuju (TAG_EN ih zadržava).
+- RatingsList: izgled isti, dodir na sliku/ime -> WorkerProfileModal (loadWorkerBrief u profileView) ili CompanyProfileModal.
+- RateModal: donji razmak (safe area) – gumb "Kasnije" više nije pod trakom mobitela.
+- CompanyBadge: novi "controlled" način (samo donji prozor, otvara se iz izbornika profila).
+- App.tsx promijenjen (Header) – u paketu.
 
 ## SLJEDEĆE (dogovor 24.12.)
 1. Svijetla tema + ekran "Postavke" (Jezik, Tema: Tamna / Svijetla / Prema mobitelu) – PRVO vizualni prijedlog.
