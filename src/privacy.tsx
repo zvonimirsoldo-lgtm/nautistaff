@@ -4,6 +4,7 @@ import { KeyboardPad } from './keyboard';
 import { Text } from './ui';
 import { Alert } from './alert';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { BlockedList } from './blocks';
 import { supabase } from './supabase';
 import { Btn, Field, Toggle, useToast, BtnRow } from './components';
 import { useAuth } from './auth';
@@ -288,6 +289,8 @@ export function PrivacySection(props: { userId: string; role: 'worker' | 'employ
           ) : null}
         </>
       ) : null}
+
+      {props.role !== 'admin' ? <BlockedList /> : null}
 
       <Btn title={tr('Promijeni lozinku', 'Change password')} icon="key-outline" variant="ghost" onPress={() => setPwOpen(true)} style={{ marginBottom: 8 }} />
       <Btn title={tr('Preuzmi moje podatke', 'Download my data')} icon="download-outline" variant="ghost" onPress={exportData} loading={busy === 'export'} style={{ marginBottom: 8 }} />

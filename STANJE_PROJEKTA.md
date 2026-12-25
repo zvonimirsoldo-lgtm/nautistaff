@@ -523,7 +523,7 @@ Prekidač u izborniku gore desno ("Jezik / Language") dodaje se tek kad je posad
 - Admin → Korisnici → detalji: odjeljak OCJENE (Primljene / Dane), zvjezdice, komentar, oznake, status Objavljena / Čeka objavu (datum) / Sakrivena, gumb Sakrij / Vrati. Red "Prosjek (objavljene ocjene)". Admin → Prijave: zvjezdice sad vektorske (Stars) umjesto ★☆.
 - Provjera tipova: tsc sa zamjenskim deklaracijama (/tmp/tc), TS2304 NE filtrirati (uhvatio je nowTs).
 
-## v2.43 – ZVONCE, ZAGLAVLJE, OCJENE (24.12.2026, poslano, čeka test)
+## v2.43 – ZVONCE, ZAGLAVLJE, OCJENE (24.12.2026, objavljeno, "odlično je")
 - Dogovor (mockup odobren): zaglavlje mobitel = logo + puni naziv "NautiStaff Live" + ZVONCE + slika profila. Statistika i oznaka tvrtke s mobilne trake u izbornik profila (na računalu ostaju gore + zvonce). Zlatni okvir + kormilo (helm.png) oko slike = verificiran poslodavac / verificirana posada (varijanta 3).
 - SQL 18_nadogradnja_zvonce.sql (dodano i u 00; testirano lokalno): tablica notifications (RLS: vidi samo svoje; realtime), send_push() SPREMA svaku obavijest pa šalje push, mark_notifications_read(p_ids|null), cleanup_notifications() cron 'nautistaff-ciscenje-obavijesti' 02:30 UTC (briše >60 dana), ratings_for() vraća i rater_id, company_id (DROP + CREATE jer se mijenja povratni tip).
 - NOVO src/notifications.tsx: NotificationsBell (broj nepročitanih, realtime + povratak u aplikaciju), popis (mobitel cijeli ekran, web padajući prozor): "Vaše ocjene čekaju objavu (n)" sklopivo (my_given_ratings) + obavijesti (ikona po tipu, prigušene pročitane, "Označi sve pročitano"); dodir = openNotificationTarget(data) (push.ts) -> isti put kao dodir na push.
@@ -534,9 +534,27 @@ Prekidač u izborniku gore desno ("Jezik / Language") dodaje se tek kad je posad
 - CompanyBadge: novi "controlled" način (samo donji prozor, otvara se iz izbornika profila).
 - App.tsx promijenjen (Header) – u paketu.
 
+## GOOGLE PLAY – PRIJAVA ZA PRODUKCIJU (25.12.2026)
+- 25.12. u 15:02 poslana prijava (Apply for production). Uvjet bio ispunjen: 12 testera, 14 dana. Google odgovara e-mailom vlasniku računa (obično ≤ 7 dana). Testeri OSTAJU u testu do odgovora.
+- Obrazac: svaki odgovor MAX 300 ZNAKOVA. Točni poslani odgovori: Claude Doc "Google Play – odgovori za produkciju (NautiStaff Live)" (https://claude.ai/artifact/6bgavPkh8sUpn44HGtKfcr).
+- Istog dana u Play Consoleu (App content je na .../app-content/overview; Data safety .../app-content/data-privacy-security):
+  - Content ratings ponovno ispunjen i poslan na pregled: All Other App Types; sadržaj korisnika = glavni sadržaj, može se prijaviti; blokiranje korisnika: No (PROMIJENITI u Yes nakon v2.44); online sadržaj Yes; lokacija se ne dijeli; nema kupnji.
+  - Data safety: Photos (collected, not shared, optional, app functionality). Location: Approximate + Precise (Precise MAKNUTI tek kad je u Play novi build bez FINE dozvole).
+  - Izjava "Location permissions" NIJE poslana – rok 28.1.2027.; rješava se novim buildom bez ACCESS_FINE_LOCATION (aplikacija koristi samo Balanced točnost, najmanji krug 30 km).
+- Nakon odobrenja: Production -> Create new release -> build iz knjižnice (NOVI build v2.44, ne stari) -> postupno 20 % pa 100 %.
+- Kad se uvedu plaćeni paketi za poslodavce: ažurirati Content ratings (kupnje) i provjeriti Googleova pravila naplate.
+
+## v2.44 – BLOKIRANJE KORISNIKA + BEZ PRECIZNE LOKACIJE (25.12.2026, poslano, čeka test) – TREBA NOVI BUILD
+- SQL 19_nadogradnja_blokiranje.sql (dodano i u 00; testirano lokalno): tablica user_blocks (RLS: vidi samo svoje blokade), is_blocked_between(a,b) (oba smjera), block_user / unblock_user / my_blocks(); trigger applications_block_check ("Prijava na ovaj oglas nije moguća."), notify_new_job bez blokiranih, live_feed (DROP+CREATE) bez oglasa tvrtki u blokadi. Admina nije moguće blokirati.
+- NOVO src/blocks.tsx: BlockButton (dno WorkerProfileModal / CompanyProfileModal: "Blokiraj korisnika" / "Blokiraj tvrtku" / "Odblokiraj", potvrda, zatvara profil), BlockedList u Privatnost i račun ("Blokirani korisnici", Odblokiraj), useMyBlockedIds, blockListeners (osvježava Ponude i Oglase).
+- MyJobs: prijave posade koju je poslodavac blokirao se ne prikazuju.
+- Precizna lokacija: u app.json "android": { "blockedPermissions": ["android.permission.ACCESS_FINE_LOCATION"] } -> NOVI BUILD (verzija ostaje 1.1.0 -> isti runtimeVersion, OTA radi; versionCode se povećava). Kod se ne mijenja (Balanced točnost).
+- Nakon builda: AAB u zatvoreni test (Alpha), provjeriti da "Koristi lokaciju" i krug 30 km rade; zatim Data safety -> makni Precise; Content ratings -> blokiranje Yes.
+- Pravno (Lea ODOBRILA 25.12.): legal.ts TERMS_VERSION 2026-12-25 (svi ponovno prihvaćaju); Uvjeti t.5 + Politika (2 podaci, 3 svrha čl.6(1)(b), 4 tko vidi, 5 čuvanje) dopunjeni o blokiranju. public/uvjeti.html i public/privatnost.html regenerirani (nova skripta /tmp/lg/gen.js iz legal.ts; stara /tmp/legalgen nestala – izgled je možda malo drukčiji od brisanje-racuna/impressum). export_my_data još ne uključuje blokade.
+
 ## SLJEDEĆE (dogovor 24.12.)
 1. Svijetla tema + ekran "Postavke" (Jezik, Tema: Tamna / Svijetla / Prema mobitelu) – PRVO vizualni prijedlog.
 2. Faza D (a: obavijesti iz baze na jeziku korisnika – profiles.language već postoji, default 'hr'; b: EN Uvjeti i Politika – Lea odobrava, i EN napomene).
 3. Faza E: gumb "Prevedi" (DeepL) – na poziv.
-4. Pripremiti odgovore za Google Play upitnik za produkciju (oko 24.–25.12.; ≥12 testera 14 dana).
+4. (OBAVLJENO 25.12.) Prijava za produkciju poslana – čeka se Google; prije objave novi build v2.44.
 5. Kasnije: EAS Workflows; skaliranje kad se pohrana približi ~500 MB; brzi pregled profila na webu za poslodavca.

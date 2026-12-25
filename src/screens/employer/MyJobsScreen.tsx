@@ -15,6 +15,7 @@ import { FilterSelect, Pill, SearchBox, Sort, sortBy, TableHead, TableRow, useWi
 import type { RepostData } from './PostJobScreen';
 import ReportModal, { ReportTarget } from '../../report';
 import { Avatar } from '../../avatar';
+import { blockListeners } from '../../blocks';
 import { PendingRatings, RatingLine } from '../../ratings';
 import { WorkerBrief, WorkerProfileModal } from '../../profileView';
 import { employerNotice } from '../../notices';
@@ -130,11 +131,18 @@ export default function MyJobsScreen(props: {
       .eq('company_id', props.companyId)
       .order('start_at', { ascending: true });
     if (error) Alert.alert(tr('Greška pri učitavanju', 'Loading error'), error.message);
-    else setJobs((data ?? []) as unknown as Job[]);
+    else {
+      // prijave posade koju je poslodavac blokirao se ne prikazuju
+      const { data: bl } = await supabase.from('user_blocks').select('blocked_id');
+      const blocked = new Set(((bl ?? []) as { blocked_id: string }[]).map((b) => b.blocked_id));
+      const list = (data ?? []) as unknown as Job[];
+      setJobs(blocked.size ? list.map((j) => ({ ...j, applications: (j.applications ?? []).filter((a) => !blocked.has(a.worker_id)) })) : list);
+    }
     setLoading(false);
   }, [props.companyId]);
 
   useEffect(() => { load(); }, [load, props.refreshKey]);
+  useEffect(() => { blockListeners.add(load); return () => { blockListeners.delete(load); }; }, [load]);
   // dodir na obavijest: prebaci na skupinu u kojoj je oglas i otvori ga
   const focusDone = React.useRef(false);
   useEffect(() => {

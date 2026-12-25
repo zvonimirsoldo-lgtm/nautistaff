@@ -13,6 +13,7 @@ import { HelmVerified, VerifiedBadge } from './components';
 import { CATEGORIES } from './utils';
 import { tr } from './i18n';
 import { LangChips, LangLevel } from './languages';
+import { BlockButton } from './blocks';
 
 export type WorkerBrief = {
   id: string;
@@ -118,6 +119,7 @@ export function WorkerProfileModal(props: { worker: WorkerBrief | null; onClose:
 
           <Heading text={tr('OCJENE POSLODAVACA', 'EMPLOYER RATINGS')} />
           <RatingsList userId={w.id} emptyText={tr('Još nema ocjena – nova posada.', 'No ratings yet – new crew.')} />
+          <BlockButton userId={w.id} name={w.name} onBlocked={props.onClose} />
         </>
       ) : null}
     </Sheet>
@@ -170,6 +172,7 @@ export function CompanyProfileModal(props: { companyId: string | null; onClose: 
             </View>
             <Heading text={tr('OCJENE POSADE', 'CREW RATINGS')} />
             <RatingsList userId={c.owner_id} company emptyText={tr('Ovaj poslodavac još nema ocjena.', 'This employer has no ratings yet.')} />
+            <BlockButton userId={c.owner_id} name={c.name} company onBlocked={props.onClose} />
           </>
         )}
     </Sheet>

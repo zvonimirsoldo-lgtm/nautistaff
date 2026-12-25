@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { blockListeners } from '../../blocks';
 import { Pressable, View } from 'react-native';
 import { Text } from '../../ui';
 import { Alert } from '../../alert';
@@ -50,6 +51,9 @@ export default function FeedScreen(props: {
     setJobs(list);
     return list;
   }, [toast, loc, radius]);
+
+  // blokirali ste tvrtku (npr. iz njezina profila) -> njezini oglasi nestaju s popisa
+  useEffect(() => { const f = () => { load(); }; blockListeners.add(f); return () => { blockListeners.delete(f); }; }, [load]);
 
   useEffect(() => {
     load();

@@ -22,7 +22,7 @@ module.exports = ({ config }) => {
       },
       package: 'hr.nautistaff.app',
       ...(hasFirebase ? { googleServicesFile: './google-services.json' } : {}),
-      permissions: ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'POST_NOTIFICATIONS'],
+      permissions: ['ACCESS_COARSE_LOCATION', 'POST_NOTIFICATIONS'],
     },
     // AŽURIRANJE "PREKO ZRAKA": mobiteli preuzimaju nove verzije koda s Expo servera.
     // runtimeVersion = "version" iz app.json. Kad dodajemo nove dodatke ili dozvole,
