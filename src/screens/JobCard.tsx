@@ -79,7 +79,7 @@ export default function JobCard(props: {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', rowGap: 6 }}>
         <View style={{ marginRight: 8 }}>
           {isFilled
-            ? <Badge text={tr('Popunjeno', 'Filled')} icon="anchor" color={C.sky} />
+            ? <Badge text={tr('Popunjeno', 'Position filled')} icon="anchor" color={C.sky} />
             : j.is_vip
             ? <Badge text={tr('VIP partner', 'VIP partner')} icon="crown-outline" color={C.bg} bg={C.amber} />
             : j.is_live ? <Badge text={tr('LIVE · HITNO', 'LIVE · URGENT')} icon="lightning-bolt" color={C.red} /> : <Badge text={tr('Oglas', 'Job')} color={C.muted} />}
@@ -118,14 +118,14 @@ export default function JobCard(props: {
         ) : <View />}
         {props.preview ? (
             <Text style={{ color: j.job_status === 'active' ? C.green : C.dim, fontWeight: '700' }}>
-              {j.job_status === 'active' ? tr('Aktivan', 'Active') : j.job_status === 'filled' ? tr('Popunjen', 'Filled') : tr('Zatvoren', 'Closed')}
+              {j.job_status === 'active' ? tr('Aktivan', 'Active') : j.job_status === 'filled' ? tr('Popunjen', 'Position filled') : tr('Zatvoren', 'Closed')}
             </Text>
           )
           : st === 'pending' ? <IconText icon="send-check-outline" color={C.sky} bold>{tr('Prijava poslana', 'Application sent')}</IconText>
           : st === 'accepted' ? <IconText icon="check-circle-outline" iconColor={C.green} color={C.green} bold>{tr('Prihvaćeni ste!', 'You are accepted!')}</IconText>
           : st === 'rejected' ? <Text style={{ color: C.dim, fontWeight: '600' }}>{tr('Nije odabrano', 'Not selected')}</Text>
           : st === 'quit' ? <Text style={{ color: C.dim, fontWeight: '600' }}>{tr('Odustali ste', 'You withdrew')}</Text>
-          : isFilled ? <Text style={{ color: C.dim, fontWeight: '600' }}>{tr('Popunjeno', 'Filled')}</Text>
+          : isFilled ? <Text style={{ color: C.dim, fontWeight: '600' }}>{tr('Popunjeno', 'Position filled')}</Text>
           : busy ? (
             <Btn
               title={tr('Zauzeto', 'Busy')} icon="lock-outline" small variant="ghost"
@@ -152,7 +152,7 @@ export type JobInfoData = Pick<FeedJob, 'company_name' | 'company_verified' | 'c
 export function JobInfo(props: { job: JobInfoData; hideSpots?: boolean; myLangs?: LangLevel[] | null }) {
   const j = props.job;
   const spotsLeft = j.spots - j.filled;
-  const spotsText = spotsLeft <= 0 || j.job_status === 'filled' ? `${tr('Popunjeno', 'Filled')} ${j.filled}/${j.spots}` : `${spotsLeft} ${spotsLeft === 1 ? tr('mjesto', 'spot') : tr('mjesta', 'spots')}`;
+  const spotsText = spotsLeft <= 0 || j.job_status === 'filled' ? `${tr('Popunjeno', 'Position filled')} ${j.filled}/${j.spots}` : `${spotsLeft} ${spotsLeft === 1 ? tr('mjesto', 'spot') : tr('mjesta', 'spots')}`;
   const reqText = [props.hideSpots ? '' : spotsText, j.licence || ''].filter(Boolean).join('  ·  ');
   return (
     <>

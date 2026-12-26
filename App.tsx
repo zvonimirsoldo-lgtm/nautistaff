@@ -167,24 +167,28 @@ function Root() {
   const k = `${profile.id}-${lang}`;
   if (profile.role === 'admin') return <AdminApp key={k} />;
   if (profile.role === 'employer') return <EmployerApp key={k} userId={profile.id} />;
-  if (Platform.OS === 'web') return <WorkerWebNotice />;
+  // posada na webu (npr. iPhone u Safariju): cijela aplikacija + napomena o mobilnoj aplikaciji
+  if (Platform.OS === 'web') return <View style={{ flex: 1 }}><WorkerWebBanner /><WorkerApp key={k} userId={profile.id} /></View>;
   return <WorkerApp key={k} userId={profile.id} />;
 }
 
-// WEB je za poslodavce i admina. Posada koristi mobilnu aplikaciju (obavijesti, lokacija, odbrojavanje).
-function WorkerWebNotice() {
+// Posada na webu nema push obavijesti -> kratka napomena (može se zatvoriti, pamti se u pregledniku)
+function WorkerWebBanner() {
+  const [hidden, setHidden] = useState(() => {
+    try { return typeof window !== 'undefined' && window.localStorage.getItem('ns.webBanner') === '1'; } catch { return false; }
+  });
+  if (hidden) return null;
+  const close = () => { try { window.localStorage.setItem('ns.webBanner', '1'); } catch {} setHidden(true); };
   return (
-    <View style={{ flex: 1, padding: 24, justifyContent: 'center', alignItems: 'center' }}>
-      <View style={{ maxWidth: 460, width: '100%' }}>
-        <View style={{ alignItems: 'center', marginBottom: 10 }}><Icon name="cellphone" size={48} color={C.sky} /></View>
-        <Text style={{ color: C.text, fontSize: 18, fontWeight: '800', textAlign: 'center', marginBottom: 8 }}>{tr('Za posadu je mobilna aplikacija', 'Crew use the mobile app')}</Text>
-        <Text style={{ color: C.muted, textAlign: 'center', lineHeight: 20, marginBottom: 18 }}>
-          {tr('Web stranica je namijenjena poslodavcima. Ponude, odbrojavanje i obavijesti o novim poslovima dobivate u aplikaciji na mobitelu, gdje se prijavljujete istim e-mailom i lozinkom.',
-            'The website is for employers. Job offers, countdowns and new-job notifications are in the mobile app, where you log in with the same e-mail and password.')}
-        </Text>
-        <Btn title={tr('Preuzmi aplikaciju za Android', 'Download the Android app')} onPress={() => Linking.openURL(APK_URL)} />
-        <Btn title={tr('Odjava', 'Log out')} variant="ghost" onPress={logout} style={{ marginTop: 10 }} />
-      </View>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: C.card, borderBottomWidth: 1, borderBottomColor: C.border }}>
+      <Icon name="cellphone-message" size={20} color={C.sky} />
+      <Text style={{ color: C.muted, fontSize: 12, flex: 1, lineHeight: 17 }}>
+        {tr('Na webu nema trenutnih obavijesti o novim ponudama – provjerite zvonce. Za obavijesti koristite aplikaciju: ', 'The website has no instant notifications about new jobs – check the bell. For notifications use the app: ')}
+        <Text style={{ color: C.sky, fontSize: 12, fontWeight: '700' }} onPress={() => Linking.openURL(APK_URL)}>Android</Text>
+        {tr(' · iPhone uskoro.', ' · iPhone coming soon.')}
+      </Text>
+      <Pressable onPress={close} hitSlop={10} accessibilityLabel={tr('Zatvori', 'Close')}><Icon name="close" size={18} color={C.dim} /></Pressable>
     </View>
   );
 }
+

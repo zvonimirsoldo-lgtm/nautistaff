@@ -69,7 +69,7 @@ function groupOfJob(job: Job, now: number): Group {
 const PHASE = {
   active: { get text() { return tr('Aktivan', 'Active'); }, color: C.green, icon: 'access-point' as IconName },
   deciding: { get text() { return tr('Odaberite kandidata', 'Choose a candidate'); }, color: C.amberLight, icon: 'timer-sand' as IconName },
-  filled: { get text() { return tr('Popunjen', 'Filled'); }, color: C.sky, icon: 'anchor' as IconName },
+  filled: { get text() { return tr('Popunjen', 'Position filled'); }, color: C.sky, icon: 'anchor' as IconName },
   closed: { get text() { return tr('Otkazan', 'Cancelled'); }, color: C.dim, icon: 'close-circle-outline' as IconName },
   expired: { get text() { return tr('Istekao', 'Expired'); }, color: C.dim, icon: 'clock-outline' as IconName },
 };
@@ -176,7 +176,7 @@ export default function MyJobsScreen(props: {
       [
         { text: tr('Odustani', 'Cancel'), style: 'cancel' },
         { text: tr('Otkaži oglas', 'Cancel job'), style: 'destructive', onPress: () => setStatus(job, 'closed') },
-        { text: tr('Popunjeno', 'Filled'), onPress: () => setStatus(job, 'filled') },
+        { text: tr('Popunjeno', 'Position filled'), onPress: () => setStatus(job, 'filled') },
       ],
     );
   }
@@ -311,7 +311,7 @@ export default function MyJobsScreen(props: {
     <SegmentTabs
       options={[
         { value: 'active', label: tr('Aktivni', 'Active'), icon: 'access-point', count: active.length },
-        { value: 'filled', label: tr('Popunjeni', 'Filled'), icon: 'anchor', count: filledJobs.length },
+        { value: 'filled', label: tr('Popunjeni', 'Position filled'), icon: 'anchor', count: filledJobs.length },
         { value: 'archive', label: tr('Arhiva', 'Archive'), icon: 'treasure-chest-outline', count: archive.length },
       ]}
       value={view}
@@ -469,7 +469,7 @@ export default function MyJobsScreen(props: {
           <Empty text={view === 'active'
             ? tr('Nemate aktivnih oglasa. Objavite ponudu na kartici „Objava" ili ponovno objavite oglas iz arhive.', 'You have no active jobs. Post one in the “Post” tab or repost a job from the archive.')
             : view === 'filled'
-            ? tr('Nema popunjenih oglasa. Kad prihvatite posadu za sva mjesta, oglas se seli ovamo do kraja posla.', 'No filled jobs. When you hire crew for all spots, the job moves here until the work ends.')
+            ? tr('Nema popunjenih oglasa. Kad prihvatite posadu za sva mjesta, oglas se seli ovamo do kraja posla.', 'No filled positions. When you hire crew for all spots, the job moves here until the work ends.')
             : tr('Arhiva je prazna. Ovdje dolaze otkazani oglasi, oglasi koji su istekli bez popune i završeni poslovi.', 'The archive is empty. Cancelled jobs, jobs that expired unfilled and finished jobs go here.')} />
         )
         : (props.focusJob ? [...list.filter((x) => x.job.id === props.focusJob), ...list.filter((x) => x.job.id !== props.focusJob)] : list).map(({ job, phase }) => {

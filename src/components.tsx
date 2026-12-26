@@ -306,7 +306,7 @@ export function SegmentTabs<T extends string>(props: {
                 </View>
               ) : null}
             </View>
-            <Text style={{ color: on ? C.sky : C.muted, fontWeight: '700', fontSize: 13, marginTop: 3 }}>{o.label}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: on ? C.sky : C.muted, fontWeight: '700', fontSize: 13, marginTop: 3 }}>{o.label}</Text>
           </Pressable>
         );
       })}

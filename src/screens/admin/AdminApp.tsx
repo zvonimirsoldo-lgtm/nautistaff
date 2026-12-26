@@ -11,10 +11,11 @@ import { RegistryBox, RegistryInfo } from '../../registry';
 import { errorText } from '../../utils';
 import { IconName, IconText } from '../../icons';
 import UsersScreen from './UsersScreen';
+import AdminJobsScreen from './AdminJobsScreen';
 import JobCard, { FeedJob } from '../JobCard';
 import { Icon } from '../../icons';
 
-type Tab = 'certs' | 'companies' | 'reports' | 'users';
+type Tab = 'certs' | 'companies' | 'reports' | 'jobs' | 'users';
 type Feedback = {
   id: string; kind: 'bug' | 'idea' | 'other'; message: string; role: string; app_version: string; platform: string;
   status: 'new' | 'done'; created_at: string; profiles: { full_name: string } | null;
@@ -163,7 +164,7 @@ export default function AdminApp() {
 
   return (
     <View style={{ flex: 1 }}>
-      {tab === 'users' ? <UsersScreen /> : (
+      {tab === 'users' ? <UsersScreen /> : tab === 'jobs' ? <AdminJobsScreen /> : (
       <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }}>
         {tab === 'reports' ? (
           <>
@@ -304,6 +305,7 @@ export default function AdminApp() {
           { id: 'certs', label: 'Dokumenti', icon: 'certificate-outline', badge: certs.length },
           { id: 'companies', label: 'Tvrtke', icon: 'ship-wheel', badge: companies.length },
           { id: 'reports', label: 'Prijave', icon: 'flag-outline', badge: reports.length + newFeedback },
+          { id: 'jobs', label: 'Oglasi', icon: 'briefcase-outline' },
           { id: 'users', label: 'Korisnici', icon: 'account-group-outline' },
         ]}
         active={tab}

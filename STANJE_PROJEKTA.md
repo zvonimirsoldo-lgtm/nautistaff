@@ -534,7 +534,7 @@ Prekidač u izborniku gore desno ("Jezik / Language") dodaje se tek kad je posad
 - CompanyBadge: novi "controlled" način (samo donji prozor, otvara se iz izbornika profila).
 - App.tsx promijenjen (Header) – u paketu.
 
-## GOOGLE PLAY – PRIJAVA ZA PRODUKCIJU (25.12.2026)
+## GOOGLE PLAY – PRIJAVA ZA PRODUKCIJU (25.12.2026) – ODOBRENO 26.12.2026. u 16:39 (e-mail "granted Google Play production access")
 - 25.12. u 15:02 poslana prijava (Apply for production). Uvjet bio ispunjen: 12 testera, 14 dana. Google odgovara e-mailom vlasniku računa (obično ≤ 7 dana). Testeri OSTAJU u testu do odgovora.
 - Obrazac: svaki odgovor MAX 300 ZNAKOVA. Točni poslani odgovori: Claude Doc "Google Play – odgovori za produkciju (NautiStaff Live)" (https://claude.ai/artifact/6bgavPkh8sUpn44HGtKfcr).
 - Istog dana u Play Consoleu (App content je na .../app-content/overview; Data safety .../app-content/data-privacy-security):
@@ -544,13 +544,35 @@ Prekidač u izborniku gore desno ("Jezik / Language") dodaje se tek kad je posad
 - Nakon odobrenja: Production -> Create new release -> build iz knjižnice (NOVI build v2.44, ne stari) -> postupno 20 % pa 100 %.
 - Kad se uvedu plaćeni paketi za poslodavce: ažurirati Content ratings (kupnje) i provjeriti Googleova pravila naplate.
 
-## v2.44 – BLOKIRANJE KORISNIKA + BEZ PRECIZNE LOKACIJE (25.12.2026, poslano, čeka test) – TREBA NOVI BUILD
+## v2.44 – BLOKIRANJE KORISNIKA + BEZ PRECIZNE LOKACIJE (25.12.2026, OBJAVLJENO: SQL 19, eas update, web, git; build 6 (1.1.0) u Alpha objavljen 25.12.; Data safety bez Precise + Content ratings blokiranje Yes objavljeni 26.12.)
 - SQL 19_nadogradnja_blokiranje.sql (dodano i u 00; testirano lokalno): tablica user_blocks (RLS: vidi samo svoje blokade), is_blocked_between(a,b) (oba smjera), block_user / unblock_user / my_blocks(); trigger applications_block_check ("Prijava na ovaj oglas nije moguća."), notify_new_job bez blokiranih, live_feed (DROP+CREATE) bez oglasa tvrtki u blokadi. Admina nije moguće blokirati.
 - NOVO src/blocks.tsx: BlockButton (dno WorkerProfileModal / CompanyProfileModal: "Blokiraj korisnika" / "Blokiraj tvrtku" / "Odblokiraj", potvrda, zatvara profil), BlockedList u Privatnost i račun ("Blokirani korisnici", Odblokiraj), useMyBlockedIds, blockListeners (osvježava Ponude i Oglase).
 - MyJobs: prijave posade koju je poslodavac blokirao se ne prikazuju.
 - Precizna lokacija: u app.json "android": { "blockedPermissions": ["android.permission.ACCESS_FINE_LOCATION"] } -> NOVI BUILD (verzija ostaje 1.1.0 -> isti runtimeVersion, OTA radi; versionCode se povećava). Kod se ne mijenja (Balanced točnost).
 - Nakon builda: AAB u zatvoreni test (Alpha), provjeriti da "Koristi lokaciju" i krug 30 km rade; zatim Data safety -> makni Precise; Content ratings -> blokiranje Yes.
 - Pravno (Lea ODOBRILA 25.12.): legal.ts TERMS_VERSION 2026-12-25 (svi ponovno prihvaćaju); Uvjeti t.5 + Politika (2 podaci, 3 svrha čl.6(1)(b), 4 tko vidi, 5 čuvanje) dopunjeni o blokiranju. public/uvjeti.html i public/privatnost.html regenerirani (nova skripta /tmp/lg/gen.js iz legal.ts; stara /tmp/legalgen nestala – izgled je možda malo drukčiji od brisanje-racuna/impressum). export_my_data još ne uključuje blokade.
+
+## (UČINJENO u v2.45, ali Lea promijenila: umjesto "Staffed" svugdje "Position filled") EN izrazi umjesto "Filled"
+- MyJobs kartica (Popunjeni): "Filled" -> "Staffed"; oznaka statusa (MyJobs PHASE filled, JobCard red 121): "Staffed"; stupac web tablice "FILLED" -> "STAFFED"
+- MyJobs izbor kod završetka oglasa (red ~179 "Popunjeno"): "All spots staffed"; prazan popis: "No staffed jobs…"
+- JobCard oznaka u Ponudama (red 82, 128 "Popunjeno"): "Position filled"; spotsText "Filled 1/1" -> "Staffed 1/1"
+- ApplicationsScreen status closed "Job filled" -> "Position filled"
+- Samo eas update.
+
+## POSADA NA iPHONEU (web) – Plan A UČINJEN u v2.45
+- Problem: posada na iPhoneu se može registrirati na webu, ali nakon prijave App.tsx (red ~170) za worker na webu prikazuje WorkerWebNotice ("Za posadu je mobilna aplikacija" + samo Android gumb) -> ne mogu ništa.
+- Plan A (iduća verzija): maknuti WorkerWebNotice, pustiti WorkerApp na web; provjeriti u Safariju na mobitelu Ponude (lokacija preglednika), Prijave, Dokumenti (upload), Profil, zvonce; dodati napomenu "Za trenutne push obavijesti uskoro stiže iPhone aplikacija". Bez builda (eas update + web).
+- Plan B (DOGOVOR 26.12.: kreće čim Google odobri produkciju): iOS aplikacija u App Storeu. Nema obveznog zatvorenog testa (TestFlight neobavezan); pregled cilj 50 % < 24 h, 90 % < 48 h; trebaju demo računi posada + poslodavac s podacima i lozinkom koja ne istječe, snimke zaslona iPhonea, privacy labels, dobna oznaka. Apple Developer 99 USD/god. Pojedinac (individual) NE treba D-U-N-S, prodavatelj = ime osobe (npr. Lea Gelić); organizacija (d.o.o.) treba D-U-N-S. EAS build u oblaku (Mac ne treba), APNs ključ preko EAS-a. Prijava putem Applea treba samo ako se uvede prijava putem Googlea.
+
+## v2.45 – ADMIN OGLASI + BRISANJE, ČIŠĆENJE, STAFFED, POSADA NA WEBU (26.12.2026, poslano, čeka test)
+- SQL 20_nadogradnja_admin_oglasi.sql (dodano u 00; testirano lokalno): admin_list_jobs(p_status, p_search) (svi statusi, broj prijava/ocjena/otvorenih prijava sadržaja), admin_delete_job(p_job, p_reason) – briše oglas (+ prijave i ocjene kaskadno), refresh_ratings pogođenima, admin_audit 'delete_job' (target = vlasnik, reason "Oglas: naslov · razlog"), push vlasniku "Oglas je uklonjen" (type job_removed).
+- Odluka korisnika: admin brisanje = obrisati sve (oglas, prijave, ocjene).
+- 21_ciscenje_testnih_podataka.sql: ZASEBNO, NIJE u 00, pokreće se ručno jednom (A pregled, B brisanje u transakciji): briše oglase, prijave, ocjene, obavijesti, prijave sadržaja uz oglase/ocjene, quit_count=0, refresh_ratings svima. Korisnik nije odabrao opseg -> pretpostavka: skripta samo pripremljena, on odlučuje hoće li je pokrenuti.
+- NOVO screens/admin/AdminJobsScreen.tsx: admin kartica "Oglasi" (traži, filter Svi/Aktivni/Popunjeni/Zatvoreni, kartica oglasa, "Obriši oglas" -> prozor s razlogom).
+- EN: Lea odlučila (26.12.): svugdje "Position filled" (kartica Popunjeni, oznaka statusa, broj mjesta "Position filled 1/1", izbor kod završetka, Ponude, status prijave); stupac web tablice "FILLED"; prazan popis "No filled positions…". NE koristiti "Staffed".
+- App.tsx: posada na webu više ne dobiva WorkerWebNotice nego cijelu aplikaciju + WorkerWebBanner (nema push obavijesti, zvonce, Android link, iPhone uskoro; zatvara se, pamti u localStorage).
+- config.ts APK_URL -> Google Play stranica (https://play.google.com/store/apps/details?id=hr.nautistaff.app). Cloudflare redirect nautistaff.com/android još vodi na stari APK -> preusmjeriti na Play link.
+- Pravno (Lea ODOBRILA 26.12.): Politika t.2 Administratorski zapisnik + "kada obriše oglas"; TERMS_VERSION 2026-12-26 (svi jednom ponovno potvrđuju); public/uvjeti.html i privatnost.html regenerirani (/tmp/lg/gen.js).
 
 ## SLJEDEĆE (dogovor 24.12.)
 1. Svijetla tema + ekran "Postavke" (Jezik, Tema: Tamna / Svijetla / Prema mobitelu) – PRVO vizualni prijedlog.

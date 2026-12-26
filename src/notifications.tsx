@@ -52,6 +52,7 @@ const ICON: Record<string, { icon: IconName; color: string }> = {
   rating: { icon: 'star-outline', color: C.amberLight },
   doc_expired: { icon: 'certificate-outline', color: C.red },
   doc_expiring: { icon: 'certificate-outline', color: C.amberLight },
+  job_removed: { icon: 'briefcase-remove-outline', color: C.red },
 };
 
 const pad = (x: number) => String(x).padStart(2, '0');

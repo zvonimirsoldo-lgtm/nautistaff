@@ -35,7 +35,7 @@ const STATUS = {
   rejected: { get text() { return tr('Nije odabrano', 'Not selected'); }, color: C.dim },
   withdrawn: { get text() { return tr('Povučeno', 'Withdrawn'); }, color: C.dim },
   cancelled: { get text() { return tr('Otkazano', 'Cancelled'); }, color: C.dim },
-  closed: { get text() { return tr('Oglas popunjen', 'Job filled'); }, color: C.dim },
+  closed: { get text() { return tr('Oglas popunjen', 'Position filled'); }, color: C.dim },
   quit: { get text() { return tr('Odustali ste', 'You withdrew'); }, color: C.amberLight },
 };
 

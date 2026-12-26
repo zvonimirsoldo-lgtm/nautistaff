@@ -1,10 +1,10 @@
 // =====================================================================
-// PRAVNI TEKSTOVI (verzija 2026-12-07, potvrdili Lea i Zvonimir; 2026-12-25 dodano blokiranje, odobrila Lea) - preporuka: pregled odvjetnika.
+// PRAVNI TEKSTOVI (verzija 2026-12-07, potvrdili Lea i Zvonimir; 2026-12-25 dodano blokiranje, 2026-12-26 brisanje oglasa u zapisniku; odobrila Lea) - preporuka: pregled odvjetnika.
 // Kad promijenite tekst Uvjeta ili Politike, povećajte TERMS_VERSION:
 // svi korisnici će pri sljedećem otvaranju aplikacije morati ponovno prihvatiti.
 // =====================================================================
 
-export const TERMS_VERSION = '2026-12-25';
+export const TERMS_VERSION = '2026-12-26';
 
 // Pružatelj usluge / voditelj obrade
 export const OPERATOR_NAME = 'Lea Gelić, OIB 38351174926';
@@ -146,7 +146,7 @@ export const PRIVACY: LegalSection[] = [
       '• Dojmovi i prijave grešaka: poruka koju pošaljete, uz verziju aplikacije i vrstu uređaja.',
       '• Tehnički podaci: oznaka uređaja (device token) za isporuku push obavijesti.',
       '• Podaci o poslodavcima: naziv tvrtke/obrta, OIB, javno dostupni podaci iz Sudskog registra, matična baza, flota plovila (kategorija, model, ime, osnovni podaci i uvjeti za posadu), kontakt brojevi tvrtke (do 5) i e-mail.',
-      '• Administratorski zapisnik: kada administrator blokira, odblokira ili obriše račun, kada se neaktivan račun automatski obriše te kada se verificira tvrtka, bilježe se datum, radnja, e-mail korisnika i razlog.',
+      '• Administratorski zapisnik: kada administrator blokira, odblokira ili obriše račun, kada obriše oglas, kada se neaktivan račun automatski obriše te kada se verificira tvrtka, bilježe se datum, radnja, e-mail korisnika i razlog.',
     ],
   },
   {

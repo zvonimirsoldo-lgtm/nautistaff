@@ -4,8 +4,8 @@ export const SUPABASE_URL = 'https://suefcxhphcryztwwxiyq.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_Fhsn-ipaWl4qbj8ojaF-xA_0nWq5kvO';
 
 // Link za preuzimanje Android aplikacije (prikazuje se posadi koja otvori web stranicu).
-// Kad napravite novi APK, ovdje upišite novi link.
-export const APK_URL = 'https://expo.dev/accounts/zvonimir11/projects/nautistaff/builds/d2fbde63-c045-4853-9356-c4147bff5ce7';
+// Od v2.45: stranica aplikacije na Google Playu (do javne objave radi samo testerima).
+export const APK_URL = 'https://play.google.com/store/apps/details?id=hr.nautistaff.app';
 
 // Kratki stalni link za dijeljenje (gumb "Pozovi kolegu").
 // Preusmjerava se u Cloudflareu (Rules -> Redirect Rules) na trenutni APK,
