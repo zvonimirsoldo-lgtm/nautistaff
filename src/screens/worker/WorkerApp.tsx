@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { supabase } from '../../supabase';
 import { tr } from '../../i18n';
 import { TabBar, useToast } from '../../components';
-import { getMyLocation, LatLng } from '../../location';
+import { getMyLocationDetailed, LatLng, LocFail } from '../../location';
 import { locationListeners } from '../../privacy';
 import FeedScreen from './FeedScreen';
 import ApplicationsScreen from './ApplicationsScreen';
@@ -21,6 +21,8 @@ export default function WorkerApp(props: { userId: string }) {
   const [news, setNews] = useState(0);
   const [loc, setLoc] = useState<LatLng | null>(null);
   const [locAsked, setLocAsked] = useState(false);
+  // zašto trenutna lokacija nije dobivena; 'stored' = koristimo zadnju spremljenu
+  const [locFail, setLocFail] = useState<LocFail | 'stored' | null>(null);
   const toast = useToast();
   // dodir na obavijest: otvori karticu i stavku na koju se obavijest odnosi
   const [focusJob, setFocusJob] = useState<Focus>(null);
@@ -47,17 +49,23 @@ export default function WorkerApp(props: { userId: string }) {
   // LOKACIJA: spremamo zadnju poznatu lokaciju da obavijesti stižu za ponude u krugu 30 km
   const updateLocation = useCallback(async () => {
     // korisnik je u Profilu → Privatnost možda isključio korištenje lokacije
-    const { data: w } = await supabase.from('worker_profiles').select('share_location').eq('user_id', props.userId).maybeSingle();
+    const { data: w } = await supabase.from('worker_profiles').select('share_location, lat, lng').eq('user_id', props.userId).maybeSingle();
     if (w && w.share_location === false) {
       setLocAsked(true);
       setLoc(null);
+      setLocFail(null);
       return;
     }
-    const l = await getMyLocation();
+    const r = await getMyLocationDetailed();
     setLocAsked(true);
-    setLoc(l);
-    if (l) {
-      await supabase.from('worker_profiles').update({ lat: l.lat, lng: l.lng }).eq('user_id', props.userId);
+    if (r.loc) {
+      setLoc(r.loc); setLocFail(null);
+      await supabase.from('worker_profiles').update({ lat: r.loc.lat, lng: r.loc.lng }).eq('user_id', props.userId);
+    } else if (r.fail === 'unavailable' && w?.lat != null && w?.lng != null) {
+      // mobitel trenutno ne zna gdje je -> zadnja spremljena (približna) lokacija
+      setLoc({ lat: Number(w.lat), lng: Number(w.lng) }); setLocFail('stored');
+    } else {
+      setLoc(null); setLocFail(r.fail);
     }
   }, [props.userId]);
 
@@ -91,7 +99,7 @@ export default function WorkerApp(props: { userId: string }) {
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>
-        {tab === 'feed' && <FeedScreen key={`feed-${tapN}`} focusJob={focusJob?.id} userId={props.userId} loc={loc} locAsked={locAsked} onRequestLocation={updateLocation} />}
+        {tab === 'feed' && <FeedScreen key={`feed-${tapN}`} focusJob={focusJob?.id} userId={props.userId} loc={loc} locAsked={locAsked} locFail={locFail} onRequestLocation={updateLocation} />}
         {tab === 'apps' && <ApplicationsScreen key={`apps-${tapN}`} userId={props.userId} refreshKey={refreshKey} focusJob={focusJob?.id} focusRating={focusRating?.id} />}
         {tab === 'licences' && <LicencesScreen userId={props.userId} />}
         {tab === 'profile' && <WorkerProfileScreen userId={props.userId} refreshKey={refreshKey} onLocationChanged={updateLocation} />}

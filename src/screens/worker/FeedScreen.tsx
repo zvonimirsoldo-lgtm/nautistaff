@@ -5,7 +5,7 @@ import { Text } from '../../ui';
 import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
 import { Chips, Empty, Screen, useToast } from '../../components';
-import { LatLng } from '../../location';
+import { LatLng, LocFail, openAppSettings } from '../../location';
 import { C } from '../../theme';
 import { CATEGORIES, errorText, parseTs, useNow } from '../../utils';
 import JobCard, { FeedJob } from '../JobCard';
@@ -22,7 +22,7 @@ const RADII = () => [
 ];
 
 export default function FeedScreen(props: {
-  userId: string; loc: LatLng | null; locAsked: boolean; onRequestLocation: () => void; focusJob?: string | null;
+  userId: string; loc: LatLng | null; locAsked: boolean; locFail?: LocFail | 'stored' | null; onRequestLocation: () => void; focusJob?: string | null;
 }) {
   const [jobs, setJobs] = useState<FeedJob[]>([]);
   const myLangs = useMyLangs(props.userId);
@@ -52,7 +52,7 @@ export default function FeedScreen(props: {
     return list;
   }, [toast, loc, radius]);
 
-  // blokirali ste tvrtku (npr. iz njezina profila) -> njezini oglasi nestaju s popisa
+  // blokirali ste tvrtku (npr. iz njezina profila) → njezini oglasi nestaju s popisa
   useEffect(() => { const f = () => { load(); }; blockListeners.add(f); return () => { blockListeners.delete(f); }; }, [load]);
 
   useEffect(() => {
@@ -106,12 +106,27 @@ export default function FeedScreen(props: {
         onChange={setCat}
       />
       {loc ? (
-        <Chips options={RADII()} value={radius} onChange={setRadius} />
+        <>
+          <Chips options={RADII()} value={radius} onChange={setRadius} />
+          {props.locFail === 'stored' ? (
+            <Pressable onPress={props.onRequestLocation} style={{ marginTop: -4, marginBottom: 10 }}>
+              <IconText icon="map-marker-question-outline" iconColor={C.dim} color={C.dim} size={11}>
+                {tr('Mobitel trenutno ne može odrediti lokaciju, pa koristimo zadnju poznatu. Dodirnite za ponovni pokušaj.', 'Your phone cannot determine its location right now, so we use the last known one. Tap to try again.')}
+              </IconText>
+            </Pressable>
+          ) : null}
+        </>
       ) : props.locAsked ? (
-        <Pressable onPress={props.onRequestLocation} style={{ marginBottom: 10 }}>
+        <Pressable onPress={props.locFail === 'denied' ? openAppSettings : props.onRequestLocation} style={{ marginBottom: 10 }}>
           <IconText icon="map-marker-off-outline" iconColor={C.amberLight} color={C.amberLight} size={12}>
-            {tr('Lokacija nije uključena, pa ne možemo filtrirati po udaljenosti. Uključite je u Profil → Privatnost i račun, ili dodirnite za ponovni pokušaj.',
-              'Location is off, so we cannot filter by distance. Turn it on under Profile → Privacy and account, or tap to try again.')}
+            {props.locFail === 'denied'
+              ? tr('Aplikacija nema dopuštenje za lokaciju. Dodirnite ovdje → Dopuštenja → Lokacija → „Dopusti samo dok se aplikacija koristi".', 'The app has no location permission. Tap here → Permissions → Location → “Allow only while using the app”.')
+              : props.locFail === 'services_off'
+                ? tr('Lokacija je isključena na mobitelu. Uključite je (povucite izbornik s vrha zaslona → Lokacija), pa dodirnite ovdje.', 'Location is turned off on your phone. Turn it on (pull down from the top of the screen → Location), then tap here.')
+                : props.locFail === 'unavailable'
+                  ? tr('Mobitel trenutno ne može odrediti lokaciju (npr. u zatvorenom). Dodirnite za ponovni pokušaj.', 'Your phone cannot determine its location right now (e.g. indoors). Tap to try again.')
+                  : tr('Lokacija nije uključena, pa ne možemo filtrirati po udaljenosti. Uključite je u Profil → Privatnost i račun, ili dodirnite za ponovni pokušaj.',
+                    'Location is off, so we cannot filter by distance. Turn it on under Profile → Privacy and account, or tap to try again.')}
           </IconText>
         </Pressable>
       ) : null}
