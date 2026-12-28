@@ -13,7 +13,6 @@ import { asLevels, LangLevel, LangLevelsEditor, levelsToText } from '../../langu
 import { CATEGORIES, errorText } from '../../utils';
 import { IconText } from '../../icons';
 import InviteButton from '../../invite';
-import FeedbackButton from '../../feedback';
 import { PhotoEditor } from '../../avatar';
 import { WorkerProfileModal } from '../../profileView';
 import { RatingLine, RatingsList, ocjenaWord } from '../../ratings';
@@ -180,7 +179,6 @@ export default function WorkerProfileScreen(props: { userId: string; refreshKey?
       </Section>
 
       <InviteButton role="worker" />
-      <FeedbackButton />
 
       {/* Privatnost i račun, Odjava i verzija: profil gore desno (krug s inicijalima) */}
     </Screen>

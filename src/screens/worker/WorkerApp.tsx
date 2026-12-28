@@ -32,7 +32,7 @@ export default function WorkerApp(props: { userId: string }) {
     if (d.type === 'job' || d.type === 'reopened') {
       setFocusJob(d.job_id ? { id: d.job_id, n } : null);
       setTab('feed');
-    } else if (d.type === 'accepted' || d.type === 'rejected' || d.type === 'closed') {
+    } else if (d.type === 'accepted' || d.type === 'rejected' || d.type === 'closed' || d.type === 'job_edited') {
       setFocusJob(d.job_id ? { id: d.job_id, n } : null);
       setTab('apps'); setNews(0);
     } else if (d.type === 'rating') {

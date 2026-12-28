@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '../../ui';
 import { Alert } from '../../alert';
@@ -71,8 +71,12 @@ function placeFrom(r: RepostData): { place: string; gps: { lat: number; lng: num
   return { place: 'Split', gps: null, detail: r.location_name };
 }
 
-export default function PostJobScreen(props: { companyId: string; onPosted: () => void; prefill?: RepostData | null; vesselId?: string | null }) {
+// edit: UREĐIVANJE objavljenog (aktivnog) oglasa (v2.47) – isti obrazac, sprema se izmjena umjesto novog oglasa
+export type EditInfo = { id: string; filled: number; expires_at: string; accepted: number };
+
+export default function PostJobScreen(props: { companyId: string; onPosted: (edited?: boolean) => void; prefill?: RepostData | null; vesselId?: string | null; edit?: EditInfo | null; onCancel?: () => void }) {
   const pre = props.prefill ?? null;
+  const edit = props.edit && pre ? props.edit : null;
   const prePlace = pre ? placeFrom(pre) : null;
   const preStart = pre ? new Date(parseTs(pre.start_at)) : null;
   const preDays = pre ? Math.max(1, Math.round((parseTs(pre.end_at) - parseTs(pre.start_at)) / 86400000)) : 7;
@@ -102,8 +106,9 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
   const [location, setLocation] = useState(prePlace?.detail ?? '');   // detalj: marina / vez
   const [placeOpen, setPlaceOpen] = useState(false);
   // DAN POLASKA: danas, sutra ili datum iz kalendara (do 6 mjeseci unaprijed)
-  const [dayMode, setDayMode] = useState<'today' | 'tomorrow' | 'pick'>('tomorrow');
-  const [picked, setPicked] = useState<Date | null>(null);
+  const [dayMode, setDayMode] = useState<'today' | 'tomorrow' | 'pick'>(edit ? 'pick' : 'tomorrow');
+  // uređivanje: zadržava se postojeći datum polaska
+  const [picked, setPicked] = useState<Date | null>(() => { if (!edit || !preStart) return null; const d = new Date(preStart); d.setHours(0, 0, 0, 0); return d; });
   const [pickerOpen, setPickerOpen] = useState(false);
   const today0 = new Date(); today0.setHours(0, 0, 0, 0);
   const maxDate = new Date(today0); maxDate.setMonth(maxDate.getMonth() + MAX_MONTHS_AHEAD);
@@ -139,7 +144,10 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
   };
   const [notes, setNotes] = useState(pre?.notes ?? '');
   // jedinica plaće mora odgovarati vrsti posla (u bazi: sat / mjesec; na moru: dan / tjedan / mjesec)
+  const firstBase = useRef(true);
   useEffect(() => {
+    const first = firstBase.current; firstBase.current = false;
+    if (first && pre) return;      // ponovna objava / uređivanje: zadrži preuzete podatke
     if (base && payUnit !== 'hour' && payUnit !== 'month') setPayUnit('month');
     if (!base && payUnit === 'hour') setPayUnit('day');
     // razumne zadane vrijednosti (samo ako ih poslodavac nije sam mijenjao)
@@ -213,10 +221,13 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
     if (!base) end.setDate(end.getDate() + daysNum);
     else if (contract === 'fixed') end.setMonth(end.getMonth() + months);
     else end.setDate(end.getDate() + 365);      // neodređeno: za kalendar i preklapanja računa se godina dana
-    if (start.getTime() < Date.now()) return Alert.alert(tr('Polazak je u prošlosti. Odaberite kasnije vrijeme.', 'The departure is in the past. Choose a later time.'));
+    const sameDates = !!edit && !!pre && start.getTime() === parseTs(pre.start_at) && end.getTime() === parseTs(pre.end_at);
+    if (edit && edit.accepted > 0 && !sameDates) return Alert.alert(tr('Datum se ne može mijenjati', 'The date cannot be changed'), tr('Netko je već prihvaćen za ovaj posao, pa datum i trajanje ostaju isti. Za novi termin završite oglas i objavite novi.', 'Someone has already been accepted for this job, so the date and duration stay the same. For a new date, finish the job and post a new one.'));
+    if (edit && spotsNum < edit.filled) return Alert.alert(tr('Broj osoba', 'Number of people'), tr(`Broj osoba ne može biti manji od broja već prihvaćenih (${edit.filled}).`, `The number of people cannot be lower than those already accepted (${edit.filled}).`));
+    if (!sameDates && start.getTime() < Date.now()) return Alert.alert(tr('Polazak je u prošlosti. Odaberite kasnije vrijeme.', 'The departure is in the past. Choose a later time.'));
     // "Do polaska" = prijave otvorene sve do trenutka polaska (baza ionako skraćuje rok do polaska)
     let expires = deadline === 0 ? new Date(start) : new Date(Date.now() + deadline * 60 * 1000);
-    if (base) {
+    if (base && !edit) {
       if (!applyBy) return Alert.alert(tr('Odaberite datum do kojega se primaju prijave.', 'Choose the date until which applications are accepted.'));
       expires = new Date(applyBy); expires.setHours(23, 59, 0, 0);
       if (expires.getTime() > start.getTime()) expires = new Date(start);       // nikad nakon početka rada
@@ -229,8 +240,7 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
     const placeName = place === 'gps' ? (location.trim() || 'Moja lokacija') : [location.trim(), place].filter(Boolean).join(', ');
 
     setBusy(true);
-    const { error } = await supabase.from('jobs').insert({
-      company_id: props.companyId,
+    const row = {
       category,
       title: title.trim(),
       ...(base ? {
@@ -263,8 +273,20 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
       pay_unit: payUnit,
       tips: base ? false : tips,
       is_live: isLive,
-      expires_at: expires.toISOString(),
-    });
+    };
+    if (edit) {
+      // rok za prijave ostaje isti (baza ga sama skrati ako je novi polazak raniji); datumi se šalju samo ako su promijenjeni
+      const upd: Record<string, unknown> = { ...row };
+      if (sameDates) { delete upd.start_at; delete upd.end_at; delete upd.duration; }
+      if (!langReq.length) upd.lang_req = [];
+      const { error } = await supabase.from('jobs').update(upd).eq('id', edit.id);
+      if (error) { setBusy(false); return Alert.alert(tr('Izmjena nije spremljena', 'Changes not saved'), errorText(error)); }
+      await supabase.rpc('notify_job_edited', { p_job: edit.id });   // prijavljeni dobiju obavijest
+      setBusy(false);
+      props.onPosted(true);
+      return;
+    }
+    const { error } = await supabase.from('jobs').insert({ ...row, company_id: props.companyId, expires_at: expires.toISOString() });
     setBusy(false);
     if (error) return Alert.alert(tr('Objava nije uspjela', 'Posting failed'), errorText(error));
     setTitle('');
@@ -274,8 +296,14 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
 
   return (
     <Screen>
-      <Title icon={pre ? 'repeat' : 'plus-circle-outline'}>{pre ? tr('Ponovna objava', 'Repost') : tr('Nova ponuda', 'New job')}</Title>
-      {pre ? (
+      <Title icon={edit ? 'pencil-outline' : pre ? 'repeat' : 'plus-circle-outline'}>{edit ? tr('Uredi oglas', 'Edit job') : pre ? tr('Ponovna objava', 'Repost') : tr('Nova ponuda', 'New job')}</Title>
+      {edit ? (
+        <Text style={{ color: C.sky, fontSize: 12, marginBottom: 12 }}>
+          {edit.accepted > 0
+            ? tr('Netko je već prihvaćen, pa datum i trajanje ostaju isti. Ostalo možete mijenjati.', 'Someone has already been accepted, so the date and duration stay the same. You can change the rest.')
+            : tr('Promijenite što treba i spremite. Posada koja se već prijavila dobit će obavijest o izmjeni.', 'Change what you need and save. Crew who have already applied will be notified of the change.')}
+        </Text>
+      ) : pre ? (
         <Text style={{ color: C.sky, fontSize: 12, marginBottom: 12 }}>
           {tr(`Podaci su preuzeti iz oglasa „${pre.title}". Odaberite novi dan polaska i provjerite ostalo.`, `Details copied from the job “${pre.title}”. Choose a new departure day and check the rest.`)}
         </Text>
@@ -417,7 +445,11 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
           {tr('Nemate upisan kontakt broj. Dodajte ga u kartici „Tvrtka" → Uredi profil, da vas prihvaćeni kandidat može nazvati.', 'You have no contact number. Add one in the “Company” tab → Edit profile so the accepted candidate can call you.')}
         </Text>
       )}
-      {base ? (
+      {edit ? (
+        <IconText icon="timer-sand" color={C.muted} size={12} style={{ marginBottom: 10 }}>
+          {tr('Rok za prijave ostaje isti:', 'The application deadline stays the same:')} {dateLabel(new Date(parseTs(edit.expires_at)))} {(() => { const d = new Date(parseTs(edit.expires_at)); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; })()}
+        </IconText>
+      ) : base ? (
         <>
           <Chips label={tr('Prijave se primaju do', 'Applications accepted until')} value="d" onChange={() => setApplyByOpen(true)}
             options={[{ value: 'd', label: applyByShown() ? dateLabel(applyByShown()!) : tr('Odaberi datum', 'Choose date'), icon: 'calendar-month-outline' as IconName }]} />
@@ -449,10 +481,11 @@ export default function PostJobScreen(props: { companyId: string; onPosted: () =
       <View style={{ marginTop: 10, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: C.border, backgroundColor: C.card }}>
         <IconText icon="scale-balance" iconColor={C.muted} size={11}>{employerNotice()}</IconText>
       </View>
-      <Btn title={tr('OBJAVI PONUDU', 'POST JOB')} icon="send" onPress={post} loading={busy} style={{ marginTop: 10 }} />
-      <Text style={{ color: C.dim, fontSize: 11, marginTop: 8 }}>
+      <Btn title={edit ? tr('SPREMI IZMJENE', 'SAVE CHANGES') : tr('OBJAVI PONUDU', 'POST JOB')} icon={edit ? 'content-save-outline' : 'send'} onPress={post} loading={busy} style={{ marginTop: 10 }} />
+      {edit && props.onCancel ? <Btn title={tr('Odustani', 'Cancel')} variant="ghost" onPress={props.onCancel} disabled={busy} style={{ marginTop: 8 }} /> : null}
+      {edit ? null : <Text style={{ color: C.dim, fontSize: 11, marginTop: 8 }}>
         {tr('Ponuda se odmah pojavljuje u aplikaciji, a posada u krugu 30 km koja radi to zanimanje dobiva push obavijest.', 'The job appears in the app right away, and crew within 30 km in that occupation get a push notification.')}
-      </Text>
+      </Text>}
     </Screen>
   );
 }

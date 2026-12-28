@@ -14,7 +14,7 @@ import { PrivacySection } from './privacy';
 import { versionLabel } from './updates';
 import { FeedbackModal } from './feedback';
 import { COPYRIGHT } from './legal';
-import { photoListeners, photoUrl } from './avatar';
+import { FramedImage, photoListeners } from './avatar';
 import { getLang, tr } from './i18n';
 import { SettingsModal } from './settings';
 import CompanyBadge from './companyBadge';
@@ -77,7 +77,7 @@ export function ProfileMenu(props: { onStats?: () => void }) {
       <View style={{ width: p.size, height: p.size }}>
         <View style={{ width: p.size, height: p.size, borderRadius: p.size / 2, backgroundColor: C.skyDark, borderWidth: verified ? 2.5 : 2, borderColor: verified ? C.amberLight : C.sky, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
           {photo
-            ? <Image source={{ uri: photoUrl(photo)! }} style={{ width: p.size, height: p.size }} resizeMode="cover" />
+            ? <FramedImage path={photo} size={p.size} />
             : <Text style={{ color: C.bg, fontWeight: '700', fontSize: p.size * 0.38 }}>{initials}</Text>}
         </View>
         {verified ? (

@@ -13,12 +13,11 @@ import { errorText } from '../../utils';
 import { RegistryCheck, RegistryInfo } from '../../registry';
 import CompanySetupScreen from './CompanySetupScreen';
 import MyJobsScreen from './MyJobsScreen';
-import PostJobScreen, { RepostData } from './PostJobScreen';
+import PostJobScreen, { EditInfo, RepostData } from './PostJobScreen';
 import FleetScreen, { loadVessels } from './FleetScreen';
 import { fleetLines } from '../../vessel';
 import { HelmVerified } from '../../components';
 import InviteButton from '../../invite';
-import FeedbackButton from '../../feedback';
 import { PhotoEditor } from '../../avatar';
 import { CompanyProfileModal } from '../../profileView';
 import { RatingLine, RatingsList, ocjenaWord } from '../../ratings';
@@ -34,7 +33,7 @@ export default function EmployerApp(props: { userId: string }) {
   const [tab, setTab] = useState<Tab>('jobs');
   const [refreshKey, setRefreshKey] = useState(0);
   const [news, setNews] = useState(0);
-  const [repost, setRepost] = useState<{ data: RepostData; n: number } | null>(null);
+  const [repost, setRepost] = useState<{ data: RepostData; n: number; edit?: EditInfo } | null>(null);
   const [preVessel, setPreVessel] = useState<{ id: string; n: number } | null>(null);   // "+ Oglas" iz tablice flote (web)
   const toast = useToast();
   // dodir na obavijest (novi kandidat, odustajanje, ocjena): otvori Oglase i taj oglas
@@ -89,6 +88,7 @@ export default function EmployerApp(props: { userId: string }) {
             companyName={company.name}
             refreshKey={refreshKey}
             onRepost={(data) => { setPreVessel(null); setRepost((r) => ({ data, n: (r?.n ?? 0) + 1 })); setTab('post'); }}
+            onEdit={(data, edit) => { setPreVessel(null); setRepost((r) => ({ data, edit, n: (r?.n ?? 0) + 1 })); setTab('post'); }}
           />
         )}
         {tab === 'post' && (
@@ -96,8 +96,10 @@ export default function EmployerApp(props: { userId: string }) {
             key={repost ? `repost-${repost.n}` : preVessel ? `vessel-${preVessel.n}` : 'new'}
             companyId={company.id}
             prefill={repost?.data ?? null}
+            edit={repost?.edit ?? null}
+            onCancel={() => { setRepost(null); setTab('jobs'); }}
             vesselId={preVessel?.id ?? null}
-            onPosted={() => { toast(tr('Ponuda objavljena. Posada je vidi odmah.', 'Job posted. Crew see it right away.')); setRepost(null); setPreVessel(null); setTab('jobs'); setRefreshKey((k) => k + 1); }}
+            onPosted={(edited) => { toast(edited ? tr('Izmjene su spremljene.', 'Changes saved.') : tr('Ponuda objavljena. Posada je vidi odmah.', 'Job posted. Crew see it right away.')); setRepost(null); setPreVessel(null); setTab('jobs'); setRefreshKey((k) => k + 1); }}
           />
         )}
         {tab === 'fleet' && (
@@ -281,7 +283,6 @@ function CompanyScreen(props: { company: Company; onSaved: () => void; onOpenFle
 
       {/* Sudski registar: klik na ime tvrtke gore desno */}
       {!editing ? <InviteButton role="employer" /> : null}
-      {!editing ? <FeedbackButton /> : null}
 
       {/* Privatnost i račun, Odjava i verzija: profil gore desno (krug s inicijalima) */}
       {/* dodir na logo: profil tvrtke kako ga vidi posada */}

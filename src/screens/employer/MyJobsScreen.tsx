@@ -12,7 +12,7 @@ import { CATEGORIES, errorText, formatCountdown, formatPay, jobPeriodText, one, 
 import { jobVesselText, jobVesselType, VESSEL_TYPES, vesselDisplay, vesselTypeLabel } from '../../vessel';
 import { loadVessels, Vessel } from './FleetScreen';
 import { FilterSelect, Pill, SearchBox, Sort, sortBy, TableHead, TableRow, useWideWeb } from '../../webui';
-import type { RepostData } from './PostJobScreen';
+import type { EditInfo, RepostData } from './PostJobScreen';
 import ReportModal, { ReportTarget } from '../../report';
 import { Avatar } from '../../avatar';
 import { blockListeners } from '../../blocks';
@@ -94,6 +94,7 @@ const shortDate = (iso: string) => { const d = new Date(parseTs(iso)); return `$
 
 export default function MyJobsScreen(props: {
   companyId: string; companyName: string; refreshKey: number; onRepost: (job: RepostData) => void;
+  onEdit?: (job: RepostData, edit: EditInfo) => void;
   focusJob?: string | null; focusRating?: string | null;   // dodir na obavijest
 }) {
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -119,6 +120,14 @@ export default function MyJobsScreen(props: {
   const [fMonth, setFMonth] = useState(ALL);
   const [sort, setSort] = useState<Sort<JKey>>({ key: 'start', asc: true });
   const [selId, setSelId] = useState<string | null>(null);
+
+  // UREĐIVANJE aktivnog oglasa (v2.47)
+  function editJob(job: Job) {
+    props.onEdit?.(job, {
+      id: job.id, filled: job.filled, expires_at: job.expires_at,
+      accepted: (job.applications ?? []).filter((a) => a.status === 'accepted').length,
+    });
+  }
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
@@ -445,6 +454,7 @@ export default function MyJobsScreen(props: {
                 ) : null}
                 <View style={{ marginTop: 16 }}>{renderApps(job, apps, open)}</View>
                 <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
+                  {open && job.status === 'active' && props.onEdit ? <Btn title={tr('Uredi', 'Edit')} icon="pencil-outline" small variant="ghost" onPress={() => editJob(job)} /> : null}
                   {open ? <Btn title={tr('Završi oglas', 'Finish job')} icon="flag-checkered" small variant="ghost" onPress={() => finish(job)} /> : null}
                   {!open ? <Btn title={tr('Objavi ponovno', 'Post again')} icon="repeat" small variant={view === 'filled' ? 'ghost' : 'primary'} onPress={() => props.onRepost(job)} /> : null}
                 </View>
@@ -521,6 +531,7 @@ export default function MyJobsScreen(props: {
                 ) : null}
 
                 <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
+                  {open && job.status === 'active' && props.onEdit ? <Btn title={tr('Uredi', 'Edit')} icon="pencil-outline" small variant="ghost" onPress={() => editJob(job)} /> : null}
                   {open ? <Btn title={tr('Završi oglas', 'Finish job')} icon="flag-checkered" small variant="ghost" onPress={() => finish(job)} /> : null}
                   {!open ? <Btn title={tr('Objavi ponovno', 'Post again')} icon="repeat" small variant={view === 'filled' ? 'ghost' : 'primary'} onPress={() => props.onRepost(job)} /> : null}
                 </View>
