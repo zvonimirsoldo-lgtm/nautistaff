@@ -127,7 +127,8 @@ export default function PostJobScreen(props: { companyId: string; onPosted: (edi
   const [licence, setLicence] = useState(pre?.licence ?? '');
   const [tips, setTips] = useState(pre?.tips ?? true);
   const [isLive, setIsLive] = useState(pre?.is_live ?? true);
-  const [deadline, setDeadline] = useState(120);
+  // uređivanje: -1 = rok ostaje isti
+  const [deadline, setDeadline] = useState(edit ? -1 : 120);
   // POSAO U BAZI (čistačica, serviser, tehničar, base manager): ugovor umjesto plovila i uvjeta
   const base = isBaseJob(category);
   const [contract, setContract] = useState<'fixed' | 'permanent'>(pre?.contract === 'permanent' ? 'permanent' : 'fixed');
@@ -136,7 +137,12 @@ export default function PostJobScreen(props: { companyId: string; onPosted: (edi
   const [monthsManual, setMonthsManual] = useState(pre?.contract_months != null && ![3, 6, 9].includes(pre.contract_months));
   const [monthsText, setMonthsText] = useState(pre?.contract_months != null ? String(pre.contract_months) : '');
   // rok za prijave kod poslova u bazi: datum (do kraja tog dana)
-  const [applyBy, setApplyBy] = useState<Date | null>(() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 7); return d; });
+  const [applyBy, setApplyBy] = useState<Date | null>(() => {
+    const d = edit ? new Date(parseTs(edit.expires_at)) : new Date();
+    d.setHours(0, 0, 0, 0);
+    if (!edit) d.setDate(d.getDate() + 7);
+    return d;
+  });
   const [applyByOpen, setApplyByOpen] = useState(false);
   const applyByShown = (): Date | null => {
     const s = startDay();
@@ -227,11 +233,17 @@ export default function PostJobScreen(props: { companyId: string; onPosted: (edi
     if (!sameDates && start.getTime() < Date.now()) return Alert.alert(tr('Polazak je u prošlosti. Odaberite kasnije vrijeme.', 'The departure is in the past. Choose a later time.'));
     // "Do polaska" = prijave otvorene sve do trenutka polaska (baza ionako skraćuje rok do polaska)
     let expires = deadline === 0 ? new Date(start) : new Date(Date.now() + deadline * 60 * 1000);
-    if (base && !edit) {
+    // uređivanje: novi rok samo ako je promijenjen (null = ostaje isti)
+    let newExpires: Date | null = null;
+    if (edit && !base && deadline !== -1) newExpires = expires;
+    if (base) {
       if (!applyBy) return Alert.alert(tr('Odaberite datum do kojega se primaju prijave.', 'Choose the date until which applications are accepted.'));
       expires = new Date(applyBy); expires.setHours(23, 59, 0, 0);
       if (expires.getTime() > start.getTime()) expires = new Date(start);       // nikad nakon početka rada
-      if (expires.getTime() <= Date.now()) return Alert.alert(tr('Rok za prijave je prošao. Odaberite kasniji datum.', 'The application deadline has passed. Choose a later date.'));
+      const oldExp = edit ? new Date(parseTs(edit.expires_at)) : null;
+      const unchanged = !!oldExp && oldExp.getFullYear() === applyBy.getFullYear() && oldExp.getMonth() === applyBy.getMonth() && oldExp.getDate() === applyBy.getDate();
+      if (!unchanged && expires.getTime() <= Date.now()) return Alert.alert(tr('Rok za prijave je prošao. Odaberite kasniji datum.', 'The application deadline has passed. Choose a later date.'));
+      if (edit && !unchanged) newExpires = expires;
     }
 
     const p = PLACES.find((x) => x.name === place);
@@ -281,6 +293,10 @@ export default function PostJobScreen(props: { companyId: string; onPosted: (edi
       if (!langReq.length) upd.lang_req = [];
       const { error } = await supabase.from('jobs').update(upd).eq('id', edit.id);
       if (error) { setBusy(false); return Alert.alert(tr('Izmjena nije spremljena', 'Changes not saved'), errorText(error)); }
+      if (newExpires) {
+        const r = await supabase.rpc('set_job_deadline', { p_job: edit.id, p_expires: newExpires.toISOString() });
+        if (r.error) { setBusy(false); return Alert.alert(tr('Rok za prijave nije promijenjen', 'Deadline not changed'), errorText(r.error)); }
+      }
       await supabase.rpc('notify_job_edited', { p_job: edit.id });   // prijavljeni dobiju obavijest
       setBusy(false);
       props.onPosted(true);
@@ -445,11 +461,7 @@ export default function PostJobScreen(props: { companyId: string; onPosted: (edi
           {tr('Nemate upisan kontakt broj. Dodajte ga u kartici „Tvrtka" → Uredi profil, da vas prihvaćeni kandidat može nazvati.', 'You have no contact number. Add one in the “Company” tab → Edit profile so the accepted candidate can call you.')}
         </Text>
       )}
-      {edit ? (
-        <IconText icon="timer-sand" color={C.muted} size={12} style={{ marginBottom: 10 }}>
-          {tr('Rok za prijave ostaje isti:', 'The application deadline stays the same:')} {dateLabel(new Date(parseTs(edit.expires_at)))} {(() => { const d = new Date(parseTs(edit.expires_at)); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; })()}
-        </IconText>
-      ) : base ? (
+      {base ? (
         <>
           <Chips label={tr('Prijave se primaju do', 'Applications accepted until')} value="d" onChange={() => setApplyByOpen(true)}
             options={[{ value: 'd', label: applyByShown() ? dateLabel(applyByShown()!) : tr('Odaberi datum', 'Choose date'), icon: 'calendar-month-outline' as IconName }]} />
@@ -468,7 +480,8 @@ export default function PostJobScreen(props: { companyId: string; onPosted: (edi
         </>
       ) : (
         <>
-          <Chips label={tr('Rok za prijave (odbrojavanje)', 'Application deadline (countdown)')} options={DEADLINES()} value={deadline} onChange={setDeadline} />
+          <Chips label={tr('Rok za prijave (odbrojavanje)', 'Application deadline (countdown)')} value={deadline} onChange={setDeadline}
+            options={edit ? [{ value: -1, label: `${tr('Ostaje isti', 'Unchanged')} · ${(() => { const d = new Date(parseTs(edit.expires_at)); return `${d.getDate()}.${d.getMonth() + 1}. ${pad(d.getHours())}:${pad(d.getMinutes())}`; })()}` }, ...DEADLINES()] : DEADLINES()} />
           <Text style={{ color: C.dim, fontSize: 11, marginTop: -6, marginBottom: 10 }}>
             {tr('Rok za prijave nikad nije kasniji od polaska. Kandidata možete prihvatiti i nakon roka, sve do polaska.', 'The deadline is never later than departure. You can accept a candidate after the deadline, until departure.')}
           </Text>

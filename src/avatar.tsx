@@ -20,12 +20,13 @@ export const photoListeners = new Set<() => void>();
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 // OKVIR SLIKE (v2.47): povećanje i pomak spremaju se u ime datoteke, npr.
-//   <uid>/1735400000000~c1.400_0.100_-0.050_1.3333.jpg   (z, x, y, omjer širina/visina)
+//   <uid>/1735400000000_c1.400_0.100_-0.050_1.3333.jpg   (z, x, y, omjer širina/visina)
+// (Supabase Storage ne dopušta znak ~ u imenu, zato _c)
 // Tako svi postojeći upiti (avatar_path / logo_path) automatski nose i okvir, bez promjene baze.
 // z: 1 = slika točno prekriva okvir; <1 (samo logo) = cijela slika stane, ostatak je bijela pozadina.
 // x, y: pomak središta slike u dijelovima veličine okvira.
 export type Crop = { z: number; x: number; y: number; a: number };
-const CROP_RE = /~c(-?[\d.]+)_(-?[\d.]+)_(-?[\d.]+)_([\d.]+)\.[a-z0-9]+$/i;
+const CROP_RE = /_c(-?[\d.]+)_(-?[\d.]+)_(-?[\d.]+)_([\d.]+)\.[a-z0-9]+$/i;
 export function parseCrop(path?: string | null): Crop | null {
   const m = path ? path.match(CROP_RE) : null;
   if (!m) return null;
@@ -33,7 +34,7 @@ export function parseCrop(path?: string | null): Crop | null {
   return [c.z, c.x, c.y, c.a].every((n) => Number.isFinite(n)) && c.z > 0 && c.a > 0 ? c : null;
 }
 export function cropSuffix(c: Crop): string {
-  return `~c${c.z.toFixed(3)}_${c.x.toFixed(3)}_${c.y.toFixed(3)}_${c.a.toFixed(4)}`;
+  return `_c${c.z.toFixed(3)}_${c.x.toFixed(3)}_${c.y.toFixed(3)}_${c.a.toFixed(4)}`;
 }
 // položaj slike unutar okvira veličine S
 export function cropLayout(c: Crop, S: number) {
