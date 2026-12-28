@@ -139,6 +139,7 @@ export default function UsersScreen() {
   const [filter, setFilter] = useState<Filter>('all');
   const [selId, setSelId] = useState<string | null>(null);
   const [action, setAction] = useState<{ kind: 'block' | 'delete'; user: AdminUser } | null>(null);
+  const [noticeFor, setNoticeFor] = useState<AdminUser | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -325,6 +326,7 @@ export default function UsersScreen() {
       onBlock={() => onBlockPress(sel)}
       onDelete={() => setAction({ kind: 'delete', user: sel })}
       onRemovePhoto={() => removePhoto(sel)}
+      onNotice={() => setNoticeFor(sel)}
     />
   ) : null;
 
@@ -351,6 +353,7 @@ export default function UsersScreen() {
           <View style={{ flex: 1, backgroundColor: C.card, paddingTop: Platform.OS === 'ios' ? 44 : 0 }}>{detail}</View>
         </Modal>
       ) : null}
+      <NoticeModal user={noticeFor} onClose={() => setNoticeFor(null)} onSent={() => { setNoticeFor(null); toast('Obavijest je poslana'); }} />
       <ActionModal
         action={action}
         onClose={() => setAction(null)}
@@ -376,7 +379,7 @@ function FilterWrap(props: { wide: boolean; children: React.ReactNode }) {
 }
 
 // ---------- detalji korisnika ----------
-function Detail(props: { u: AdminUser; wide: boolean; onClose: () => void; onVerify: (v: boolean) => void; onBlock: () => void; onDelete: () => void; onRemovePhoto: () => void }) {
+function Detail(props: { u: AdminUser; wide: boolean; onClose: () => void; onVerify: (v: boolean) => void; onBlock: () => void; onDelete: () => void; onRemovePhoto: () => void; onNotice: () => void }) {
   const { u } = props;
   const Row = ({ k, v, color }: { k: string; v: string | number; color?: string }) => (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.cardAlt }}>
@@ -441,6 +444,7 @@ function Detail(props: { u: AdminUser; wide: boolean; onClose: () => void; onVer
 
       {act ? (
         <View style={{ gap: 9, marginTop: 22 }}>
+          <OutlineBtn title="Pošalji obavijest korisniku" icon="bell-ring-outline" color={C.sky} onPress={props.onNotice} />
           {u.role === 'employer' && u.company_id ? (
             u.company_verified
               ? <Btn title="Ukloni verifikaciju tvrtke" variant="ghost" onPress={() => props.onVerify(false)} />
@@ -610,6 +614,49 @@ function ActionModal(props: {
                 loading={busy} disabled={!emailOk || !reason.trim()} style={{ flex: 1 }}
                 onPress={async () => { setBusy(true); const ok = await props.onDone(reason.trim(), confirm.trim()); if (!ok) setBusy(false); }}
               />
+            </View>
+          </View>
+        </View>
+      </KeyboardPad>
+    </Modal>
+  );
+}
+
+// ADMIN -> OBAVIJEST POJEDINOM KORISNIKU (v2.49): push na mobitel + zvonce u aplikaciji
+function NoticeModal(props: { user: AdminUser | null; onClose: () => void; onSent: () => void }) {
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [busy, setBusy] = useState(false);
+  const u = props.user;
+  useEffect(() => { setTitle(''); setBody(''); setBusy(false); }, [u?.id]);
+  if (!u) return null;
+  async function send() {
+    setBusy(true);
+    const { error } = await supabase.rpc('admin_send_notice', { p_user: u!.id, p_title: title.trim(), p_body: body.trim() });
+    setBusy(false);
+    if (error) return Alert.alert('Obavijest nije poslana', errorText(error));
+    props.onSent();
+  }
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={props.onClose}>
+      <KeyboardPad style={{ flex: 1 }}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(2,6,23,0.75)', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <View style={{ width: '100%', maxWidth: 480, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 16, padding: 20 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Icon name="bell-ring-outline" size={22} color={C.sky} style={{ marginRight: 8 }} />
+              <Text style={{ color: C.text, fontSize: 18, fontWeight: '700' }}>Obavijest korisniku</Text>
+            </View>
+            <Text style={{ color: C.muted, marginTop: 6 }}>{u.full_name || u.email}</Text>
+            <Text style={{ color: C.dim, fontSize: 12, marginTop: 4 }}>Stiže kao push obavijest na mobitel i ostaje u zvoncu u aplikaciji. Korisnik ne može odgovoriti na nju – za odgovor neka piše na e-mail.</Text>
+            <Text style={[s.label, { marginTop: 14 }]}>Naslov</Text>
+            <TextInput value={title} onChangeText={setTitle} maxLength={80} placeholder="npr. Dopunite profil" placeholderTextColor={C.dim} style={s.input} />
+            <Text style={[s.label, { marginTop: 10 }]}>Poruka</Text>
+            <TextInput value={body} onChangeText={setBody} maxLength={500} multiline placeholder="npr. Molimo učitajte valjanu licencu kako bismo mogli verificirati vaš profil."
+              placeholderTextColor={C.dim} style={[s.input, { minHeight: 110, textAlignVertical: 'top' }]} />
+            <Text style={{ color: C.dim, fontSize: 11, textAlign: 'right' }}>{body.length}/500</Text>
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+              <Btn title="Odustani" variant="ghost" onPress={props.onClose} style={{ flex: 1 }} />
+              <Btn title="Pošalji" icon="send" loading={busy} disabled={title.trim().length < 2 || body.trim().length < 2} onPress={send} style={{ flex: 1 }} />
             </View>
           </View>
         </View>

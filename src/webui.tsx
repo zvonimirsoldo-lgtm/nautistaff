@@ -2,7 +2,7 @@
 // profil gore desno, padajući izbornik za filtre, zaglavlje tablice sa sortiranjem.
 // Na mobitelu (aplikacija i web na mobitelu) ništa se od ovoga ne prikazuje.
 import React, { useEffect, useRef, useState } from 'react';
-import { Image, Modal, Platform, Pressable, ScrollView, View, useWindowDimensions, AppState } from 'react-native';
+import { Image, Linking, Modal, Platform, Pressable, ScrollView, View, useWindowDimensions, AppState } from 'react-native';
 import { Text, TextInput } from './ui';
 import { C } from './theme';
 import { Icon, IconName } from './icons';
@@ -17,6 +17,8 @@ import { COPYRIGHT } from './legal';
 import { FramedImage, photoListeners } from './avatar';
 import { getLang, tr } from './i18n';
 import { SettingsModal } from './settings';
+import { Alert } from './alert';
+import { CONTACT_EMAIL } from './config';
 import CompanyBadge from './companyBadge';
 
 // web na računalu (široki prozor)
@@ -127,6 +129,7 @@ export function ProfileMenu(props: { onStats?: () => void }) {
             {/* Postavke: jezik (posada i poslodavac; admin samo ako je već na engleskom – admin ekrani su na hrvatskom) i tema */}
             <Item icon="cog-outline" text={tr('Postavke', 'Settings')} onPress={() => { setOpen(false); setSettings(true); }} />
             <Item icon="shield-account-outline" text={tr('Privatnost i račun', 'Privacy and account')} onPress={() => { setOpen(false); setPrivacy(true); }} />
+            {profile.role !== 'admin' ? <Item icon="email-outline" text={tr('Kontaktirajte nas', 'Contact us')} onPress={() => { setOpen(false); contactUs(); }} /> : null}
             {profile.role !== 'admin' ? <Item icon="message-alert-outline" text={tr('Pošalji dojam / prijavi grešku', 'Send feedback / report a problem')} onPress={() => { setOpen(false); setFeedback(true); }} /> : null}
             <Item icon="logout" text={tr('Odjava', 'Log out')} onPress={() => { setOpen(false); logout(); }} />
             <Text style={{ color: C.dim, fontSize: 11, paddingHorizontal: 16, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.cardAlt }}>
@@ -306,4 +309,15 @@ export function StatTile(props: { icon: IconName; label: string; value: number |
       <Text style={{ color: props.warn ? C.orange : C.text, fontSize: 24, fontWeight: '700', marginTop: 2 }}>{props.value}</Text>
     </View>
   );
+}
+
+// "Kontaktirajte nas": e-mail administratoru (adresa se vidi i ako mobitel nema aplikaciju za e-poštu)
+function contactUs() {
+  Alert.alert(tr('Kontaktirajte nas', 'Contact us'),
+    tr(`Imate upit? Pišite nam na ${CONTACT_EMAIL} – odgovaramo u najkraćem roku.\n\nZa grešku u aplikaciji koristite „Pošalji dojam / prijavi grešku“.`,
+       `Have a question? Write to us at ${CONTACT_EMAIL} – we will reply as soon as possible.\n\nTo report a problem in the app, use “Send feedback / report a problem”.`),
+    [
+      { text: tr('Zatvori', 'Close'), style: 'cancel' },
+      { text: tr('Otvori e-mail', 'Open e-mail'), onPress: () => { Linking.openURL(`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('NautiStaff Live – upit')}`).catch(() => {}); } },
+    ]);
 }

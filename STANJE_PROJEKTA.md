@@ -583,3 +583,63 @@ Prekidač u izborniku gore desno ("Jezik / Language") dodaje se tek kad je posad
 3. Faza E: gumb "Prevedi" (DeepL) – na poziv.
 4. (OBAVLJENO 25.12.) Prijava za produkciju poslana – čeka se Google; prije objave novi build v2.44.
 5. Kasnije: EAS Workflows; skaliranje kad se pohrana približi ~500 MB; brzi pregled profila na webu za poslodavca.
+
+## v2.46 – SVIJETLA TEMA "WHITE EDITION" (A) + POSTAVKE (28.12.2026, objavljeno)
+- Varijanta A (svijetla cijela, bijela traka gore i dolje), zadano "Prema mobitelu".
+- theme.ts: palete DARK i LIGHT (novi ključevi bar, toast, avatarBg, logoBg, line, lineStrong, textSoft, skyText); C se mijenja na mjestu; pref 'system'|'dark'|'light' u AsyncStorage 'nautistaff.theme'; Appearance listener; onThemeMode/onThemePref/onThemeStyles.
+- App.tsx: loadTheme pri startu; SafeAreaView key={mode} (sve se iscrta ponovno); StatusBar dark/light; zaglavlje C.bar.
+- components.tsx: StyleSheet `s` se ponovno gradi pri promjeni teme; module-level boje -> getteri; ručne tamne boje -> tokeni.
+- NOVO src/settings.tsx: Postavke (Jezik – admin samo ako je već EN; Tema: Prema mobitelu / Svijetla / Tamna) umjesto prekidača HR|EN u izborniku profila.
+- ProfileMenu: verifikacija i slika se osvježe pri otvaranju izbornika i povratku u aplikaciju (riješena sitnica s "verificiran" nakon odverifikacije).
+
+## v2.46.1 (28.12., objavljeno)
+- "OIB (neobavezno)" bez "za test"; "Pozovi kolegu" -> "Pozovi prijatelja" (EN "Invite a friend").
+- Tvrtka -> Uredi profil: gumb "Ukloni OIB" (uz potvrdu): oib = null; okidač protect_company_fields sam briše podatke Sudskog registra, oznaku i verifikaciju. Bez SQL-a.
+
+## v2.47 – UREĐIVANJE OGLASA, OKVIR SLIKE, BEZ KARTICE DOJMOVA (28.12., objavljeno)
+- SQL 22 (u 00): jobs.edited_at; okidač protect_jobs_edit (samo aktivan oglas; spots >= filled; ako je netko prihvaćen, datum i trajanje se ne mijenjaju; novi polazak ne u prošlosti, najviše 200 dana; rok skraćen do polaska); RPC notify_job_edited -> push "Oglas je izmijenjen" prijavljenima (pending + accepted, bez blokiranih), najviše jednom u 10 min.
+- Moji oglasi: gumb "Uredi" (aktivni) -> PostJobScreen u načinu uređivanja (EditInfo); "SPREMI IZMJENE" + "Odustani"; posada: tip obavijesti job_edited -> Prijave.
+- Ispravak: ponovna objava posla u bazi više ne prepisuje sat na 08:00.
+- OKVIR SLIKE (src/photoFrame.tsx): povlačenje + klizač povećanja, logo se može smanjiti da stane cijeli (bijela pozadina); "Namjesti okvir" za postojeću sliku. Okvir je u IMENU datoteke: <uid>/<ms>_c<z>_<x>_<y>_<omjer>.<ext> (parseCrop/cropLayout/FramedImage u avatar.tsx) -> bez promjene baze i builda; samo okvir = storage.copy pod novim imenom (rezerva preuzmi + pošalji), stara se briše.
+- Kartica "Dojmovi i greške" uklonjena iz kartice Tvrtka i profila posade (ostaje u izborniku).
+
+## v2.47.1 (28.12., objavljeno)
+- Okvir slike: Supabase Storage odbija "~" u imenu ("Invalid key") -> oznaka "_c".
+- Uređivanje: mijenja se i rok za prijave (posao u bazi: datum; na moru: odbrojavanje s opcijom "Ostaje isti"). SQL 23 (u 00): RPC set_job_deadline(p_job, p_expires) (vlasnik, aktivan, u budućnosti, najkasnije polazak, najviše 200 dana).
+
+## v2.47.2 (28.12., objavljeno)
+- components.tsx LongText: dugi opis skraćen (posada 5 redaka, poslodavac 4) uz "Prikaži više / Prikaži manje" (JobCard, Moji oglasi mobitel i web).
+
+## v2.47.3 – LOKACIJA POSADE (28.12., objavljeno, "brutalno dobro")
+- location.ts getMyLocationDetailed(): razlog denied / services_off / unavailable; redoslijed: zadnja poznata (30 min) -> trenutna Balanced (15 s) -> Low (10 s) -> zadnja poznata bilo koje starosti (prije bez vremenskog ograničenja).
+- WorkerApp: ako mobitel ne zna lokaciju, koristi se spremljena (worker_profiles.lat/lng) uz napomenu; Feed: poruka prema razlogu, kod "denied" dodir otvara postavke aplikacije.
+- Potvrđeno: mobitel u tamnom načinu, aplikacija svijetla -> "Prema mobitelu" na Androidu tek uz novi build.
+
+## PROMO VIDEI (28.12.)
+- 4 videa po 20 s, 1080p, 30 fps, sa zvukom: NautiStaff_posada_9x16 / _16x9, NautiStaff_poslodavci_9x16 / _16x9 (9:16 Instagram/Facebook/TikTok; 16:9 YouTube -> link u Play Console).
+- Slogani: posada "Posao na moru. Uživo."; poslodavci "Posada. Odmah."; "Prijave stižu brzo"; naglašeno: sva zanimanja, u blizini ili cijeli Jadran.
+- Glazba i efekti izvorno sintetizirani (bez tuđih prava). Podaci u mobitelu izmišljeni.
+- Logo u videu je približno nacrtan -> čeka pravi logo (PNG/SVG); EN verzije na zahtjev.
+
+## POPIS ZA SLJEDEĆE (dogovor 28.12.2026)
+Uz sljedeći build (versionCode 7):
+1. "Prema mobitelu" na Androidu: app.json "userInterfaceStyle": "automatic" + npx expo install expo-system-ui.
+2. Google Play preporuke: edge-to-edge (zastarjeli API-ji) i R8 optimizacija.
+3. iOS build i App Store, kad Lea otvori Apple Developer račun (individual, bez D-U-N-S-a; demo računi za obje uloge).
+4. (U v2.48) GUMB PREVEDI (faza E) – vidi v2.48.
+Kasnije: faza D (obavijesti iz baze na jeziku korisnika, EN Uvjeti/Politika uz Leinu potvrdu); nove slike za Play Store; export_my_data ne uključuje blokade.
+
+## v2.48 – GUMB "PREVEDI" (DeepL) (28.12.2026, Lea POTVRDILA pravni tekst 28.12. u 15:50; čeka objavu)
+- Odluka: gumb "Prevedi" (ne automatski prijevod).
+- SQL 24 (u 00): tablice translations (hash sha256(cilj+tekst), target, source_lang, text_out) i translate_log (user_id, chars) – RLS bez pristupa aplikaciji; cleanup_translations() cron 03:10 (prijevodi 180 dana, zapisnik 7 dana). Testirano lokalno.
+- NOVO supabase/functions/prevedi/index.ts (Edge funkcija): samo prijavljeni; najviše 5 tekstova / 6000 znakova po zahtjevu; 30 000 novih znakova po korisniku dnevno; pamćenje prijevoda; DeepL Free/Pro prema ključu (":fx" = Free); target HR ili EN-GB; CORS za web. Secret: DEEPL_API_KEY.
+- NOVO src/translate.tsx: useTranslate(texts) -> { out, button } i TranslatableText. Gumb se prikazuje samo kad tekst vjerojatno nije na jeziku aplikacije (gruba procjena: dijakritici i česte riječi). Nakon prijevoda: "Prikaži izvornik · strojni prijevod (DeepL)".
+- Gdje: JobInfo (Ponude, Prijave): naslov, licence, opis; profil posade: "O meni".
+- Pravno: Politika t.4 izvršitelji obrade + DeepL SE (Njemačka), TERMS_VERSION 2026-12-28 (svi jednom ponovno potvrđuju); public/privatnost.html i uvjeti.html regenerirani. Lea potvrdila 28.12.
+
+## v2.49 – ADMIN OBAVIJEST KORISNIKU + "KONTAKTIRAJTE NAS" (28.12.2026, pripremljeno; ide zajedno s v2.48)
+- SQL 25 (u 00): admin_send_notice(p_user, p_title, p_body) – samo admin; naslov do 80, poruka do 500 znakova; send_push (push + zvonce), tip 'admin_notice'. Testirano lokalno. Bez zapisa u admin_audit (nije trebala promjena pravnog teksta).
+- Admin -> Korisnici -> detalj korisnika: "Pošalji obavijest korisniku" -> NoticeModal (naslov, poruka).
+- Zvonce: ikona za admin_notice; dodir samo označi pročitano (popis ostaje otvoren).
+- Izbornik profila (posada i poslodavac): "Kontaktirajte nas" -> prozor s adresom i gumbom "Otvori e-mail" (mailto, predmet "NautiStaff Live – upit"). config.ts CONTACT_EMAIL = 'lea@nautistaff.com' (PRETPOSTAVKA – korisnik potvrđuje adresu).
+- "Pošalji dojam / prijavi grešku" ostaje kako jest (korisnikova odluka).

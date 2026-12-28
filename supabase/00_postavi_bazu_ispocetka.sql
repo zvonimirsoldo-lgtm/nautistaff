@@ -4169,3 +4169,80 @@ end;
 $$;
 revoke execute on function public.set_job_deadline(uuid, timestamptz) from public, anon;
 grant execute on function public.set_job_deadline(uuid, timestamptz) to authenticated;
+
+
+-- =====================================================================
+-- NautiStaff Live: NADOGRADNJA 24 - GUMB "PREVEDI" (DeepL) (v2.48)
+-- Pokrenuti JEDNOM u Supabase > SQL Editor. NE briše podatke.
+--  * translations: zapamćeni prijevodi (isti tekst se ne prevodi i ne plaća dvaput)
+--  * translate_log: koliko je znakova tko preveo (dnevno ograničenje)
+--  * obje tablice čita i piše SAMO funkcija "prevedi" (service role); aplikacija nema pristup
+--  * čišćenje: prijevodi stariji od 180 dana, zapisnik stariji od 7 dana (svaku noć u 03:10)
+-- =====================================================================
+
+create table if not exists public.translations (
+    hash        text primary key,              -- sha256(cilj + tekst)
+    target      text not null,                 -- 'HR' | 'EN'
+    source_lang text,                          -- jezik izvornika koji je DeepL prepoznao
+    text_out    text not null,
+    created_at  timestamptz not null default now()
+);
+alter table public.translations enable row level security;
+revoke all on public.translations from anon, authenticated;
+
+create table if not exists public.translate_log (
+    id         bigserial primary key,
+    user_id    uuid not null,
+    chars      int not null,
+    created_at timestamptz not null default now()
+);
+create index if not exists translate_log_user_idx on public.translate_log (user_id, created_at);
+alter table public.translate_log enable row level security;
+revoke all on public.translate_log from anon, authenticated;
+
+create or replace function public.cleanup_translations()
+returns void
+language sql security definer set search_path = public
+as $$
+    delete from public.translations where created_at < now() - interval '180 days';
+    delete from public.translate_log where created_at < now() - interval '7 days';
+$$;
+revoke execute on function public.cleanup_translations() from public, anon, authenticated;
+
+do $$
+begin
+    begin
+        perform cron.unschedule('nautistaff-ciscenje-prijevoda');
+    exception when others then null;
+    end;
+    perform cron.schedule('nautistaff-ciscenje-prijevoda', '10 3 * * *', 'select public.cleanup_translations()');
+end $$;
+
+
+-- =====================================================================
+-- NautiStaff Live: NADOGRADNJA 25 - ADMIN ŠALJE OBAVIJEST KORISNIKU (v2.49)
+-- Pokrenuti JEDNOM u Supabase > SQL Editor. NE briše podatke.
+--  * samo administrator; push na mobitel + zapis u zvonce (send_push već radi oboje)
+--  * naslov do 80, poruka do 500 znakova
+-- =====================================================================
+
+create or replace function public.admin_send_notice(p_user uuid, p_title text, p_body text)
+returns void
+language plpgsql security definer set search_path = public
+as $$
+begin
+    if not public.is_admin() then
+        raise exception 'Samo administrator.';
+    end if;
+    if not exists (select 1 from public.profiles where id = p_user) then
+        raise exception 'Korisnik ne postoji.';
+    end if;
+    if length(trim(coalesce(p_title, ''))) < 2 or length(trim(coalesce(p_body, ''))) < 2 then
+        raise exception 'Upišite naslov i poruku.';
+    end if;
+    perform public.send_push(array[p_user], left(trim(p_title), 80), left(trim(p_body), 500),
+        jsonb_build_object('type', 'admin_notice'));
+end;
+$$;
+revoke execute on function public.admin_send_notice(uuid, text, text) from public, anon;
+grant execute on function public.admin_send_notice(uuid, text, text) to authenticated;

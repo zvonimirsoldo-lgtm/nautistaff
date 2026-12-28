@@ -1,6 +1,7 @@
 // KRATKI PROFILI (v2.32)
 //  - poslodavac dodirom na kandidata vidi profil posade (fotografija, iskustvo, jezici, ocjene)
 //  - posada dodirom na logo tvrtke (oglas, prijave) vidi profil poslodavca (logo, verifikacija, baza, ocjene)
+import { TranslatableText } from './translate';
 import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { Text } from './ui';
@@ -113,7 +114,7 @@ export function WorkerProfileModal(props: { worker: WorkerBrief | null; onClose:
           {w.bio ? (
             <>
               <Heading text={tr('O MENI', 'ABOUT ME')} />
-              <Text style={{ color: C.text, lineHeight: 21 }}>{w.bio}</Text>
+              <TranslatableText text={w.bio} style={{ color: C.text, lineHeight: 21 }} />
             </>
           ) : null}
 

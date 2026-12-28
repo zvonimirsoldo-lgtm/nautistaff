@@ -10,6 +10,7 @@ import { C } from '../theme';
 import { getLang, tr } from '../i18n';
 import { daysLabel, formatCountdown, formatPay, formatRange, jobPeriodText, parseTs } from '../utils';
 import { CompanyLogoButton } from '../profileView';
+import { useTranslate } from '../translate';
 import { MIN_RATINGS, RatingLine } from '../ratings';
 
 export type FeedJob = {
@@ -151,16 +152,19 @@ export type JobInfoData = Pick<FeedJob, 'company_name' | 'company_verified' | 'c
 
 export function JobInfo(props: { job: JobInfoData; hideSpots?: boolean; myLangs?: LangLevel[] | null }) {
   const j = props.job;
+  // gumb Prevedi: naslov, licence i opis (upisuje ih poslodavac)
+  const T = useTranslate([j.title, j.licence, j.notes]);
+  const [tTitle, tLicence, tNotes] = T.out;
   const spotsLeft = j.spots - j.filled;
   const spotsText = spotsLeft <= 0 || j.job_status === 'filled' ? `${tr('Popunjeno', 'Position filled')} ${j.filled}/${j.spots}` : `${spotsLeft} ${spotsLeft === 1 ? tr('mjesto', 'spot') : tr('mjesta', 'spots')}`;
-  const reqText = [props.hideSpots ? '' : spotsText, j.licence || ''].filter(Boolean).join('  ·  ');
+  const reqText = [props.hideSpots ? '' : spotsText, tLicence || ''].filter(Boolean).join('  ·  ');
   return (
     <>
     {/* 2. naslov i poslodavac (logo tvrtke + ocjena posade) */}
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
       <CompanyLogoButton companyId={j.company_id} logo={j.company_logo} name={j.company_name} size={44} />
       <View style={{ flex: 1 }}>
-        <Text style={{ color: C.text, fontWeight: '800', fontSize: 17, lineHeight: 24 }}>{j.title}</Text>
+        <Text style={{ color: C.text, fontWeight: '800', fontSize: 17, lineHeight: 24 }}>{tTitle}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 1, gap: 8 }}>
           <Text style={{ color: j.is_vip ? C.amberLight : C.sky, fontWeight: '600', fontSize: 13 }}>{j.company_name}</Text>
           {j.company_verified
@@ -188,7 +192,8 @@ export function JobInfo(props: { job: JobInfoData; hideSpots?: boolean; myLangs?
     <CondRow cabin={j.crew_cabin} food={j.food} allowance={j.food_allowance} />
     <JobLangBox req={asReqs(j.lang_req)} mine={props.myLangs} />
     {/* posao u bazi: napomena / opis posla */}
-    {j.notes ? <View style={{ marginTop: 10 }}><LongText text={j.notes} style={{ color: C.muted, fontSize: 13, lineHeight: 19 }} /></View> : null}
+    {j.notes ? <View style={{ marginTop: 10 }}><LongText text={tNotes} style={{ color: C.muted, fontSize: 13, lineHeight: 19 }} /></View> : null}
+    {T.button}
     </>
   );
 }

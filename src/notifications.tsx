@@ -54,6 +54,7 @@ const ICON: Record<string, { icon: IconName; color: string }> = {
   doc_expiring: { icon: 'certificate-outline', get color() { return C.amberLight; } },
   job_removed: { icon: 'briefcase-remove-outline', get color() { return C.red; } },
   job_edited: { icon: 'pencil-outline', get color() { return C.amberLight; } },
+  admin_notice: { icon: 'shield-account-outline', get color() { return C.sky; } },
 };
 
 const pad = (x: number) => String(x).padStart(2, '0');
@@ -120,6 +121,7 @@ function NotificationsModal(props: { userId: string; onClose: () => void }) {
   }
   async function openOne(n: Notif) {
     if (!n.read_at) { supabase.rpc('mark_notifications_read', { p_ids: [n.id] }).then(() => refreshAll()); }
+    if (n.data?.type === 'admin_notice') return;   // poruka administratora: samo se pročita, popis ostaje otvoren
     props.onClose();
     if (n.data?.type) setTimeout(() => openNotificationTarget(n.data as PushData), 50);
   }
