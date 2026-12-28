@@ -7,7 +7,7 @@ export const SUPABASE_KEY = 'sb_publishable_Fhsn-ipaWl4qbj8ojaF-xA_0nWq5kvO';
 // Od v2.45: stranica aplikacije na Google Playu (do javne objave radi samo testerima).
 export const APK_URL = 'https://play.google.com/store/apps/details?id=hr.nautistaff.app';
 
-// Kratki stalni link za dijeljenje (gumb "Pozovi kolegu").
+// Kratki stalni link za dijeljenje (gumb "Pozovi prijatelja").
 // Preusmjerava se u Cloudflareu (Rules -> Redirect Rules) na trenutni APK,
 // pa se kod novog APK-a mijenja samo odredište u Cloudflareu, ne aplikacija.
 export const INVITE_ANDROID_URL = 'https://nautistaff.com/android';

@@ -33,12 +33,12 @@ export default function InviteButton(props: { role: 'worker' | 'employer' }) {
       await nav.clipboard.writeText(message);
       toast(tr('Poruka s linkovima je kopirana – zalijepite je u WhatsApp, e-mail…', 'The message with links has been copied – paste it into WhatsApp, e-mail…'));
     } catch {
-      Alert.alert(tr('Pozovi kolegu', 'Invite a colleague'), message);
+      Alert.alert(tr('Pozovi prijatelja', 'Invite a friend'), message);
     }
   }
   return (
     <View style={{ marginTop: 18, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(56,189,248,0.35)', backgroundColor: 'rgba(56,189,248,0.06)' }}>
-      <Text style={{ color: C.text, fontWeight: '800' }}>{tr('Pozovi kolegu', 'Invite a colleague')}</Text>
+      <Text style={{ color: C.text, fontWeight: '800' }}>{tr('Pozovi prijatelja', 'Invite a friend')}</Text>
       <Text style={{ color: C.muted, fontSize: 12, marginTop: 2, marginBottom: 10 }}>
         {props.role === 'employer'
           ? tr('Pošaljite NautiStaff Live drugim charter firmama ili svojoj posadi.', 'Share NautiStaff Live with other charter companies or your crew.')

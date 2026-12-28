@@ -10,6 +10,7 @@ import { IconText } from './icons';
 import { getLang, tr } from './i18n';
 
 export type RegistryInfo = {
+  id?: string;
   oib: string | null;
   registry_ok: boolean;
   registry_name: string | null;
@@ -85,6 +86,29 @@ export function RegistryCheck(props: { info: RegistryInfo; onChecked: () => void
     props.onChecked();
   }
 
+  // UKLANJANJE OIB-a (v2.46): npr. upisan tuđi OIB ili tvrtka (još) ne postoji.
+  // Baza (protect_company_fields) pri promjeni OIB-a sama briše podatke iz Sudskog registra i verifikaciju.
+  function removeOib() {
+    if (!props.info.id) return;
+    Alert.alert(
+      tr('Ukloniti OIB?', 'Remove the OIB?'),
+      tr('Uklonit će se OIB, podaci iz Sudskog registra i oznaka „Sudski registar". Ako je tvrtka bila verificirana (zlatno kormilo), verifikacija se također uklanja.',
+         'The OIB, the Court Register data and the “Court Register” badge will be removed. If the company was verified (golden helm), the verification is removed too.'),
+      [
+        { text: tr('Odustani', 'Cancel'), style: 'cancel' },
+        { text: tr('Ukloni', 'Remove'), style: 'destructive', onPress: async () => {
+          setBusy(true);
+          const { error } = await supabase.from('companies').update({ oib: null }).eq('id', props.info.id!);
+          setBusy(false);
+          if (error) return Alert.alert(tr('Greška', 'Error'), errorText(error));
+          setOib('');
+          toast(tr('OIB je uklonjen', 'The OIB was removed'));
+          props.onChecked();
+        } },
+      ],
+    );
+  }
+
   return (
     <View>
       <RegistryBox info={props.info} />
@@ -98,6 +122,9 @@ export function RegistryCheck(props: { info: RegistryInfo; onChecked: () => void
         )}
         {editable || props.info.oib ? (
           <Btn icon="magnify" title={editable ? tr('Provjeri u Sudskom registru', 'Check in the Court Register') : tr('Provjeri ponovno', 'Check again')} small={!editable} variant={editable ? 'primary' : 'ghost'} onPress={check} loading={busy} />
+        ) : null}
+        {editable && props.info.oib && props.info.id ? (
+          <Btn icon="trash-can-outline" title={tr('Ukloni OIB', 'Remove OIB')} small variant="ghost" onPress={removeOib} disabled={busy} style={{ marginTop: 8 }} />
         ) : null}
         <Text style={{ color: C.dim, fontSize: 11, marginTop: 6 }}>
           {tr('Oznaku „Sudski registar" aplikacija dodjeljuje automatski. Zlatno kormilo „Verificiran" daje administrator nakon pregleda.', 'The app assigns the “Court Register” badge automatically. The golden helm “Verified” is given by the administrator after review.')}

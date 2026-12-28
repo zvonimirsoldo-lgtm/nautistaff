@@ -41,7 +41,7 @@ export default function CompanySetupScreen(props: { userId: string; onCreated: (
         {tr('Prije prve objave upišite podatke o tvrtki. Posada ih vidi uz svaki vaš oglas.', 'Before your first job post, enter your company details. Crew see them with every job you post.')}
       </Text>
       <Field label={tr('Naziv tvrtke / agencije', 'Company / agency name')} value={name} onChangeText={setName} placeholder={tr('npr. Navis Charter Trogir', 'e.g. Navis Charter Trogir')} />
-      <Field label={tr('OIB (neobavezno za test)', 'OIB – Croatian tax no. (optional for testing)')} value={oib} onChangeText={setOib} keyboardType="number-pad" maxLength={11} />
+      <Field label={tr('OIB (neobavezno)', 'OIB – Croatian tax no. (optional)')} value={oib} onChangeText={setOib} keyboardType="number-pad" maxLength={11} />
       <Field label={tr('Baza / marina', 'Base / marina')} value={base} onChangeText={setBase} placeholder={tr('npr. Marina Trogir', 'e.g. Marina Trogir')} />
       <Field label={tr('Glavni kontakt broj (vidi ga samo kandidat kojeg prihvatite)', 'Main contact number (only the candidate you accept sees it)')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder={tr('npr. 098 765 4321', 'e.g. +385 98 765 4321')} />
       <Text style={{ color: C.dim, fontSize: 11, marginBottom: 8 }}>
