@@ -69,7 +69,7 @@ export default function AuthScreen() {
         <View style={{ alignItems: 'flex-end' }}><LangToggle /></View>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 30 }}>
           <View style={{
-            width: 120, height: 120, borderRadius: 30, backgroundColor: '#0b1a33', borderWidth: 1, borderColor: C.border,
+            width: 120, height: 120, borderRadius: 30, backgroundColor: C.bar, borderWidth: 1, borderColor: C.border,
             alignItems: 'center', justifyContent: 'center',
             shadowColor: C.sky, shadowOpacity: 0.35, shadowRadius: 30, shadowOffset: { width: 0, height: 0 }, elevation: 8,
           }}>
@@ -107,7 +107,7 @@ export default function AuthScreen() {
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, marginBottom: 18 }}>
-          <View style={{ width: 48, height: 48, borderRadius: 13, backgroundColor: '#0b1a33', borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 48, height: 48, borderRadius: 13, backgroundColor: C.bar, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' }}>
             <Image source={require('../../assets/header-logo.png')} style={{ width: 26, height: 32 }} resizeMode="contain" />
           </View>
           <Text style={{ color: C.text, fontSize: 24, fontWeight: '900', flexShrink: 1 }}>

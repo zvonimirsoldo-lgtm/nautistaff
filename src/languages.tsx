@@ -151,7 +151,7 @@ function AddLanguage(props: { exclude: string[]; onAdd: (c: string) => void }) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {quick.map((c) => (
           <Pressable key={c} onPress={() => props.onAdd(c)} hitSlop={4}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderColor: '#334155', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
             <Icon name="plus" size={13} color={C.muted} />
             <Text style={{ color: C.text, fontSize: 12.5 }}>{langName(c)}</Text>
           </Pressable>
@@ -186,7 +186,7 @@ function LangRowHead(props: { c: string; onRemove: () => void }) {
     </View>
   );
 }
-const rowBox = { borderWidth: 1, borderColor: C.border, borderRadius: 12, padding: 10, marginBottom: 8, backgroundColor: C.bg } as const;
+const rowBox = () => ({ borderWidth: 1, borderColor: C.border, borderRadius: 12, padding: 10, marginBottom: 8, backgroundColor: C.bg });
 
 // ---------------- POSADA: jezici u profilu ----------------
 export function LangLevelsEditor(props: { value: LangLevel[]; onChange: (v: LangLevel[]) => void; legacy?: string }) {
@@ -204,7 +204,7 @@ export function LangLevelsEditor(props: { value: LangLevel[]; onChange: (v: Lang
         </Text>
       ) : null}
       {v.map((x) => (
-        <View key={x.c} style={rowBox}>
+        <View key={x.c} style={rowBox()}>
           <LangRowHead c={x.c} onRemove={() => props.onChange(v.filter((y) => y.c !== x.c))} />
           <LevelPicker value={x.l} onChange={(l) => set(x.c, l)} />
         </View>
@@ -222,7 +222,7 @@ export function LangReqEditor(props: { value: LangReq[]; onChange: (v: LangReq[]
     <View style={{ marginBottom: 10 }}>
       <Text style={{ color: C.muted, fontSize: 12, fontWeight: '700', marginBottom: 6 }}>{tr('Traženi jezici (neobavezno)', 'Required languages (optional)')}</Text>
       {v.map((x) => (
-        <View key={x.c} style={rowBox}>
+        <View key={x.c} style={rowBox()}>
           <LangRowHead c={x.c} onRemove={() => props.onChange(v.filter((y) => y.c !== x.c))} />
           <Text style={{ color: C.dim, fontSize: 11, marginBottom: 4 }}>{tr('Najmanje:', 'At least:')}</Text>
           <LevelPicker value={x.l} onChange={(l) => upd(x.c, { l })} />

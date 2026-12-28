@@ -42,17 +42,17 @@ function useUnread(userId: string) {
 }
 
 const ICON: Record<string, { icon: IconName; color: string }> = {
-  job: { icon: 'lighthouse', color: C.sky },
-  reopened: { icon: 'refresh', color: C.sky },
-  accepted: { icon: 'check-circle-outline', color: C.green },
-  rejected: { icon: 'close-circle-outline', color: C.dim },
-  closed: { icon: 'anchor', color: C.dim },
-  application: { icon: 'account-plus-outline', color: C.sky },
-  quit: { icon: 'account-minus-outline', color: C.orange },
-  rating: { icon: 'star-outline', color: C.amberLight },
-  doc_expired: { icon: 'certificate-outline', color: C.red },
-  doc_expiring: { icon: 'certificate-outline', color: C.amberLight },
-  job_removed: { icon: 'briefcase-remove-outline', color: C.red },
+  job: { icon: 'lighthouse', get color() { return C.sky; } },
+  reopened: { icon: 'refresh', get color() { return C.sky; } },
+  accepted: { icon: 'check-circle-outline', get color() { return C.green; } },
+  rejected: { icon: 'close-circle-outline', get color() { return C.dim; } },
+  closed: { icon: 'anchor', get color() { return C.dim; } },
+  application: { icon: 'account-plus-outline', get color() { return C.sky; } },
+  quit: { icon: 'account-minus-outline', get color() { return C.orange; } },
+  rating: { icon: 'star-outline', get color() { return C.amberLight; } },
+  doc_expired: { icon: 'certificate-outline', get color() { return C.red; } },
+  doc_expiring: { icon: 'certificate-outline', get color() { return C.amberLight; } },
+  job_removed: { icon: 'briefcase-remove-outline', get color() { return C.red; } },
 };
 
 const pad = (x: number) => String(x).padStart(2, '0');
@@ -85,7 +85,7 @@ export function NotificationsBell(props: { userId: string }) {
         <Icon name={unread ? 'bell-ring-outline' : 'bell-outline'} size={19} color={unread ? C.text : C.muted} />
         {unread ? (
           <View style={{ position: 'absolute', top: -5, right: -6, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: C.amber, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
-            <Text style={{ color: C.bg, fontSize: 11, fontWeight: '800' }}>{unread > 99 ? '99+' : unread}</Text>
+            <Text style={{ color: '#02142b', fontSize: 11, fontWeight: '800' }}>{unread > 99 ? '99+' : unread}</Text>
           </View>
         ) : null}
       </Pressable>

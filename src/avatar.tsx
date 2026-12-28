@@ -39,20 +39,20 @@ export function Avatar(props: { path?: string | null; name?: string | null; size
   const box: ViewStyle = { width: size, height: size, borderRadius: radius, overflow: 'hidden', flexShrink: 0 };
   if (url && !failed) {
     return (
-      <View style={[box, { backgroundColor: '#1e293b' }, props.style]}>
+      <View style={[box, { backgroundColor: C.avatarBg }, props.style]}>
         <Image source={{ uri: url }} style={{ width: size, height: size }} resizeMode="cover" onError={() => setFailed(true)} />
       </View>
     );
   }
   if (props.logo) {
     return (
-      <View style={[box, { backgroundColor: '#0f2a4a', borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' }, props.style]}>
+      <View style={[box, { backgroundColor: C.logoBg, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' }, props.style]}>
         <Icon name="ship-wheel" size={Math.round(size * 0.55)} color={C.amber} />
       </View>
     );
   }
   return (
-    <View style={[box, { backgroundColor: '#1e293b', alignItems: 'center', justifyContent: 'center' }, props.style]}>
+    <View style={[box, { backgroundColor: C.avatarBg, alignItems: 'center', justifyContent: 'center' }, props.style]}>
       <Text style={{ color: C.muted, fontWeight: '800', fontSize: Math.round(size * 0.36) }}>{initialsOf(props.name)}</Text>
     </View>
   );

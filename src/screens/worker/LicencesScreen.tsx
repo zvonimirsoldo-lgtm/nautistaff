@@ -29,9 +29,9 @@ type Cert = {
 
 // provjera dokumenta (administrator)
 const REVIEW = {
-  pending: { get text() { return tr('Na provjeri', 'Under review'); }, color: C.amberLight },
-  approved: { get text() { return tr('Provjereno', 'Checked'); }, color: C.sky },
-  rejected: { get text() { return tr('Odbijeno', 'Rejected'); }, color: C.red },
+  pending: { get text() { return tr('Na provjeri', 'Under review'); }, get color() { return C.amberLight; } },
+  approved: { get text() { return tr('Provjereno', 'Checked'); }, get color() { return C.sky; } },
+  rejected: { get text() { return tr('Odbijeno', 'Rejected'); }, get color() { return C.red; } },
 };
 
 const DAY = 86400000;

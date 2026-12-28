@@ -580,7 +580,7 @@ function ActionModal(props: {
             <Text style={{ color: C.text, fontWeight: '700', marginTop: 10 }}>{a.user.email}</Text>
             {del ? (
               <>
-                <Text style={{ color: '#cbd5e1', fontSize: 14, lineHeight: 21, marginTop: 8 }}>
+                <Text style={{ color: C.textSoft, fontSize: 14, lineHeight: 21, marginTop: 8 }}>
                   Brišu se račun, profil, tvrtka, flota, oglasi, prijave i <Text style={{ fontWeight: '700' }}>sve učitane datoteke</Text> (dokumenti, CV). Ovo se <Text style={{ fontWeight: '700' }}>ne može poništiti</Text>.
                 </Text>
                 {!a.user.blocked ? (
@@ -596,7 +596,7 @@ function ActionModal(props: {
                   style={[s.input, { borderColor: confirm && !emailOk ? C.red : emailOk ? C.green : C.border }]} />
               </>
             ) : (
-              <Text style={{ color: '#cbd5e1', fontSize: 14, lineHeight: 21, marginTop: 8 }}>
+              <Text style={{ color: C.textSoft, fontSize: 14, lineHeight: 21, marginTop: 8 }}>
                 Korisnik se više neće moći prijaviti. Njegovi aktivni oglasi se zatvaraju, a prijave na čekanju povlače. Podaci ostaju i blokada se može poništiti.
               </Text>
             )}

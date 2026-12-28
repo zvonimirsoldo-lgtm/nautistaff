@@ -81,7 +81,7 @@ export default function JobCard(props: {
           {isFilled
             ? <Badge text={tr('Popunjeno', 'Position filled')} icon="anchor" color={C.sky} />
             : j.is_vip
-            ? <Badge text={tr('VIP partner', 'VIP partner')} icon="crown-outline" color={C.bg} bg={C.amber} />
+            ? <Badge text={tr('VIP partner', 'VIP partner')} icon="crown-outline" color="#02142b" bg={C.amber} />
             : j.is_live ? <Badge text={tr('LIVE · HITNO', 'LIVE · URGENT')} icon="lightning-bolt" color={C.red} /> : <Badge text={tr('Oglas', 'Job')} color={C.muted} />}
         </View>
         <View style={{ alignItems: 'flex-end', flexGrow: 1 }}>

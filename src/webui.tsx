@@ -2,7 +2,7 @@
 // profil gore desno, padajući izbornik za filtre, zaglavlje tablice sa sortiranjem.
 // Na mobitelu (aplikacija i web na mobitelu) ništa se od ovoga ne prikazuje.
 import React, { useEffect, useRef, useState } from 'react';
-import { Image, Modal, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Image, Modal, Platform, Pressable, ScrollView, View, useWindowDimensions, AppState } from 'react-native';
 import { Text, TextInput } from './ui';
 import { C } from './theme';
 import { Icon, IconName } from './icons';
@@ -15,7 +15,8 @@ import { versionLabel } from './updates';
 import { FeedbackModal } from './feedback';
 import { COPYRIGHT } from './legal';
 import { photoListeners, photoUrl } from './avatar';
-import { getLang, LangToggle, tr } from './i18n';
+import { getLang, tr } from './i18n';
+import { SettingsModal } from './settings';
 import CompanyBadge from './companyBadge';
 
 // web na računalu (široki prozor)
@@ -33,6 +34,7 @@ export function ProfileMenu(props: { onStats?: () => void }) {
   const [verified, setVerified] = useState(false);
   const [company, setCompany] = useState<string | null>(null);
   const [companyOpen, setCompanyOpen] = useState(false);
+  const [settings, setSettings] = useState(false);
   const wideWeb = useWideWeb();
   const [privacy, setPrivacy] = useState(false);
   const [feedback, setFeedback] = useState(false);
@@ -56,8 +58,12 @@ export function ProfileMenu(props: { onStats?: () => void }) {
     };
     loadPhoto();
     photoListeners.add(loadPhoto);
-    return () => { photoListeners.delete(loadPhoto); };
+    // povratak u aplikaciju: ponovno provjeri sliku i verifikaciju (npr. admin je promijenio verifikaciju)
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') loadPhoto(); });
+    return () => { photoListeners.delete(loadPhoto); sub.remove(); };
   }, [profile?.id]);
+  // otvaranje izbornika: osvježi verifikaciju i sliku
+  useEffect(() => { if (open) photoListeners.forEach((f) => f()); }, [open]);
   if (!profile) return null;
   const name = profile.full_name || session?.user?.email || '';
   const initials = (profile.full_name || session?.user?.email || '?')
@@ -118,14 +124,8 @@ export function ProfileMenu(props: { onStats?: () => void }) {
               </Pressable>
             ) : null}
             {props.onStats ? <Item icon="chart-bar" text={tr('Statistika', 'Statistics')} onPress={() => { setOpen(false); props.onStats?.(); }} /> : null}
-            {/* jezik: posada i poslodavac; admin samo ako je već na engleskom (admin ekrani ostaju na hrvatskom) */}
-            {profile.role !== 'admin' || getLang() === 'en' ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.cardAlt }}>
-                <Icon name="web" size={18} color={C.muted} style={{ marginRight: 10 }} />
-                <Text style={{ color: C.text, fontSize: 14, flex: 1 }}>Jezik / Language</Text>
-                <LangToggle small />
-              </View>
-            ) : null}
+            {/* Postavke: jezik (posada i poslodavac; admin samo ako je već na engleskom – admin ekrani su na hrvatskom) i tema */}
+            <Item icon="cog-outline" text={tr('Postavke', 'Settings')} onPress={() => { setOpen(false); setSettings(true); }} />
             <Item icon="shield-account-outline" text={tr('Privatnost i račun', 'Privacy and account')} onPress={() => { setOpen(false); setPrivacy(true); }} />
             {profile.role !== 'admin' ? <Item icon="message-alert-outline" text={tr('Pošalji dojam / prijavi grešku', 'Send feedback / report a problem')} onPress={() => { setOpen(false); setFeedback(true); }} /> : null}
             <Item icon="logout" text={tr('Odjava', 'Log out')} onPress={() => { setOpen(false); logout(); }} />
@@ -137,6 +137,7 @@ export function ProfileMenu(props: { onStats?: () => void }) {
       </Modal>
 
       <FeedbackModal visible={feedback} onClose={() => setFeedback(false)} />
+      <SettingsModal visible={settings} onClose={() => setSettings(false)} showLang={profile.role !== 'admin' || getLang() === 'en'} />
       {profile.role === 'employer' && !wideWeb ? <CompanyBadge ownerId={profile.id} controlled open={companyOpen} onClose={() => setCompanyOpen(false)} /> : null}
       <Modal visible={privacy} transparent animationType="fade" onRequestClose={() => setPrivacy(false)}>
         <View style={{ flex: 1, backgroundColor: 'rgba(2,6,23,0.75)', alignItems: 'center', justifyContent: 'center', padding: 20 }}>

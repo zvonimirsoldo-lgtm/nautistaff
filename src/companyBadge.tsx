@@ -71,7 +71,7 @@ export default function CompanyBadge(props: { ownerId: string; controlled?: bool
         <Pressable onPress={close} style={{ flex: 1, backgroundColor: 'rgba(2,6,23,0.55)' }} />
         <View style={{ backgroundColor: C.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, borderTopWidth: 1, borderColor: C.border, maxHeight: '85%' }}>
           <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
-            <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: '#334155', alignSelf: 'center', marginBottom: 12 }} />
+            <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: C.line, alignSelf: 'center', marginBottom: 12 }} />
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
               <Text style={{ color: C.text, fontWeight: '800', fontSize: 16 }}>{c.name}</Text>
               <Pressable onPress={close} hitSlop={10}><Icon name="close" size={22} color={C.muted} /></Pressable>
@@ -113,7 +113,7 @@ export default function CompanyBadge(props: { ownerId: string; controlled?: bool
           <Pressable onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: 'rgba(2,6,23,0.55)' }} />
           <View style={{ backgroundColor: C.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, borderTopWidth: 1, borderColor: C.border, maxHeight: '85%' }}>
             <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }}>
-              <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: '#334155', alignSelf: 'center', marginBottom: 12 }} />
+              <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: C.line, alignSelf: 'center', marginBottom: 12 }} />
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                 <Text style={{ color: C.text, fontWeight: '800', fontSize: 16 }}>{c.name}</Text>
                 <Pressable onPress={() => setOpen(false)} hitSlop={10}><Icon name="close" size={22} color={C.muted} /></Pressable>

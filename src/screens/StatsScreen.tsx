@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, RefreshControl, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Modal, Platform, RefreshControl, ScrollView, View } from 'react-native';
 import { Text } from '../ui';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../supabase';
@@ -53,7 +53,7 @@ export default function StatsModal(props: { visible: boolean; onClose: () => voi
 
         <ScrollView
           contentContainerStyle={{ padding: 14, paddingBottom: 40 }}
-          refreshControl={<RefreshControl refreshing={refreshing} tintColor={C.sky} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
+          refreshControl={Platform.OS === 'web' ? undefined : <RefreshControl refreshing={refreshing} tintColor={C.sky} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
         >
           {error ? <Text style={{ color: C.red }}>{error}</Text>
             : !stats ? <ActivityIndicator color={C.sky} style={{ marginTop: 40 }} />

@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useRef, useState } from 
 import { ActivityIndicator, Image, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, TextInputProps, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { Text, TextInput } from './ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C } from './theme';
+import { C, isLight, onThemeStyles } from './theme';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Icon, IconName } from './icons';
 import { conditionChips } from './vessel';
@@ -31,7 +31,7 @@ export function Btn(props: {
 }) {
   const v = props.variant ?? 'primary';
   const bg = { primary: C.skyDark, gold: C.amber, ghost: 'transparent', danger: '#7f1d1d', green: C.green }[v];
-  const fg = v === 'ghost' ? C.muted : v === 'danger' ? '#fecaca' : C.bg;
+  const fg = v === 'ghost' ? C.muted : v === 'danger' ? '#fecaca' : v === 'gold' ? '#02142b' : C.bg;   // zlatni gumb: uvijek tamni tekst (čitljivo i u svijetloj temi)
   const off = props.disabled || props.loading;
   return (
     <Pressable
@@ -226,7 +226,8 @@ export function Screen(props: { children: React.ReactNode; refreshing?: boolean;
     <KeyboardScroll
       outerStyle={{ backgroundColor: C.bg }}
       contentContainerStyle={{ padding: 14, paddingBottom: 40 }}
-      refreshControl={props.onRefresh
+      // web: bez RefreshControl (na webu ionako ne radi, a u Safariju zna blokirati pomicanje); ondje je gumb Osvježi
+      refreshControl={props.onRefresh && Platform.OS !== 'web'
         ? <RefreshControl refreshing={!!props.refreshing} onRefresh={props.onRefresh} tintColor={C.sky} />
         : undefined}
     >
@@ -263,7 +264,7 @@ export function TabBar<T extends string>(props: {
           return (
             <Pressable key={t.id} onPress={() => props.onChange(t.id)} style={s.tab}>
               <View style={[s.fab, gold ? s.fabGold : s.fabSky, active && { borderColor: gold ? C.amberLight : '#e0f2fe' }]}>
-                <MaterialCommunityIcons name={t.icon} size={28} color="#02142b" />
+                <MaterialCommunityIcons name={t.icon} size={28} color={!gold && isLight() ? '#ffffff' : '#02142b'} />
               </View>
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.tabText, { color: active ? C.text : C.muted, marginTop: 2 }]}>{t.label}</Text>
               {t.badge ? <View style={[s.tabBadge, { top: -26 }]}><Text style={s.tabBadgeText}>{t.badge}</Text></View> : null}
@@ -339,7 +340,8 @@ export function ToastProvider(props: { children: React.ReactNode }) {
   );
 }
 
-export const s = StyleSheet.create({
+// stilovi se ponovno izračunaju pri promjeni teme (svijetla/tamna)
+const makeStyles = () => StyleSheet.create({
   btn: { borderRadius: 14, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   btnSmall: { paddingVertical: 7, paddingHorizontal: 12, borderRadius: 10 },
   btnText: { fontWeight: '800', fontSize: 14, letterSpacing: 0.3 },
@@ -358,7 +360,7 @@ export const s = StyleSheet.create({
   badgeText: { fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
   empty: { color: C.dim, textAlign: 'center', marginTop: 40, fontSize: 14 },
   title: { color: C.text, fontWeight: '900', fontSize: 16, marginBottom: 12 },
-  tabBar: { flexDirection: 'row', alignItems: 'flex-end', backgroundColor: '#0b1a33', borderTopWidth: 1, borderTopColor: C.border, paddingTop: 6, paddingHorizontal: 6, overflow: 'visible' },
+  tabBar: { flexDirection: 'row', alignItems: 'flex-end', backgroundColor: C.bar, borderTopWidth: 1, borderTopColor: C.border, paddingTop: 6, paddingHorizontal: 6, overflow: 'visible' },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingTop: 4, paddingBottom: 2 },
   tabText: { color: C.muted, fontWeight: '700', fontSize: 12 },
   tabLine: { width: 22, height: 3, borderRadius: 2, marginTop: 3, backgroundColor: 'transparent' },
@@ -371,11 +373,13 @@ export const s = StyleSheet.create({
   tabBadge: { position: 'absolute', top: 2, right: 14, backgroundColor: '#ef4444', borderRadius: 9, minWidth: 18, paddingHorizontal: 4, alignItems: 'center' },
   tabBadgeText: { color: 'white', fontSize: 10, fontWeight: '800' },
   toast: {
-    position: 'absolute', left: 16, right: 16, backgroundColor: '#0b1324', borderColor: C.sky,
+    position: 'absolute', left: 16, right: 16, backgroundColor: C.toast, borderColor: C.sky,
     borderWidth: 1, borderRadius: 16, padding: 14, elevation: 10, zIndex: 100,
   },
-  toastText: { color: C.text, fontWeight: '700', fontSize: 13 },
+  toastText: { color: '#f8fafc', fontWeight: '700', fontSize: 13 },
 });
+export let s = makeStyles();
+onThemeStyles(() => { s = makeStyles(); });
 
 // Oznaka verificiranog POSLODAVCA: zlatno kormilo + zlatni natpis + ⓘ (objašnjenje na dodir)
 export function HelmVerified(props: { label?: string; size?: number; extra?: string }) {

@@ -149,7 +149,7 @@ export default function CalendarSection(props: { userId: string; refreshKey?: nu
           let border = C.border;
           let color = C.text;
           if (booked) { bg = 'rgba(248,113,113,0.85)'; border = C.red; color = '#fff'; }
-          else if (isBlocked) { bg = '#334155'; border = '#475569'; color = C.dim; }
+          else if (isBlocked) { bg = C.line; border = C.lineStrong; color = C.dim; }
           else if (pending) { border = C.sky; color = C.sky; }
           if (isToday && !booked) border = C.amber;
           if (selected === key) border = C.text;
@@ -178,7 +178,7 @@ export default function CalendarSection(props: { userId: string; refreshKey?: nu
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>
         <Legend color="rgba(248,113,113,0.85)" text={tr('Zauzeto (prihvaćen posao)', 'Busy (accepted job)')} />
         <Legend color="transparent" border={C.sky} text={tr('Prijava na čekanju', 'Pending application')} />
-        <Legend color="#334155" text={tr('Nedostupan (moj odabir)', 'Unavailable (my choice)')} />
+        <Legend color={C.line} text={tr('Nedostupan (moj odabir)', 'Unavailable (my choice)')} />
         <Legend color="transparent" border={C.amber} text={tr('Danas', 'Today')} />
       </View>
       <Text style={{ color: C.dim, fontSize: 11, marginTop: 4 }}>

@@ -17,7 +17,7 @@ import StatsModal from './src/screens/StatsScreen';
 import { supabase } from './src/supabase';
 import { TermsGate } from './src/privacy';
 import { TERMS_VERSION } from './src/legal';
-import { C } from './src/theme';
+import { C, getThemeMode, loadTheme, onThemeMode, ThemeMode } from './src/theme';
 import AuthScreen from './src/screens/AuthScreen';
 import { loadLang, tr, useLang } from './src/i18n';
 import WorkerApp from './src/screens/worker/WorkerApp';
@@ -31,9 +31,12 @@ initSentry();
 export default function App() {
   // font Inter se učita prije prvog prikaza (najviše 2,5 s; ako ne uspije, ostaje sistemski font)
   const [fontsDone, setFontsDone] = useState(false);
+  // tema (svijetla/tamna): promjena ponovno iscrta sve ispod prijave (ključ = tema)
+  const [mode, setMode] = useState<ThemeMode>(getThemeMode());
+  useEffect(() => onThemeMode(setMode), []);
   useEffect(() => {
     const t = setTimeout(() => setFontsDone(true), 2500);
-    Promise.all([loadFonts(), loadLang()]).finally(() => { clearTimeout(t); setFontsDone(true); });
+    Promise.all([loadFonts(), loadLang(), loadTheme()]).finally(() => { clearTimeout(t); setFontsDone(true); });
     return () => clearTimeout(t);
   }, []);
   if (!fontsDone) {
@@ -48,8 +51,8 @@ export default function App() {
     <SafeAreaProvider>
       <AuthProvider>
         <ToastProvider>
-          <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
-            <StatusBar style="light" />
+          <SafeAreaView key={mode} style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
+            <StatusBar style={mode === 'light' ? 'dark' : 'light'} />
             <Header />
             {/* na širokom ekranu (PC) sadržaj je u sredini, ne razvučen preko cijelog monitora */}
             <MainFrame>
@@ -76,7 +79,7 @@ function UpdateOverlay() {
   const installing = useAutoUpdate();
   if (!installing) return null;
   return (
-    <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(2,6,23,0.92)', alignItems: 'center', justifyContent: 'center', zIndex: 200 }}>
+    <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: C.bg, opacity: 0.96, alignItems: 'center', justifyContent: 'center', zIndex: 200 }}>
       <ActivityIndicator color={C.sky} size="large" />
       <Text style={{ color: C.text, fontWeight: '800', fontSize: 16, marginTop: 14 }}>{tr('Instalira se nova verzija…', 'Installing a new version…')}</Text>
       <Text style={{ color: C.muted, marginTop: 4 }}>{tr('Traje nekoliko sekundi.', 'This takes a few seconds.')}</Text>
@@ -94,7 +97,7 @@ function Header() {
   return (
     <View style={{
       flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-      paddingHorizontal: 14, paddingVertical: 10, backgroundColor: '#0b1a33', borderBottomWidth: 1, borderBottomColor: C.border,
+      paddingHorizontal: 14, paddingVertical: 10, backgroundColor: C.bar, borderBottomWidth: 1, borderBottomColor: C.border,
     }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1, marginRight: 8 }}>
         {/* znak: sidro sa signalom (isti kao ikona aplikacije) */}

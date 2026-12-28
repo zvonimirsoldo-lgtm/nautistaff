@@ -30,13 +30,13 @@ type Row = {
 };
 
 const STATUS = {
-  pending: { get text() { return tr('Čeka odgovor', 'Awaiting reply'); }, color: C.sky },
-  accepted: { get text() { return tr('Prihvaćeno', 'Accepted'); }, color: C.green },
-  rejected: { get text() { return tr('Nije odabrano', 'Not selected'); }, color: C.dim },
-  withdrawn: { get text() { return tr('Povučeno', 'Withdrawn'); }, color: C.dim },
-  cancelled: { get text() { return tr('Otkazano', 'Cancelled'); }, color: C.dim },
-  closed: { get text() { return tr('Oglas popunjen', 'Position filled'); }, color: C.dim },
-  quit: { get text() { return tr('Odustali ste', 'You withdrew'); }, color: C.amberLight },
+  pending: { get text() { return tr('Čeka odgovor', 'Awaiting reply'); }, get color() { return C.sky; } },
+  accepted: { get text() { return tr('Prihvaćeno', 'Accepted'); }, get color() { return C.green; } },
+  rejected: { get text() { return tr('Nije odabrano', 'Not selected'); }, get color() { return C.dim; } },
+  withdrawn: { get text() { return tr('Povučeno', 'Withdrawn'); }, get color() { return C.dim; } },
+  cancelled: { get text() { return tr('Otkazano', 'Cancelled'); }, get color() { return C.dim; } },
+  closed: { get text() { return tr('Oglas popunjen', 'Position filled'); }, get color() { return C.dim; } },
+  quit: { get text() { return tr('Odustali ste', 'You withdrew'); }, get color() { return C.amberLight; } },
 };
 
 // Aktualno = prijava još čeka (polazak nije prošao) ili posao na koji ste prihvaćeni još nije završio

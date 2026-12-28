@@ -541,7 +541,8 @@ Prekidač u izborniku gore desno ("Jezik / Language") dodaje se tek kad je posad
   - Content ratings ponovno ispunjen i poslan na pregled: All Other App Types; sadržaj korisnika = glavni sadržaj, može se prijaviti; blokiranje korisnika: No (PROMIJENITI u Yes nakon v2.44); online sadržaj Yes; lokacija se ne dijeli; nema kupnji.
   - Data safety: Photos (collected, not shared, optional, app functionality). Location: Approximate + Precise (Precise MAKNUTI tek kad je u Play novi build bez FINE dozvole).
   - Izjava "Location permissions" NIJE poslana – rok 28.1.2027.; rješava se novim buildom bez ACCESS_FINE_LOCATION (aplikacija koristi samo Balanced točnost, najmanji krug 30 km).
-- Nakon odobrenja: Production -> Create new release -> build iz knjižnice (NOVI build v2.44, ne stari) -> postupno 20 % pa 100 %.
+- 26.12.2026. ~21:35: APLIKACIJA JAVNO OBJAVLJENA NA GOOGLE PLAYU (pregled prošao za ~10 min). Poslano 21:27: build 6 (1.1.0), full rollout (prvo objavljivanje nema postupnog), 36 zemalja (27 EU + Albanija, BiH, Crna Gora, Srbija, UK, Norveška, Švicarska…). Bilješke en-GB (osnovni jezik trgovine je en-GB). Open testing promjene (23 zemlje, unsync) ostaju "saved for later" – NE slati. Prije: testni podaci obrisani, Cloudflare /android -> Play.
+- (staro) Nakon odobrenja: Production -> Create new release -> build iz knjižnice (NOVI build v2.44, ne stari) -> postupno 20 % pa 100 %.
 - Kad se uvedu plaćeni paketi za poslodavce: ažurirati Content ratings (kupnje) i provjeriti Googleova pravila naplate.
 
 ## v2.44 – BLOKIRANJE KORISNIKA + BEZ PRECIZNE LOKACIJE (25.12.2026, OBJAVLJENO: SQL 19, eas update, web, git; build 6 (1.1.0) u Alpha objavljen 25.12.; Data safety bez Precise + Content ratings blokiranje Yes objavljeni 26.12.)
@@ -574,8 +575,10 @@ Prekidač u izborniku gore desno ("Jezik / Language") dodaje se tek kad je posad
 - config.ts APK_URL -> Google Play stranica (https://play.google.com/store/apps/details?id=hr.nautistaff.app). Cloudflare redirect nautistaff.com/android još vodi na stari APK -> preusmjeriti na Play link.
 - Pravno (Lea ODOBRILA 26.12.): Politika t.2 Administratorski zapisnik + "kada obriše oglas"; TERMS_VERSION 2026-12-26 (svi jednom ponovno potvrđuju); public/uvjeti.html i privatnost.html regenerirani (/tmp/lg/gen.js).
 
-## SLJEDEĆE (dogovor 24.12.)
-1. Svijetla tema + ekran "Postavke" (Jezik, Tema: Tamna / Svijetla / Prema mobitelu) – PRVO vizualni prijedlog.
+## v2.45.1 – HOTFIX pomicanje na Macu (26.12.2026)
+- RIJEŠENO BEZ ISPRAVKA: na Macu je traka za pomicanje samo bila skrivena (postavka macOS-a), pomicanje radi. Paket 2.45.1 nije potreban; izmjena ostaje u kodu (bezopasna) i ide sa sljedećom verzijom. Izvorna pretpostavka: RefreshControl na webu (react-native-web ga omata oko ScrollViewa, Safari tada ne zna visinu). components.tsx Screen i StatsScreen: na webu bez refreshControl (gumb Osvježi ostaje). Čeka potvrdu da je riješeno (preglednik?).
+
+1. (UČINJENO v2.46) Svijetla tema + Postavke.
 2. Faza D (a: obavijesti iz baze na jeziku korisnika – profiles.language već postoji, default 'hr'; b: EN Uvjeti i Politika – Lea odobrava, i EN napomene).
 3. Faza E: gumb "Prevedi" (DeepL) – na poziv.
 4. (OBAVLJENO 25.12.) Prijava za produkciju poslana – čeka se Google; prije objave novi build v2.44.

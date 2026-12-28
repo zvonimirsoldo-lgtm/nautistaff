@@ -21,9 +21,9 @@ type Feedback = {
   status: 'new' | 'done'; created_at: string; profiles: { full_name: string } | null;
 };
 const FB_KIND: Record<string, { label: string; color: string; icon: IconName }> = {
-  bug: { label: 'Greška', color: C.red, icon: 'bug-outline' },
-  idea: { label: 'Prijedlog', color: C.amberLight, icon: 'lightbulb-on-outline' },
-  other: { label: 'Ostalo', color: C.sky, icon: 'chat-outline' },
+  bug: { label: 'Greška', get color() { return C.red; }, icon: 'bug-outline' },
+  idea: { label: 'Prijedlog', get color() { return C.amberLight; }, icon: 'lightbulb-on-outline' },
+  other: { label: 'Ostalo', get color() { return C.sky; }, icon: 'chat-outline' },
 };
 
 type PendingCert = {

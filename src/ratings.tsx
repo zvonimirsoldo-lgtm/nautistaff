@@ -56,7 +56,7 @@ export function Stars(props: { value: number; size?: number }) {
   return (
     <View style={{ flexDirection: 'row' }}>
       {[1, 2, 3, 4, 5].map((i) => (
-        <Icon key={i} name={i <= props.value ? 'star' : 'star-outline'} size={size} color={i <= props.value ? C.amberLight : '#334155'} />
+        <Icon key={i} name={i <= props.value ? 'star' : 'star-outline'} size={size} color={i <= props.value ? C.amberLight : C.line} />
       ))}
     </View>
   );
@@ -87,7 +87,7 @@ function Tag(props: { text: string; on?: boolean; onPress?: () => void }) {
       borderWidth: 1, borderColor: props.on ? C.sky : C.border, backgroundColor: props.on ? 'rgba(56,189,248,0.12)' : 'transparent',
       borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginRight: 6, marginTop: 6,
     }}>
-      <Text style={{ color: props.on ? '#7dd3fc' : '#cbd5e1', fontSize: 12 }}>{props.text}</Text>
+      <Text style={{ color: props.on ? C.skyText : C.textSoft, fontSize: 12 }}>{props.text}</Text>
     </View>
   );
   return props.onPress ? <Pressable onPress={props.onPress}>{el}</Pressable> : el;
@@ -133,7 +133,7 @@ export function RateModal(props: { item: PendingRating | null; onClose: () => vo
       <KeyboardPad style={{ backgroundColor: 'rgba(2,6,23,0.65)', justifyContent: 'flex-end' }}>
         <View style={{ backgroundColor: C.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, borderWidth: 1, borderColor: C.border, maxHeight: '92%', width: '100%', maxWidth: 640, alignSelf: 'center' }}>
           <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 16 + Math.max(insets.bottom, 24) }} keyboardShouldPersistTaps="handled">
-            <View style={{ width: 40, height: 4, backgroundColor: '#334155', borderRadius: 2, alignSelf: 'center', marginBottom: 12 }} />
+            <View style={{ width: 40, height: 4, backgroundColor: C.line, borderRadius: 2, alignSelf: 'center', marginBottom: 12 }} />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <Avatar path={it.other_photo} name={it.other_name} size={48} logo={toCompany} />
               <View style={{ flex: 1 }}>
@@ -147,7 +147,7 @@ export function RateModal(props: { item: PendingRating | null; onClose: () => vo
             <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 16, gap: 4 }}>
               {[1, 2, 3, 4, 5].map((i) => (
                 <Pressable key={i} onPress={() => setStars(i)} hitSlop={4}>
-                  <Icon name={i <= stars ? 'star' : 'star-outline'} size={40} color={i <= stars ? C.amberLight : '#475569'} />
+                  <Icon name={i <= stars ? 'star' : 'star-outline'} size={40} color={i <= stars ? C.amberLight : C.lineStrong} />
                 </Pressable>
               ))}
             </View>

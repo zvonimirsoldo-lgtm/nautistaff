@@ -20,9 +20,9 @@ type AdminJob = {
 };
 
 const STATUS: Record<string, { label: string; color: string; icon: IconName }> = {
-  active: { label: 'Aktivan', color: C.green, icon: 'access-point' },
-  filled: { label: 'Popunjen', color: C.sky, icon: 'anchor' },
-  closed: { label: 'Zatvoren', color: C.dim, icon: 'archive-outline' },
+  active: { label: 'Aktivan', get color() { return C.green; }, icon: 'access-point' },
+  filled: { label: 'Popunjen', get color() { return C.sky; }, icon: 'anchor' },
+  closed: { label: 'Zatvoren', get color() { return C.dim; }, icon: 'archive-outline' },
 };
 
 export default function AdminJobsScreen() {

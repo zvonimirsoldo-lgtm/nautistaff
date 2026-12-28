@@ -67,11 +67,11 @@ function groupOfJob(job: Job, now: number): Group {
 }
 
 const PHASE = {
-  active: { get text() { return tr('Aktivan', 'Active'); }, color: C.green, icon: 'access-point' as IconName },
-  deciding: { get text() { return tr('Odaberite kandidata', 'Choose a candidate'); }, color: C.amberLight, icon: 'timer-sand' as IconName },
-  filled: { get text() { return tr('Popunjen', 'Position filled'); }, color: C.sky, icon: 'anchor' as IconName },
-  closed: { get text() { return tr('Otkazan', 'Cancelled'); }, color: C.dim, icon: 'close-circle-outline' as IconName },
-  expired: { get text() { return tr('Istekao', 'Expired'); }, color: C.dim, icon: 'clock-outline' as IconName },
+  active: { get text() { return tr('Aktivan', 'Active'); }, get color() { return C.green; }, icon: 'access-point' as IconName },
+  deciding: { get text() { return tr('Odaberite kandidata', 'Choose a candidate'); }, get color() { return C.amberLight; }, icon: 'timer-sand' as IconName },
+  filled: { get text() { return tr('Popunjen', 'Position filled'); }, get color() { return C.sky; }, icon: 'anchor' as IconName },
+  closed: { get text() { return tr('Otkazan', 'Cancelled'); }, get color() { return C.dim; }, icon: 'close-circle-outline' as IconName },
+  expired: { get text() { return tr('Istekao', 'Expired'); }, get color() { return C.dim; }, icon: 'clock-outline' as IconName },
 };
 
 const APP_STATUS = (): Record<string, string> => ({
