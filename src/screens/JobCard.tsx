@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from '../ui';
 import { Alert } from '../alert';
-import { Badge, Btn, Card, CondRow, HelmVerified } from '../components';
+import { Badge, Btn, Card, CondRow, HelmVerified, LongText } from '../components';
 import { asReqs, JobLangBox, LangLevel } from '../languages';
 import { jobVesselText, jobVesselType, vesselTypeLabel } from '../vessel';
 import { Icon, IconName, IconText } from '../icons';
@@ -188,7 +188,7 @@ export function JobInfo(props: { job: JobInfoData; hideSpots?: boolean; myLangs?
     <CondRow cabin={j.crew_cabin} food={j.food} allowance={j.food_allowance} />
     <JobLangBox req={asReqs(j.lang_req)} mine={props.myLangs} />
     {/* posao u bazi: napomena / opis posla */}
-    {j.notes ? <Text style={{ color: C.muted, fontSize: 13, marginTop: 10, lineHeight: 19 }}>{j.notes}</Text> : null}
+    {j.notes ? <View style={{ marginTop: 10 }}><LongText text={j.notes} style={{ color: C.muted, fontSize: 13, lineHeight: 19 }} /></View> : null}
     </>
   );
 }

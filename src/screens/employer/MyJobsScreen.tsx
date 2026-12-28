@@ -4,7 +4,7 @@ import { Icon, IconName, IconText } from '../../icons';
 import { Text } from '../../ui';
 import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
-import { Badge, Btn, Card, CondRow, Empty, Screen, Title, VerifiedBadge, SegmentTabs } from '../../components';
+import { Badge, Btn, Card, CondRow, Empty, Screen, Title, VerifiedBadge, SegmentTabs, LongText } from '../../components';
 import ContactBox from '../../contact';
 import { openStored } from '../../files';
 import { C } from '../../theme';
@@ -447,7 +447,7 @@ export default function MyJobsScreen(props: {
                   <IconText icon="cash" size={12}>{formatPay(job.pay_amount, job.pay_unit)} · {tr('angažirano', 'hired')} {job.filled}/{job.spots}</IconText>
                 </View>
                 <CondRow cabin={job.crew_cabin} food={job.food} allowance={job.food_allowance} />
-                {job.notes ? <Text style={{ color: C.muted, fontSize: 12, marginTop: 8, lineHeight: 17 }} numberOfLines={4}>{job.notes}</Text> : null}
+                {job.notes ? <View style={{ marginTop: 8 }}><LongText text={job.notes} lines={4} style={{ color: C.muted, fontSize: 12, lineHeight: 17 }} /></View> : null}
                 <View style={{ marginTop: 8 }}><Pill text={PHASE[phase].text} color={PHASE[phase].color} icon={PHASE[phase].icon} /></View>
                 {phase === 'deciding' ? (
                   <Text style={{ color: C.amberLight, fontSize: 12, marginTop: 6 }}>{tr('Rok za prijave je istekao. Kandidata možete prihvatiti sve do polaska.', 'The application deadline has passed. You can accept a candidate until departure.')}</Text>
@@ -505,7 +505,7 @@ export default function MyJobsScreen(props: {
                   <IconText icon="cash" size={12}>{formatPay(job.pay_amount, job.pay_unit)}</IconText>
                 </View>
                 <CondRow cabin={job.crew_cabin} food={job.food} allowance={job.food_allowance} />
-                {job.notes ? <Text style={{ color: C.muted, fontSize: 12, marginTop: 8, lineHeight: 17 }} numberOfLines={4}>{job.notes}</Text> : null}
+                {job.notes ? <View style={{ marginTop: 8 }}><LongText text={job.notes} lines={4} style={{ color: C.muted, fontSize: 12, lineHeight: 17 }} /></View> : null}
 
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
                   <Text style={{ color: C.text, fontSize: 12 }}>

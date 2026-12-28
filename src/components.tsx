@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, TextInputProps, View, ViewStyle, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Image, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, TextInputProps, TextStyle, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { Text, TextInput } from './ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, isLight, onThemeStyles } from './theme';
@@ -415,3 +415,24 @@ export function CondRow(props: { cabin?: string | null; food?: string | null; al
   );
 }
 
+
+
+// DUŽI TEKST (opis oglasa): skraćen na nekoliko redaka uz "Prikaži više" / "Prikaži manje"
+export function LongText(props: { text: string; lines?: number; style?: TextStyle }) {
+  const lines = props.lines ?? 5;
+  const [open, setOpen] = useState(false);
+  const t = props.text.trim();
+  // procjena: puno znakova ili puno redaka -> skrati
+  const long = t.length > 280 || t.split('\n').length > lines;
+  return (
+    <View>
+      <Text style={props.style} numberOfLines={long && !open ? lines : undefined}>{t}</Text>
+      {long ? (
+        <Pressable onPress={() => setOpen((o) => !o)} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'flex-start', marginTop: 4, flexDirection: 'row', alignItems: 'center' }}>
+          <Text style={{ color: C.sky, fontWeight: '800', fontSize: 13 }}>{open ? tr('Prikaži manje', 'Show less') : tr('Prikaži više', 'Show more')}</Text>
+          <Icon name={open ? 'chevron-up' : 'chevron-down'} size={18} color={C.sky} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
