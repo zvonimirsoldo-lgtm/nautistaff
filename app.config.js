@@ -13,6 +13,26 @@ module.exports = ({ config }) => {
     version: '1.1.0',
     // IKONA (v2.11): sidro + natpis NautiStaff. Promjena ikone traži novi APK.
     icon: './assets/nautistaff-icon.png',
+    // TEMA "PREMA MOBITELU" (v2.50): aplikacija prati svijetli/tamni način mobitela.
+    // iOS: radi od prvog iOS builda. Android: tek uz sljedeći Android build (treba i paket expo-system-ui).
+    userInterfaceStyle: 'automatic',
+    // iOS (v2.50, App Store): samo iPhone; isti broj verzije 1.1.0 kao Android,
+    // pa OTA nadogradnje (eas update) stižu na oba sustava. Broj builda vodi EAS (autoIncrement).
+    ios: {
+      ...(config.ios || {}),
+      bundleIdentifier: 'hr.nautistaff.app',
+      supportsTablet: false,
+      config: { usesNonExemptEncryption: false },   // samo standardni HTTPS -> bez izvozne dokumentacije
+      infoPlist: {
+        CFBundleDevelopmentRegion: 'hr',
+        CFBundleAllowMixedLocalizations: true,
+      },
+    },
+    // tekstovi sustava (npr. pitanje za lokaciju) na hrvatskom i engleskom, prema jeziku iPhonea
+    locales: {
+      hr: './locales/hr.json',
+      en: './locales/en.json',
+    },
     android: {
       ...(config.android || {}),
       adaptiveIcon: {

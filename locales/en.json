@@ -1,0 +1,4 @@
+{
+  "CFBundleDisplayName": "NautiStaff Live",
+  "NSLocationWhenInUseUsageDescription": "NautiStaff uses your approximate location to show nearby job offers and the distance to the marina. You can turn it off under Profile → Privacy and account."
+}

@@ -629,7 +629,7 @@ Uz sljedeći build (versionCode 7):
 4. (U v2.48) GUMB PREVEDI (faza E) – vidi v2.48.
 Kasnije: faza D (obavijesti iz baze na jeziku korisnika, EN Uvjeti/Politika uz Leinu potvrdu); nove slike za Play Store; export_my_data ne uključuje blokade.
 
-## v2.48 – GUMB "PREVEDI" (DeepL) (28.12.2026, Lea POTVRDILA pravni tekst 28.12. u 15:50; čeka objavu)
+## v2.48 – GUMB "PREVEDI" (DeepL) (28.12.2026, Lea potvrdila tekst; OBJAVLJENO 28.12. – DeepL Free ključ u secrets DEEPL_API_KEY, SQL 24, funkcija prevedi, sve radi)
 - Odluka: gumb "Prevedi" (ne automatski prijevod).
 - SQL 24 (u 00): tablice translations (hash sha256(cilj+tekst), target, source_lang, text_out) i translate_log (user_id, chars) – RLS bez pristupa aplikaciji; cleanup_translations() cron 03:10 (prijevodi 180 dana, zapisnik 7 dana). Testirano lokalno.
 - NOVO supabase/functions/prevedi/index.ts (Edge funkcija): samo prijavljeni; najviše 5 tekstova / 6000 znakova po zahtjevu; 30 000 novih znakova po korisniku dnevno; pamćenje prijevoda; DeepL Free/Pro prema ključu (":fx" = Free); target HR ili EN-GB; CORS za web. Secret: DEEPL_API_KEY.
@@ -637,9 +637,21 @@ Kasnije: faza D (obavijesti iz baze na jeziku korisnika, EN Uvjeti/Politika uz L
 - Gdje: JobInfo (Ponude, Prijave): naslov, licence, opis; profil posade: "O meni".
 - Pravno: Politika t.4 izvršitelji obrade + DeepL SE (Njemačka), TERMS_VERSION 2026-12-28 (svi jednom ponovno potvrđuju); public/privatnost.html i uvjeti.html regenerirani. Lea potvrdila 28.12.
 
-## v2.49 – ADMIN OBAVIJEST KORISNIKU + "KONTAKTIRAJTE NAS" (28.12.2026, pripremljeno; ide zajedno s v2.48)
+## v2.49 – ADMIN OBAVIJEST KORISNIKU + "KONTAKTIRAJTE NAS" (28.12.2026, OBJAVLJENO zajedno s v2.48: SQL 25, eas update, web, git – sve radi)
 - SQL 25 (u 00): admin_send_notice(p_user, p_title, p_body) – samo admin; naslov do 80, poruka do 500 znakova; send_push (push + zvonce), tip 'admin_notice'. Testirano lokalno. Bez zapisa u admin_audit (nije trebala promjena pravnog teksta).
 - Admin -> Korisnici -> detalj korisnika: "Pošalji obavijest korisniku" -> NoticeModal (naslov, poruka).
 - Zvonce: ikona za admin_notice; dodir samo označi pročitano (popis ostaje otvoren).
 - Izbornik profila (posada i poslodavac): "Kontaktirajte nas" -> prozor s adresom i gumbom "Otvori e-mail" (mailto, predmet "NautiStaff Live – upit"). config.ts CONTACT_EMAIL = 'lea@nautistaff.com' (PRETPOSTAVKA – korisnik potvrđuje adresu).
 - "Pošalji dojam / prijavi grešku" ostaje kako jest (korisnikova odluka).
+
+## ODLUKA 28.12. (17:25): Android build 7 (edge-to-edge, R8, "Prema mobitelu") NAKON objave na App Storeu
+- Pri pripremi iOS builda u app.config odmah postaviti userInterfaceStyle "automatic" + expo-system-ui (vrijedi za oba sustava), pa Android build 7 kad iOS prođe pregled.
+
+## v2.50 – iOS PRIPREMA (29.12.2026) – Lea otvorila Apple Developer račun (individual), obitelj ima iPhone za TestFlight
+- app.config.js: userInterfaceStyle 'automatic'; ios { bundleIdentifier hr.nautistaff.app, supportsTablet false, config.usesNonExemptEncryption false, infoPlist CFBundleDevelopmentRegion hr + CFBundleAllowMixedLocalizations }; locales hr/en (locales/hr.json, en.json: NSLocationWhenInUseUsageDescription, CFBundleDisplayName).
+- iOS verzija 1.1.0 = ista runtimeVersion kao Android -> eas update stiže na oba sustava.
+- Paket expo-system-ui (npx expo install) – treba Androidu za "Prema mobitelu" uz sljedeći Android build; JS ga ne uvozi, OTA na Android 1.1.0 nije pogođen.
+- eas.json bez promjene (production: autoIncrement, appVersionSource remote).
+- Tijek: eas build -p ios (Lea: Apple ID + 2FA; EAS radi certifikat, profil, APNs ključ) -> eas submit -p ios --latest (stvara zapis u App Store Connect, TestFlight) -> proba na iPhoneu -> podaci za trgovinu (slike 6.9", privatnost, dob, demo računi) -> pregled.
+- Za kasnije (OTA nakon odobrenja): App.tsx "iPhone uskoro" i poruka pozivnice (invite.tsx) -> link na App Store.
+- Provjeriti: ikona za iOS bez prozirnosti (1024x1024).
