@@ -655,3 +655,23 @@ Kasnije: faza D (obavijesti iz baze na jeziku korisnika, EN Uvjeti/Politika uz L
 - Tijek: eas build -p ios (Lea: Apple ID + 2FA; EAS radi certifikat, profil, APNs ključ) -> eas submit -p ios --latest (stvara zapis u App Store Connect, TestFlight) -> proba na iPhoneu -> podaci za trgovinu (slike 6.9", privatnost, dob, demo računi) -> pregled.
 - Za kasnije (OTA nakon odobrenja): App.tsx "iPhone uskoro" i poruka pozivnice (invite.tsx) -> link na App Store.
 - Provjeriti: ikona za iOS bez prozirnosti (1024x1024).
+- 29.12. 20:04: v2.50 pushano (app.config.js, locales, expo-system-ui instaliran; npx expo config provjeren). Ikona provjerena: 1024x1024 RGB bez prozirnosti -> OK za iOS. Promo videi ažurirani s pravom ikonom kao logom.
+- ČEKA: Appleova potvrda Leinog upisa u Developer Program (individual; Leina osobna; preporuka: Leina kartica). Zatim: eas build -p ios (Lea uz Zvonimira zbog Apple ID + 2FA).
+- 29.12. 20:12: PRVI iOS BUILD (1.1.0, build 1) uspio; certifikat i profil na timu Lea Gelic (45Y4LVA5JB), vrijede do 29.12.2027.; APNs ključ napravljen.
+- 29.12. 20:22: eas submit uspio. App Store Connect: "NautiStaff Live", ASC App ID 6853802044; TestFlight grupa "Team (Expo)" (Lea); ASC API ključ (APP_MANAGER) na EAS-u. eas.json: submit.production.ios.ascAppId = 6853802044.
+- Na laptopu: Apple sesija u C:\Users\zsoldo2\.app-store\auth\lea@nautistaff.com i lozinka u Credential Manageru -> obrisati nakon objave.
+- 29.12. 21:14–21:23: TestFlight na iPhoneu (Sara Gelić, saragelic6@gmail.com, dodana u App Store Connect kao korisnica i interna testerica). Aplikacija radi uredno: izgled i sigurni rubovi, flota, tvrtka, PUSH (APNs) i TAMNI NAČIN ("Prema mobitelu") potvrđeni.
+- SUTRA (30.12.): podaci za App Store – tekstovi HR/EN (naziv, podnaslov, opis, ključne riječi, kategorija), upitnik o privatnosti, dobna oznaka, napomena za recenzente; slike zaslona (snimke s iPhonea + model) -> slike 6.9"/6.5" s natpisima; dva demo računa (posada, poslodavac) – lozinke samo u App Store Connect. Provjeriti primarni jezik aplikacije u App Store Connectu (EAS ga je postavio pri izradi).
+
+## 30.12. – App Store podaci (u tijeku)
+- Demo računi (stari s Google Playa): posada zvonimir.soldo+democrewapp@gmail.com, poslodavac zvonimir.soldo+demoemployerapp@gmail.com (lozinke samo u App Store Connect). Upisani u App Review Information + Notes (tekst na engleskom), kontakt Lea.
+- Product page tekstovi EN (U.S., primarni) i HR (Croatian) – promotional, description, keywords; Support URL https://nautistaff.com/podrska.html (NOVO public/podrska.html – treba web objava), Marketing https://nautistaff.com, Copyright "2026 Lea Gelić". Version u ASC = 1.1.0, build 1.1.0 (1).
+- Slike: AppStore_slike.zip (6 slika 1290x2796, HR i EN natpisi; snimke iz demo računa; e-mail zamućen). Za kasnije: snimke s EN sučeljem, Ponude s više aktivnih oglasa, Kandidati.
+- Demo poslodavac: objaviti novi aktivni oglas, demo posada se prijavi (bez prihvaćanja).
+
+## NAKON SLANJA NA PREGLED (dogovor 30.12.)
+1. FAZA D: obavijesti iz baze (push + zvonce) na jeziku korisnika (profiles.language) – naslovi i tekstovi HR/EN; ukloniti emojije iz tekstova obavijesti (🎉, ⚡ …) – korisnik ne želi emojije. SQL + eas update, bez builda.
+2. Politika privatnosti: uz "Google Play (distribucija aplikacije)" dodati Apple App Store – Leina potvrda.
+3. Nakon odobrenja: App Store link u App.tsx ("iPhone uskoro"), invite.tsx, promo video završna kartica ("App Store i Google Play").
+- 30.12. 17:48: Lea potvrdila dopunu Politike privatnosti: "Google Play i Apple App Store (distribucija aplikacije)". legal.ts + public/privatnost.html (verzija ostaje 2026-12-28 – sitna dopuna, bez ponovne potvrde korisnika). Web objava odmah; legal.ts u aplikaciji ide s idućim eas update (nakon odobrenja).
+- 30.12.: iOS 1.1.0 (build 1) poslan / šalje se na Apple pregled. Izmjene (faza D) se objavljuju TEK nakon odobrenja.
