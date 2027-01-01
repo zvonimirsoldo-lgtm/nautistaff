@@ -675,3 +675,16 @@ Kasnije: faza D (obavijesti iz baze na jeziku korisnika, EN Uvjeti/Politika uz L
 3. Nakon odobrenja: App Store link u App.tsx ("iPhone uskoro"), invite.tsx, promo video završna kartica ("App Store i Google Play").
 - 30.12. 17:48: Lea potvrdila dopunu Politike privatnosti: "Google Play i Apple App Store (distribucija aplikacije)". legal.ts + public/privatnost.html (verzija ostaje 2026-12-28 – sitna dopuna, bez ponovne potvrde korisnika). Web objava odmah; legal.ts u aplikaciji ide s idućim eas update (nakon odobrenja).
 - 30.12.: iOS 1.1.0 (build 1) poslan / šalje se na Apple pregled. Izmjene (faza D) se objavljuju TEK nakon odobrenja.
+- 30.12. 17:54: iOS 1.1.0 (1) POSLAN NA PREGLED (Waiting for Review), Submission ID d65d3343-3244-4dfd-ba26-c0c4fa3f666c, automatsko objavljivanje nakon odobrenja. Web (politika s App Storeom, podrska.html) objavljen i pushan.
+
+## v2.51 – FAZA D: OBAVIJESTI NA JEZIKU KORISNIKA, BEZ EMOJIJA (30.12. pripremljeno; objava 1.1.2027. zajedno s v2.52)
+- SQL 26 (u 00): strip_emoji(); send_push(6 arg: + naslov_en, tekst_en) – po jeziku iz profiles.language (hr/en) šalje push i sprema zvonce; stari send_push(4 arg) je omotač (bez EN). set_my_language(p_lang). Funkcije s EN tekstom: notify_new_job, notify_application (kandidat, prihvaćen, odbijen, popunjeno), quit_job (odustao, ponovno otvoreno), send_document_reminders (3), submit_rating, ratings_daily (2), admin_delete_job, notify_job_edited. admin_send_notice ostaje kako admin napiše. Postojeće obavijesti: uklonjeni emojiji iz naslova. Testirano lokalno.
+- App.tsx: nakon prijave i pri promjeni jezika poziva set_my_language (ne za admina).
+- src/legal.ts: "Google Play i Apple App Store" (web već objavljen).
+
+## 1.1.2027. – iOS APLIKACIJA ODOBRENA I OBJAVLJENA (iOS 1.1.0 Ready for Distribution)
+- App Store link: https://apps.apple.com/app/id6853802044
+## v2.52 (uz v2.51, zajedno) – App Store linkovi
+- config.ts IOS_URL; App.tsx WorkerWebBanner: "iPhone · Android" (umjesto "iPhone uskoro"); invite.tsx poruka pozivnice: iPhone + Android + Web.
+- Promo videi: završna kartica posada "Preuzmi: App Store i Google Play" / "nautistaff.com"; poslodavci "iPhone, Android i web".
+- Apple obavijest "Review New Questions on Age Ratings" (dijeljenje lokacije, dating): već odgovoreno (Shared Location: No); dating ne postoji.

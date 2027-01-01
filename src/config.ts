@@ -12,6 +12,8 @@ export const APK_URL = 'https://play.google.com/store/apps/details?id=hr.nautist
 // pa se kod novog APK-a mijenja samo odredište u Cloudflareu, ne aplikacija.
 export const INVITE_ANDROID_URL = 'https://nautistaff.com/android';
 export const INVITE_WEB_URL = 'https://nautistaff.com';
+// App Store (iPhone) – objavljeno 1.1.2027.
+export const IOS_URL = 'https://apps.apple.com/app/id6853802044';
 
 // SENTRY (hvatanje rušenja, od verzije 1.1.0): DSN iz Sentry projekta (Settings -> Client Keys).
 // DSN je javni podatak (smije biti u aplikaciji). Prazno = isključeno.

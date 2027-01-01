@@ -9,7 +9,7 @@ import CompanyBadge from './src/companyBadge';
 import { initSentry, sentryRole } from './src/sentry';
 import { Btn, ToastProvider } from './src/components';
 import { WebDialogHost } from './src/alert';
-import { APK_URL } from './src/config';
+import { APK_URL, IOS_URL } from './src/config';
 import { NotificationsBell } from './src/notifications';
 import { logout, registerForPush } from './src/push';
 import { useAutoUpdate, versionLabel } from './src/updates';
@@ -132,6 +132,11 @@ function Root() {
   }, [profile?.id]);
   useEffect(() => { sentryRole(profile?.role); }, [profile?.role]);
 
+  // JEZIK OBAVIJESTI (v2.51): baza šalje push i zvonce na jeziku koji je korisnik odabrao u aplikaciji
+  useEffect(() => {
+    if (profile?.id && profile.role !== 'admin') supabase.rpc('set_my_language', { p_lang: lang }).then(() => {}, () => {});
+  }, [profile?.id, lang]);
+
   // STATISTIKA: bilježimo zadnje korištenje i verziju (pri otvaranju i povratku, najviše svakih 30 min)
   const lastTouch = useRef(0);
   useEffect(() => {
@@ -187,8 +192,9 @@ function WorkerWebBanner() {
       <Icon name="cellphone-message" size={20} color={C.sky} />
       <Text style={{ color: C.muted, fontSize: 12, flex: 1, lineHeight: 17 }}>
         {tr('Na webu nema trenutnih obavijesti o novim ponudama – provjerite zvonce. Za obavijesti koristite aplikaciju: ', 'The website has no instant notifications about new jobs – check the bell. For notifications use the app: ')}
+        <Text style={{ color: C.sky, fontSize: 12, fontWeight: '700' }} onPress={() => Linking.openURL(IOS_URL)}>iPhone</Text>
+        {' · '}
         <Text style={{ color: C.sky, fontSize: 12, fontWeight: '700' }} onPress={() => Linking.openURL(APK_URL)}>Android</Text>
-        {tr(' · iPhone uskoro.', ' · iPhone coming soon.')}
       </Text>
       <Pressable onPress={close} hitSlop={10} accessibilityLabel={tr('Zatvori', 'Close')}><Icon name="close" size={18} color={C.dim} /></Pressable>
     </View>
