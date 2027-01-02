@@ -80,3 +80,12 @@ export function TranslatableText(props: { text: string; style?: any }) {
     </View>
   );
 }
+
+// PRIJEVOD NA ENGLESKI (admin poruke, v2.53): vraća prijevode istim redom; prazan tekst ostaje prazan
+export async function translateToEn(texts: string[]): Promise<string[]> {
+  const list = texts.map((t) => (t ?? '').trim());
+  const { data, error } = await supabase.functions.invoke('prevedi', { body: { texts: list, target: 'EN' } });
+  const r = data as { ok?: boolean; message?: string; translations?: (string | null)[] } | null;
+  if (error || !r?.ok || !r.translations) throw new Error(r?.message ?? 'Prijevod trenutno nije dostupan.');
+  return list.map((t, i) => (t ? r.translations![i] ?? t : ''));
+}

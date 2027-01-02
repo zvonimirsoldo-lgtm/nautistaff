@@ -685,6 +685,23 @@ Kasnije: faza D (obavijesti iz baze na jeziku korisnika, EN Uvjeti/Politika uz L
 ## 1.1.2027. – iOS APLIKACIJA ODOBRENA I OBJAVLJENA (iOS 1.1.0 Ready for Distribution)
 - App Store link: https://apps.apple.com/app/id6853802044
 ## v2.52 (uz v2.51, zajedno) – App Store linkovi
-- config.ts IOS_URL; App.tsx WorkerWebBanner: "iPhone · Android" (umjesto "iPhone uskoro"); invite.tsx poruka pozivnice: iPhone + Android + Web.
+- config.ts IOS_URL; App.tsx WorkerWebBanner: "iPhone · Android" (umjesto "iPhone uskoro"); invite.tsx poruka pozivnice: iPhone (kratki link nautistaff.com/ios – Cloudflare redirect napravljen 1.1.) + Android + Web.
 - Promo videi: završna kartica posada "Preuzmi: App Store i Google Play" / "nautistaff.com"; poslodavci "iPhone, Android i web".
 - Apple obavijest "Review New Questions on Age Ratings" (dijeljenje lokacije, dating): već odgovoreno (Shared Location: No); dating ne postoji.
+- 1.1.2027. 22:55: v2.52 objavljen (s dugim App Store linkom u pozivnici). Kratki link nautistaff.com/ios u invite.tsx (INVITE_IOS_URL) je već u radnoj kopiji – ide sa SLJEDEĆOM izmjenom, zajedno s dotjerivanjem admin profila (korisnik će poslati popis).
+
+## POPIS SITNICA ZA SLJEDEĆU IZMJENU (skuplja se tijekom korištenja)
+1. (UČINJENO v2.53) Admin -> Korisnici -> detalj korisnika na MOBITELU (Modal u UsersScreen.tsx): sadržaj ide pod traku sa satom/baterijom (ime i X preko statusne trake) i pod Androidove gumbe na dnu (zadnji gumb "Obriši korisnika trajno" djelomično skriven) -> dodati useSafeAreaInsets (gore i dolje). Usput: razmak između "Korisnik još nije ocijenjen." i "Prijave protiv korisnika".
+2. (UČINJENO v2.53) Kratki link nautistaff.com/ios.
+
+## ODLUKA 1.1.2027.: sezona 2027 BESPLATNO za sve (posada i poslodavci) – procjena, ovisno o razvoju
+- Oglašavanje: FB i IG profili otvoreni; partneri nakon blagdana. Poruka: "besplatno tijekom sezone 2027".
+- Sitnica za razmisliti: kod poslodavca piše "Paket: besplatni test" -> možda "Besplatno – sezona 2027".
+
+## v2.53 – ZVONCE NA OBA JEZIKA, PRIJEVOD ADMIN PORUKA, ADMIN DETALJ (2.1.2027., pripremljeno)
+- SQL 27 (u 00): notifications.title_en/body_en; send_push(6) sprema oba jezika u zvonce (push i dalje na jeziku korisnika); admin_send_notice(p_user,p_title,p_body,p_title_en,p_body_en) i admin_delete_job(p_job,p_reason,p_reason_en) – stare verzije dropane. Testirano lokalno.
+- Aplikacija: zvonce prikazuje title_en/body_en kad je jezik EN (pad na HR; stari upit ako SQL 27 nije pokrenut). translate.tsx translateToEn() (Edge funkcija prevedi, target EN).
+- Admin obavijest (NoticeModal): prvi klik "Dalje" -> DeepL prijevod, admin vidi/ispravlja EN (Prevedi ponovno; upozorenje ako je HR promijenjen), drugi klik "Pošalji". Brisanje oglasa: isto za razlog (ako je upisan).
+- Admin -> Korisnici -> detalj na mobitelu: paddingTop/Bottom = safe area insets; razmak ispod bloka OCJENE.
+- Pozivnica: kratki link nautistaff.com/ios.
+- Obavijesti poslane prije v2.53 nemaju EN tekst -> ostaju na jeziku slanja.

@@ -6,6 +6,7 @@ import { Modal, Pressable, TextInput, View } from 'react-native';
 import { Text } from '../../ui';
 import { Alert } from '../../alert';
 import { supabase } from '../../supabase';
+import { translateToEn } from '../../translate';
 import { Badge, Btn, Card, Chips, Empty, Screen, Title, useToast } from '../../components';
 import { C } from '../../theme';
 import { Icon, IconName, IconText } from '../../icons';
@@ -33,6 +34,10 @@ export default function AdminJobsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [del, setDel] = useState<AdminJob | null>(null);
   const [reason, setReason] = useState('');
+  // v2.53: razlog i na engleskom (poslodavac s engleskim jezikom); prvi klik prevede, drugi briše
+  const [reasonEn, setReasonEn] = useState('');
+  const [trFrom, setTrFrom] = useState<string | null>(null);
+  const [trBusy, setTrBusy] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -42,16 +47,27 @@ export default function AdminJobsScreen() {
   }, [status, search]);
   useEffect(() => { const t = setTimeout(load, 300); return () => clearTimeout(t); }, [load]);
 
+  async function translateReason() {
+    setTrBusy(true);
+    try {
+      const [t] = await translateToEn([reason]);
+      setReasonEn(t.slice(0, 200));
+    } catch (e) {
+      Alert.alert('Prijevod nije uspio', `${errorText(e)}\n\nMožete sami upisati engleski razlog.`);
+    } finally { setTrFrom(reason.trim()); setTrBusy(false); }
+  }
   async function doDelete() {
     if (!del) return;
+    if (reason.trim() && trFrom === null) { await translateReason(); return; }   // prvo pokaži prijevod
     setBusy(true);
-    const { error } = await supabase.rpc('admin_delete_job', { p_job: del.id, p_reason: reason.trim() });
+    const { error } = await supabase.rpc('admin_delete_job', { p_job: del.id, p_reason: reason.trim(), p_reason_en: reasonEn.trim() || null });
     setBusy(false);
     if (error) return Alert.alert('Greška', errorText(error));
     toast('Oglas je obrisan');
-    setDel(null); setReason('');
+    closeDel();
     load();
   }
+  function closeDel() { setDel(null); setReason(''); setReasonEn(''); setTrFrom(null); }
 
   const d = (iso: string) => new Date(iso).toLocaleDateString('hr-HR');
 
@@ -97,8 +113,8 @@ export default function AdminJobsScreen() {
           );
         })}
 
-      <Modal visible={!!del} transparent animationType="fade" onRequestClose={() => setDel(null)}>
-        <Pressable onPress={() => !busy && setDel(null)} style={{ flex: 1, backgroundColor: 'rgba(2,6,23,0.6)', justifyContent: 'center', padding: 20 }}>
+      <Modal visible={!!del} transparent animationType="fade" onRequestClose={closeDel}>
+        <Pressable onPress={() => !busy && closeDel()} style={{ flex: 1, backgroundColor: 'rgba(2,6,23,0.6)', justifyContent: 'center', padding: 20 }}>
           <Pressable onPress={() => {}} style={{ backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.border, padding: 18, maxWidth: 480, width: '100%', alignSelf: 'center' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
               <Icon name="trash-can-outline" size={20} color={C.red} style={{ marginRight: 8 }} />
@@ -115,9 +131,23 @@ export default function AdminJobsScreen() {
                 <TextInput value={reason} onChangeText={setReason} maxLength={200} placeholder="Razlog (vidi ga poslodavac), npr. testni oglas"
                   placeholderTextColor={C.dim}
                   style={{ borderWidth: 1, borderColor: C.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, color: C.text, marginBottom: 12 }} />
+                {trFrom !== null ? (
+                  <>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+                      <Icon name="translate" size={15} color={C.sky} style={{ marginRight: 6 }} />
+                      <Text style={{ color: C.text, fontWeight: '700', fontSize: 13, flex: 1 }}>Razlog na engleskom (provjerite)</Text>
+                      <Pressable onPress={translateReason} hitSlop={8} disabled={trBusy}>
+                        <Text style={{ color: C.sky, fontSize: 12, fontWeight: '700' }}>{trBusy ? 'Prevodim…' : 'Prevedi ponovno'}</Text>
+                      </Pressable>
+                    </View>
+                    {trFrom !== reason.trim() ? <Text style={{ color: C.amberLight, fontSize: 12, marginBottom: 4 }}>Hrvatski razlog je promijenjen – kliknite „Prevedi ponovno”.</Text> : null}
+                    <TextInput value={reasonEn} onChangeText={setReasonEn} maxLength={200} placeholder="Reason in English" placeholderTextColor={C.dim}
+                      style={{ borderWidth: 1, borderColor: C.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, color: C.text, marginBottom: 12 }} />
+                  </>
+                ) : null}
                 <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <Btn title="Odustani" variant="ghost" onPress={() => setDel(null)} style={{ flex: 1 }} />
-                  <Btn title="Obriši" icon="trash-can-outline" variant="danger" loading={busy} onPress={doDelete} style={{ flex: 1 }} />
+                  <Btn title="Odustani" variant="ghost" onPress={closeDel} style={{ flex: 1 }} />
+                  <Btn title={reason.trim() && trFrom === null ? 'Dalje' : 'Obriši'} icon={reason.trim() && trFrom === null ? 'translate' : 'trash-can-outline'} variant="danger" loading={busy || trBusy} onPress={doDelete} style={{ flex: 1 }} />
                 </View>
               </>
             ) : null}

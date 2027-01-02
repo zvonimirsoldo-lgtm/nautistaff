@@ -8,13 +8,13 @@ import { Alert } from './alert';
 import { Btn, useToast } from './components';
 import { C } from './theme';
 import { tr } from './i18n';
-import { INVITE_ANDROID_URL, INVITE_WEB_URL, IOS_URL } from './config';
+import { INVITE_ANDROID_URL, INVITE_WEB_URL, INVITE_IOS_URL } from './config';
 
 function inviteText(role: 'worker' | 'employer'): string {
   const what = role === 'employer'
     ? tr('brzo pronalaženje skipera, hostesa i osoblja baze', 'quickly finding skippers, hostesses and base staff')
     : tr('brzo pronalaženje posla na brodu i u charter bazi', 'quickly finding work on board and at charter bases');
-  return tr(`Probaj NautiStaff Live – aplikaciju za ${what}.`, `Try NautiStaff Live – the app for ${what}.`) + `\n\niPhone: ${IOS_URL}\nAndroid: ${INVITE_ANDROID_URL}\nWeb: ${INVITE_WEB_URL}`;
+  return tr(`Probaj NautiStaff Live – aplikaciju za ${what}.`, `Try NautiStaff Live – the app for ${what}.`) + `\n\niPhone: ${INVITE_IOS_URL}\nAndroid: ${INVITE_ANDROID_URL}\nWeb: ${INVITE_WEB_URL}`;
 }
 
 export default function InviteButton(props: { role: 'worker' | 'employer' }) {

@@ -15,7 +15,7 @@ import { Avatar } from './avatar';
 import { Stars, GivenRating } from './ratings';
 import { openNotificationTarget, PushData } from './push';
 
-type Notif = { id: string; title: string; body: string; data: PushData | null; created_at: string; read_at: string | null };
+type Notif = { id: string; title: string; body: string; title_en?: string | null; body_en?: string | null; data: PushData | null; created_at: string; read_at: string | null };
 
 // zajedničko osvježavanje (zvonce + popis)
 const refreshers = new Set<() => void>();
@@ -105,11 +105,10 @@ function NotificationsModal(props: { userId: string; onClose: () => void }) {
   const web = Platform.OS === 'web';
 
   const load = useCallback(async () => {
-    const [n, g] = await Promise.all([
-      supabase.from('notifications').select('id, title, body, data, created_at, read_at')
-        .eq('user_id', props.userId).order('created_at', { ascending: false }).limit(100),
-      supabase.rpc('my_given_ratings'),
-    ]);
+    const q = (cols: string) => supabase.from('notifications').select(cols)
+      .eq('user_id', props.userId).order('created_at', { ascending: false }).limit(100);
+    let [n, g] = await Promise.all([q('id, title, body, title_en, body_en, data, created_at, read_at'), supabase.rpc('my_given_ratings')]);
+    if (n.error) n = await q('id, title, body, data, created_at, read_at');   // bez SQL nadogradnje 27
     setRows(n.error ? [] : ((n.data ?? []) as Notif[]));
     setGiven(g.error ? [] : ((g.data ?? []) as GivenRating[]));
   }, [props.userId]);
@@ -127,6 +126,8 @@ function NotificationsModal(props: { userId: string; onClose: () => void }) {
   }
 
   const unread = (rows ?? []).filter((r) => !r.read_at).length;
+  // zvonce prikazuje tekst na trenutnom jeziku aplikacije (ako je spremljen i engleski)
+  const en = getLang() === 'en';
 
   const body = (
     <>
@@ -187,8 +188,8 @@ function NotificationsModal(props: { userId: string; onClose: () => void }) {
                 style={({ pressed }) => ({ flexDirection: 'row', gap: 12, paddingVertical: 11, paddingHorizontal: 4, borderBottomWidth: 1, borderBottomColor: C.cardAlt, opacity: pressed ? 0.6 : isNew ? 1 : 0.62 })}>
                 <Icon name={ic.icon} size={20} color={ic.color} style={{ marginTop: 1 }} />
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: C.text, fontWeight: isNew ? '800' : '400' }}>{n.title}</Text>
-                  {n.body ? <Text style={{ color: C.muted, fontSize: 13, marginTop: 1 }}>{n.body}</Text> : null}
+                  <Text style={{ color: C.text, fontWeight: isNew ? '800' : '400' }}>{en ? n.title_en || n.title : n.title}</Text>
+                  {(en ? n.body_en || n.body : n.body) ? <Text style={{ color: C.muted, fontSize: 13, marginTop: 1 }}>{en ? n.body_en || n.body : n.body}</Text> : null}
                   <Text style={{ color: C.dim, fontSize: 11, marginTop: 3 }}>{when(n.created_at)}</Text>
                 </View>
                 {isNew ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.sky, marginTop: 6 }} /> : null}

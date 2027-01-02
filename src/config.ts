@@ -14,6 +14,8 @@ export const INVITE_ANDROID_URL = 'https://nautistaff.com/android';
 export const INVITE_WEB_URL = 'https://nautistaff.com';
 // App Store (iPhone) – objavljeno 1.1.2027.
 export const IOS_URL = 'https://apps.apple.com/app/id6853802044';
+// kratki link za pozivnice (Cloudflare preusmjerava na App Store)
+export const INVITE_IOS_URL = 'https://nautistaff.com/ios';
 
 // SENTRY (hvatanje rušenja, od verzije 1.1.0): DSN iz Sentry projekta (Settings -> Client Keys).
 // DSN je javni podatak (smije biti u aplikaciji). Prazno = isključeno.

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Modal, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardPad } from '../../keyboard';
 import { Avatar } from '../../avatar';
 import { Text, TextInput } from '../../ui';
@@ -10,6 +11,7 @@ import { C } from '../../theme';
 import { Icon, IconName } from '../../icons';
 import { errorText } from '../../utils';
 import { Stars } from '../../ratings';
+import { translateToEn } from '../../translate';
 
 // ADMIN: upravljanje korisnicima. Na PC-u (web) tablica + ploča s detaljima,
 // na mobitelu kartice + detalji preko cijelog ekrana.
@@ -130,6 +132,7 @@ function IconBtn(props: { icon: IconName; color: string; onPress: () => void; di
 
 // =====================================================================
 export default function UsersScreen() {
+  const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const wide = width >= 820;
   const toast = useToast();
@@ -350,7 +353,8 @@ export default function UsersScreen() {
       {wide && detail ? <View style={{ width: 400, borderLeftWidth: 1, borderLeftColor: C.border, backgroundColor: C.card }}>{detail}</View> : null}
       {!wide ? (
         <Modal visible={!!sel} animationType="slide" onRequestClose={() => setSelId(null)}>
-          <View style={{ flex: 1, backgroundColor: C.card, paddingTop: Platform.OS === 'ios' ? 44 : 0 }}>{detail}</View>
+          {/* v2.53: detalj na mobitelu ne ide pod traku sa satom ni pod Androidove gumbe */}
+          <View style={{ flex: 1, backgroundColor: C.card, paddingTop: insets.top, paddingBottom: insets.bottom }}>{detail}</View>
         </Modal>
       ) : null}
       <NoticeModal user={noticeFor} onClose={() => setNoticeFor(null)} onSent={() => { setNoticeFor(null); toast('Obavijest je poslana'); }} />
@@ -499,7 +503,7 @@ function AdminRatings(props: { userId: string }) {
     </Pressable>
   );
   return (
-    <View style={{ marginTop: 14 }}>
+    <View style={{ marginTop: 14, marginBottom: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
         <Icon name="star-outline" size={14} color={C.dim} style={{ marginRight: 6 }} />
         <Text style={{ color: C.dim, fontSize: 11, fontWeight: '700', letterSpacing: 0.5 }}>OCJENE</Text>
@@ -623,16 +627,40 @@ function ActionModal(props: {
 }
 
 // ADMIN -> OBAVIJEST POJEDINOM KORISNIKU (v2.49): push na mobitel + zvonce u aplikaciji
+// v2.53: uz hrvatski i engleski prijevod (DeepL) – admin ga vidi i može ispraviti prije slanja
 function NoticeModal(props: { user: AdminUser | null; onClose: () => void; onSent: () => void }) {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
+  const [titleEn, setTitleEn] = useState('');
+  const [bodyEn, setBodyEn] = useState('');
+  const [trFrom, setTrFrom] = useState('');       // hrvatski tekst iz kojeg je napravljen prijevod
   const [busy, setBusy] = useState(false);
+  const [trBusy, setTrBusy] = useState(false);
   const u = props.user;
-  useEffect(() => { setTitle(''); setBody(''); setBusy(false); }, [u?.id]);
+  useEffect(() => { setTitle(''); setBody(''); setTitleEn(''); setBodyEn(''); setTrFrom(''); setBusy(false); }, [u?.id]);
   if (!u) return null;
+  const hrKey = `${title.trim()}\n${body.trim()}`;
+  const stale = !!trFrom && trFrom !== hrKey;        // hrvatski je mijenjan nakon prijevoda
+  async function translate(): Promise<boolean> {
+    setTrBusy(true);
+    try {
+      const [t, b] = await translateToEn([title, body]);
+      setTitleEn(t.slice(0, 80)); setBodyEn(b.slice(0, 500)); setTrFrom(hrKey);
+      return true;
+    } catch (e) {
+      Alert.alert('Prijevod nije uspio', `${errorText(e)}\n\nMožete sami upisati engleski tekst ili poslati samo hrvatski.`);
+      setTrFrom(hrKey);
+      return false;
+    } finally { setTrBusy(false); }
+  }
   async function send() {
+    // prvi klik: napravi engleski prijevod i pokaži ga; drugi klik šalje
+    if (!trFrom) { await translate(); return; }
     setBusy(true);
-    const { error } = await supabase.rpc('admin_send_notice', { p_user: u!.id, p_title: title.trim(), p_body: body.trim() });
+    const { error } = await supabase.rpc('admin_send_notice', {
+      p_user: u!.id, p_title: title.trim(), p_body: body.trim(),
+      p_title_en: titleEn.trim() || null, p_body_en: bodyEn.trim() || null,
+    });
     setBusy(false);
     if (error) return Alert.alert('Obavijest nije poslana', errorText(error));
     props.onSent();
@@ -641,23 +669,42 @@ function NoticeModal(props: { user: AdminUser | null; onClose: () => void; onSen
     <Modal visible transparent animationType="fade" onRequestClose={props.onClose}>
       <KeyboardPad style={{ flex: 1 }}>
         <View style={{ flex: 1, backgroundColor: 'rgba(2,6,23,0.75)', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-          <View style={{ width: '100%', maxWidth: 480, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 16, padding: 20 }}>
+          <View style={{ width: '100%', maxWidth: 480, maxHeight: '92%', backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 16 }}>
+            <ScrollView contentContainerStyle={{ padding: 20 }} keyboardShouldPersistTaps="handled">
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Icon name="bell-ring-outline" size={22} color={C.sky} style={{ marginRight: 8 }} />
               <Text style={{ color: C.text, fontSize: 18, fontWeight: '700' }}>Obavijest korisniku</Text>
             </View>
             <Text style={{ color: C.muted, marginTop: 6 }}>{u.full_name || u.email}</Text>
-            <Text style={{ color: C.dim, fontSize: 12, marginTop: 4 }}>Stiže kao push obavijest na mobitel i ostaje u zvoncu u aplikaciji. Korisnik ne može odgovoriti na nju – za odgovor neka piše na e-mail.</Text>
+            <Text style={{ color: C.dim, fontSize: 12, marginTop: 4 }}>Stiže kao push obavijest na mobitel i ostaje u zvoncu u aplikaciji. Korisnik ne može odgovoriti na nju – za odgovor neka piše na e-mail. Korisnici s engleskim jezikom dobivaju engleski prijevod.</Text>
             <Text style={[s.label, { marginTop: 14 }]}>Naslov</Text>
             <TextInput value={title} onChangeText={setTitle} maxLength={80} placeholder="npr. Dopunite profil" placeholderTextColor={C.dim} style={s.input} />
             <Text style={[s.label, { marginTop: 10 }]}>Poruka</Text>
             <TextInput value={body} onChangeText={setBody} maxLength={500} multiline placeholder="npr. Molimo učitajte valjanu licencu kako bismo mogli verificirati vaš profil."
               placeholderTextColor={C.dim} style={[s.input, { minHeight: 110, textAlignVertical: 'top' }]} />
             <Text style={{ color: C.dim, fontSize: 11, textAlign: 'right' }}>{body.length}/500</Text>
+            {trFrom ? (
+              <View style={{ marginTop: 6, borderTopWidth: 1, borderTopColor: C.border, paddingTop: 10 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Icon name="translate" size={16} color={C.sky} style={{ marginRight: 6 }} />
+                  <Text style={{ color: C.text, fontWeight: '700', flex: 1 }}>Engleski (provjerite prije slanja)</Text>
+                  <Pressable onPress={translate} hitSlop={8} disabled={trBusy}>
+                    <Text style={{ color: C.sky, fontSize: 12, fontWeight: '700' }}>{trBusy ? 'Prevodim…' : 'Prevedi ponovno'}</Text>
+                  </Pressable>
+                </View>
+                {stale ? <Text style={{ color: C.amberLight, fontSize: 12, marginTop: 4 }}>Hrvatski tekst je promijenjen nakon prijevoda – kliknite „Prevedi ponovno”.</Text> : null}
+                <Text style={[s.label, { marginTop: 8 }]}>Title</Text>
+                <TextInput value={titleEn} onChangeText={setTitleEn} maxLength={80} placeholderTextColor={C.dim} style={s.input} />
+                <Text style={[s.label, { marginTop: 10 }]}>Message</Text>
+                <TextInput value={bodyEn} onChangeText={setBodyEn} maxLength={500} multiline placeholderTextColor={C.dim} style={[s.input, { minHeight: 90, textAlignVertical: 'top' }]} />
+              </View>
+            ) : null}
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
               <Btn title="Odustani" variant="ghost" onPress={props.onClose} style={{ flex: 1 }} />
-              <Btn title="Pošalji" icon="send" loading={busy} disabled={title.trim().length < 2 || body.trim().length < 2} onPress={send} style={{ flex: 1 }} />
+              <Btn title={trFrom ? 'Pošalji' : 'Dalje'} icon={trFrom ? 'send' : 'translate'} loading={busy || trBusy}
+                disabled={title.trim().length < 2 || body.trim().length < 2} onPress={send} style={{ flex: 1 }} />
             </View>
+            </ScrollView>
           </View>
         </View>
       </KeyboardPad>
