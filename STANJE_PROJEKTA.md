@@ -705,3 +705,10 @@ Kasnije: faza D (obavijesti iz baze na jeziku korisnika, EN Uvjeti/Politika uz L
 - Admin -> Korisnici -> detalj na mobitelu: paddingTop/Bottom = safe area insets; razmak ispod bloka OCJENE.
 - Pozivnica: kratki link nautistaff.com/ios.
 - Obavijesti poslane prije v2.53 nemaju EN tekst -> ostaju na jeziku slanja.
+
+## v2.53.1 – CLOUDFLARE WEB ANALYTICS + O APLIKACIJI NA WEBU (2.1.2027., Lea potvrdila tekstove)
+- legal.ts: odjeljak 7 (kolačići) + popis izvršitelja (Cloudflare) – dodan Cloudflare Web Analytics (bez kolačića, zbirni podaci, samo web). TERMS_VERSION ostaje 2026-12-28 (pojašnjenje, ne nova obveza korisnika).
+- public/privatnost.html regeneriran.
+- Web Analytics se uključuje u Cloudflareu tek NAKON objave teksta (Workers & Pages -> projekt -> Metrics -> Web Analytics -> Enable).
+- AuthScreen: na WEBU ispod Prijava/Registracija blok AboutBlock (naslov, uvod, kartice Za posadu / Za poslodavce / Kako radi, oznaka "Sezona 2027. besplatna za sve", gumbi App Store / Google Play, linkovi Podrška/Privatnost/Uvjeti), HR/EN. Mobilna aplikacija bez promjene. Oznaku sezone maknuti kad se odluči o naplati.
+- public/index.html (Expo predložak, napravio korisnik s npx expo customize) + meta description i noscript opis za tražilice.
